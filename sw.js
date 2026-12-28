@@ -2,7 +2,7 @@
    App shell: network-first for page navigations, stale-while-revalidate for same-origin assets.
    Range/media files (.mp3, .mp4) and cross-origin resources (Google Fonts, CDN) are not intercepted. */
 
-const CACHE = "bong-film-v3";
+const CACHE = "bong-film-v4";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -10,7 +10,8 @@ const PRECACHE = [
   "./data.js",
   "./app.js",
   "./manifest.json",
-  "./assets/opening-poster.jpg",
+  "./assets/cassette-bg.jpg",
+  "./assets/torn-paper.png",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
   "./assets/icon-maskable-512.png",
