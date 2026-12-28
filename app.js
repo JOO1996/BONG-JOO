@@ -1,6 +1,6 @@
 /* =========================================================
    115万キロのフィルム
-   Public 2-page build (V6): cassette PIN opening -> playing cards menu
+   Public 2-page build (V7): cassette PIN opening -> playing cards menu
    -> temporary coming-soon screen. Clean bundle; no private inner-page data.
    ========================================================= */
 
@@ -10,13 +10,24 @@ const EVENT_MODE = true;
 // true: cassette PIN + two-card menu + coming-soon screen only.
 const TWO_PAGE_MODE = true;
 
-// After the 4th correct PIN digit the reels spin and music plays for 4.5 seconds
+// After the 4th correct PIN digit the reels spin and music plays for 5.0 seconds
 // before Screen 1 slides up and the two cards are dealt.
-const UNLOCK_HOLD_MS = 4500;
+const UNLOCK_HOLD_MS = 5000;
 
 // Transition windows (kept in sync with styles.css; timers add room for the first animation frame)
-// deal: card 1 starts at 140ms, card 2 at 690ms (550ms later), each glides 1300ms -> ends 1990ms
-const T_DEAL_CLEANUP_MS = 2200;
+// Screen 1 exits: 1000ms slide up, all the way out of frame.
+const T_CASSETTE_EXIT_MS = 1000;
+// Clean empty matte-black pause after Screen 1 has completely exited (no cards yet).
+const T_BLACK_PAUSE_MS = 330;
+// Deal from the cassette: card 1 starts at 1330ms (after exit + pause),
+// card 2 starts 580ms after card 1; each glides 1300ms -> card 2 ends at 3210ms.
+const T_DEAL_START_FROM_CASSETTE_MS = T_CASSETTE_EXIT_MS + T_BLACK_PAUSE_MS; // 1330
+const T_DEAL_GAP_MS = 580;
+const T_DEAL_GLIDE_MS = 1300;
+const T_DEAL_CLEANUP_FROM_CASSETTE_MS = T_DEAL_START_FROM_CASSETTE_MS + T_DEAL_GAP_MS + T_DEAL_GLIDE_MS + 140; // 3350
+// Direct deal (same-session reload, no Screen 1): card 1 at 140ms, card 2 580ms later.
+const T_DEAL_START_DIRECT_MS = 140;
+const T_DEAL_CLEANUP_DIRECT_MS = T_DEAL_START_DIRECT_MS + T_DEAL_GAP_MS + T_DEAL_GLIDE_MS + 140; // 2160
 // parting: 1300ms
 const T_PART_CLEANUP_MS = 1500;
 // returning: 1200ms
@@ -374,11 +385,13 @@ function enterMenu(fromCassette) {
   // Screen 3 off
   if (vs) vs.classList.remove("is-on", "is-leaving");
 
-  // Screen 2: cards are dealt up from below, one after the other
-  vm.classList.remove("is-parting", "is-parted", "is-returning", "dealing");
-  vm.classList.add("is-on");
+  // Screen 2: cards are dealt up from below, one after the other.
+  // From the cassette the CSS deal delay waits for Screen 1's exit (1000ms) plus the
+  // clean empty-black pause (330ms): --deal-base 1330ms, card 2 at +580ms.
+  vm.classList.remove("is-parting", "is-parted", "is-returning", "dealing", "is-from-cassette");
   void vm.offsetWidth;
-  vm.classList.add("dealing");
+  vm.classList.add("is-on", "dealing");
+  if (fromCassette) vm.classList.add("is-from-cassette");
   resetMarqueePos();
   measureMarquee();
 
@@ -387,19 +400,20 @@ function enterMenu(fromCassette) {
     vc.classList.remove("leaving-up");
     void vc.offsetWidth;
     vc.classList.add("leaving-up");
-    // let the cassette screen clear first, then float the pill player in
-    setTimeout(syncChrome, 220);
+    // Screen 1 clears the frame at 1000ms; float the pill player in right after,
+    // during the clean empty black pause (no cards yet), never clashing with the exit.
+    setTimeout(syncChrome, T_CASSETTE_EXIT_MS);
   } else {
     vc.classList.remove("is-on", "leaving-up");
     syncChrome();
   }
   clearTimeout(timers.deal);
   timers.deal = setTimeout(() => {
-    vm.classList.remove("dealing");
+    vm.classList.remove("dealing", "is-from-cassette");
     if (fromCassette) vc.classList.remove("is-on", "leaving-up");
     state.cardBusy = false;
     measureMarquee();
-  }, T_DEAL_CLEANUP_MS);
+  }, fromCassette ? T_DEAL_CLEANUP_FROM_CASSETTE_MS : T_DEAL_CLEANUP_DIRECT_MS);
 }
 
 function openSoon(dest) {
@@ -551,7 +565,7 @@ function setupPinWindow() {
     tryPlayAudio();
     updateAudioUI();
 
-    // Stay on the cassette for 4.5 seconds with reels spinning and music flowing.
+    // Stay on the cassette for 5.0 seconds with reels spinning and music flowing.
     clearTimeout(state.menuTimer);
     state.menuTimer = setTimeout(() => {
       state.entering = false;

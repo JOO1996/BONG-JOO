@@ -1,6 +1,6 @@
 /* =========================================================
    115万キロのフィルム
-   Final public 2-page build (V6):
+   Final public 2-page build (V7):
    Screen 1: smoked-clear cassette + curled torn-paper PIN opening
    Screen 2: two vintage playing cards (A♥ 2026 / A♣ 2027) on the matte black backdrop
    Screen 3: temporary coming-soon (2026 / 2027)
@@ -655,11 +655,12 @@ body.audio-playing .reel-spokes { animation-play-state: running; }
 .play-card {
   flex: 0 0 auto;
   display: block;
-  width: min(
+  /* V7: 85% of the V6 card width — more generous matte-black breathing room around the hand */
+  width: calc(min(
     calc((100vw - 2 * var(--pad-x) - var(--gap)) / 2.224),
     calc((100dvh - var(--chrome-y)) / 1.527),
     420px
-  );
+  ) * 0.85);
   border-radius: 22px;
   background: transparent;
   transform-origin: 50% 100%;
@@ -693,13 +694,17 @@ body.audio-playing .reel-spokes { animation-play-state: running; }
 }
 
 /* ---- Hold'em deal: one card at a time, slow weighted cinema glide ----
-   Card 1 starts 140ms, card 2 starts 690ms (550ms after card 1),
-   each glides 1300ms and settles on the fanned hand tilt. */
+   From the cassette: Screen 1 exits (1000ms slide up) + a clean empty matte-black
+   pause (330ms) -> card 1 starts at 1330ms, card 2 starts 580ms after card 1;
+   each glides 1300ms and settles on the fanned hand tilt.
+   Direct (same-session reload, no Screen 1): card 1 at 140ms, card 2 at +580ms. */
+.view-menu.dealing { --deal-base: 140ms; --deal-gap: 580ms; }
+.view-menu.dealing.is-from-cassette { --deal-base: 1330ms; }
 .view-menu.dealing .card-left {
-  animation: dealLeft 1300ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+  animation: dealLeft 1300ms cubic-bezier(0.22, 1, 0.36, 1) var(--deal-base) both;
 }
 .view-menu.dealing .card-right {
-  animation: dealRight 1300ms cubic-bezier(0.22, 1, 0.36, 1) 690ms both;
+  animation: dealRight 1300ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--deal-base) + var(--deal-gap)) both;
 }
 
 @keyframes dealLeft {
