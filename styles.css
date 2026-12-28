@@ -1,10 +1,11 @@
 /* =========================================================
    115万キロのフィルム
-   Final public 2-page build (V8):
-   Screen 1: smoked-clear cassette + curled torn-paper PIN opening
-   Screen 2: two vintage playing cards (A♥ 2026 / A♣ 2027) on the matte black backdrop
+   Final public 2-page build (V9):
+   ONE fixed matte-black backdrop behind every screen; all views are transparent.
+   Screen 1: smoked-clear cassette (cutout) + curled torn-paper PIN opening
+   Screen 2: two vintage playing cards (A♥ 2026 / A♣ 2027)
    Screen 3: temporary coming-soon (2026 / 2027)
-   Persistent top floating pill player (marquee + seek slider).
+   ONE continuous player: Screen 1 bottom Mincho player morphs into the top slim pill.
    Palette: deep matte obsidian #0D0D0F, neutral ivory paper.
    ========================================================= */
 
@@ -21,7 +22,7 @@
   --serif: "Cormorant Garamond", "Playfair Display", Georgia, "Noto Serif KR", "Times New Roman", serif;
   --display: "Playfair Display", "Cormorant Garamond", Georgia, "Times New Roman", serif;
   --mincho: "Shippori Mincho", "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", "Cormorant Garamond", Georgia, serif;
-  --hand: "Caveat", "Reenie Beanie", "Kalam", "Bradley Hand", cursive;
+  --hand: "Homemade Apple", "Caveat", "Bradley Hand", cursive;
   --sans: "Pretendard Variable", Pretendard, "Noto Sans KR", Inter, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
@@ -29,6 +30,11 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
+  /* Stage box shared by the cassette stage and the player's Screen 1 position */
+  --stage-w: min(100vw, calc(100dvh * 0.75));
+  --stage-h: min(100dvh, calc(100vw * 1.3333333333));
+  --u: calc(var(--stage-w) / 100); /* 1cqw of the stage, usable outside the container */
+  --morph-ease: cubic-bezier(0.42, 0, 0.2, 1);
   --grain: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.94' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.62'/%3E%3C/svg%3E");
 }
 
@@ -95,10 +101,12 @@ body.audio-playing .pbtn .ic-play, body.audio-playing .mini-play .ic-play { disp
 body.audio-playing .pbtn .ic-pause, body.audio-playing .mini-play .ic-pause { display: block; }
 
 /* =========================================================
-   UNIFIED MATTE BACKDROP (Screen 2 / Screen 3)
-   Same matte black surface as Screen 1's cassette background
-   (cassette removed) + the identical film grain overlay.
-   ========================================================= */
+   UNIFIED MATTE BACKDROP (all screens)
+   V9: the ONLY background layer in the app. One stationary full-viewport
+   matte-black surface (#0D0D0F + matte-bg.jpg + the film grain overlay),
+   sitting behind every view. Screen 1, 2 and 3 paint no background of
+   their own, so when the cassette foreground slides up to reveal the cards,
+   only the tape and torn paper note move — no sweeping edge, never a seam. */
 .backdrop {
   position: fixed;
   inset: 0;
@@ -131,41 +139,95 @@ body.audio-playing .pbtn .ic-pause, body.audio-playing .mini-play .ic-pause { di
 .view.is-on { display: flex; flex-direction: column; }
 
 /* =========================================================
-   FLOATING PILL PLAYER (smoked glass, top center)
+   V9 MORPHING PLAYER — ONE continuous element
+   Screen 1 shows the classic Mincho player at the bottom of the stage
+   (.face-full) inside the #playerBar capsule. When the cassette foreground
+   exits, the SAME capsule glides up to the top centre while its width,
+   height, border-radius and glass surface morph into the slim pill
+   (.face-pill). It never fades out: audio, marquee and scrub stay mounted.
    ========================================================= */
-.mini-player {
+.player-bar {
   position: fixed;
-  top: calc(12px + var(--safe-top));
   left: 50%;
+  top: calc((100dvh - var(--stage-h)) / 2 + var(--stage-h) * 0.7448);
+  width: var(--stage-w);
+  height: calc(var(--u) * 20.51);
   transform: translateX(-50%);
   z-index: 60;
+  pointer-events: none;
+  background-color: rgba(23, 23, 26, 0);
+  border: 1px solid rgba(255, 255, 255, 0);
+  border-radius: 0px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0), 0 10px 26px rgba(0, 0, 0, 0);
+  -webkit-backdrop-filter: blur(0px) saturate(100%);
+  backdrop-filter: blur(0px) saturate(100%);
+  transition:
+    top 820ms var(--morph-ease),
+    width 820ms var(--morph-ease),
+    height 820ms var(--morph-ease),
+    border-radius 820ms var(--morph-ease),
+    background-color 520ms var(--ease),
+    border-color 520ms var(--ease),
+    box-shadow 520ms var(--ease),
+    -webkit-backdrop-filter 520ms var(--ease),
+    backdrop-filter 520ms var(--ease);
+  will-change: top, width, height, border-radius;
+}
+
+.player-bar.is-pill {
+  top: calc(12px + var(--safe-top));
   width: clamp(226px, 42vw, 336px);
   height: 42px;
+  border-radius: 999px;
+  background-color: rgba(23, 23, 26, 0.74);
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 26px rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(20px) saturate(130%);
+  backdrop-filter: blur(20px) saturate(130%);
+}
+
+/* same-session reload: land directly on the pill with no morph replay */
+.player-bar.no-anim,
+.player-bar.no-anim * { transition: none !important; animation: none !important; }
+
+/* full Mincho player face (Screen 1). Width stays pinned to the stage width so
+   the typography never reflows while the capsule shrinks around it. */
+.face-full {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: var(--stage-w);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 240ms ease-out;
+}
+
+/* slim pill face (Screen 2 / Screen 3) */
+.face-pill {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   gap: 3px;
-  padding: 0 14px 0 4px;
-  border-radius: 999px;
-  background: rgba(23, 23, 26, 0.74);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  -webkit-backdrop-filter: blur(20px) saturate(130%);
-  backdrop-filter: blur(20px) saturate(130%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 26px rgba(0, 0, 0, 0.5);
-  transition: opacity 0.45s var(--ease), transform 0.55s var(--ease);
-  will-change: transform, opacity;
-}
-
-.mini-player.is-hidden {
+  padding: 0;
   opacity: 0;
   pointer-events: none;
-  transform: translateX(-50%) translateY(-16px) scale(0.84);
+  transition: opacity 160ms ease, padding 820ms var(--morph-ease);
 }
 
-.mini-player.is-entering { animation: miniIn 0.85s var(--ease) both; }
-
-@keyframes miniIn {
-  0% { opacity: 0; transform: translateX(-50%) translateY(-28px) scale(0.72); }
-  100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+.player-bar.is-pill .face-full { opacity: 0; }
+.player-bar.is-pill .face-full .player-scrub,
+.player-bar.is-pill .face-full .transport { pointer-events: none; }
+.player-bar.is-pill .face-pill {
+  opacity: 1;
+  padding: 0 14px 0 4px;
+  pointer-events: auto;
+  transition: opacity 340ms ease 90ms, padding 820ms var(--morph-ease);
 }
 
 .mini-play {
@@ -292,9 +354,11 @@ body.audio-playing .pbtn .ic-pause, body.audio-playing .mini-play .ic-pause { di
 /* =========================================================
    SCREEN 1: CASSETTE + CURLED TORN-PAPER PIN
    ========================================================= */
+/* V9: Screen 1 is a transparent foreground layer over the shared backdrop.
+   No background, no grain pseudo-element here — the backdrop provides both. */
 .view-cassette {
   z-index: 30;
-  background: #0D0D0F;
+  background: transparent;
   height: 100vh;
   height: 100dvh;
   min-height: 0;
@@ -304,20 +368,8 @@ body.audio-playing .pbtn .ic-pause, body.audio-playing .mini-play .ic-pause { di
   will-change: transform, opacity;
 }
 
-/* Full-viewport analog grain (same overlay as the shared backdrop). */
-.view-cassette::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  opacity: 0.048;
-  mix-blend-mode: screen;
-  background-image: var(--grain);
-  background-size: 170px 170px;
-}
-
-/* Screen 1 -> Screen 2: the whole cassette screen slides up and out of frame */
+/* Screen 1 -> Screen 2: only the foreground (cassette cutout, torn paper, player)
+   slides up and out of frame; the matte backdrop stays perfectly still. */
 .view-cassette.leaving-up {
   animation: cassetteLeaveUp 1000ms cubic-bezier(0.22, 1, 0.36, 1) both;
   pointer-events: none;
@@ -331,9 +383,9 @@ body.audio-playing .pbtn .ic-pause, body.audio-playing .mini-play .ic-pause { di
 
 .cassette-stage {
   position: relative;
-  width: min(100vw, calc(100dvh * 0.75));
-  height: min(100dvh, calc(100vw * 1.3333333333));
-  background: #0D0D0F;
+  width: var(--stage-w);
+  height: var(--stage-h);
+  background: transparent;
   container-type: inline-size;
   overflow: hidden;
   isolation: isolate;
@@ -342,12 +394,14 @@ body.audio-playing .pbtn .ic-pause, body.audio-playing .mini-play .ic-pause { di
   user-select: none;
 }
 
-.cassette-bg {
+/* V9: transparent cassette cutout (tape + its baked drop shadow, no background),
+   aligned to its exact position inside the 864x1152 stage box. */
+.cassette-tape {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: fill;
+  left: 19.5602%;
+  top: 34.6354%;
+  width: 62.0370%;
+  height: 33.6806%;
   pointer-events: none;
   -webkit-user-drag: none;
   z-index: 0;
@@ -411,17 +465,22 @@ body.audio-playing .pbtn .ic-pause, body.audio-playing .mini-play .ic-pause { di
   pointer-events: none;
 }
 
+/* V9: thin ballpoint-pen PIN digits in Homemade Apple (regular 400 only, no faux bold).
+   4.2cqw = ~32px on the 768x1024 stage (sweet spot 30-34px), scales with the stage
+   width on phones / landscape. */
 .handwriting {
   display: block;
   font-family: var(--hand);
   font-weight: 400;
-  font-size: 9.2cqw;
+  font-synthesis: none;
+  font-size: 4.2cqw;
   line-height: 1;
-  letter-spacing: 0.035em;
-  color: #2c2823;
-  opacity: 0.92;
+  letter-spacing: 0.17em;
+  padding-left: 0.17em; /* balance trailing tracking so the 4 digits stay optically centred */
+  color: #23211e;
+  opacity: 0.88;
   transform: translateY(-1%) rotate(-1.2deg);
-  text-shadow: 0 0 0.018em rgba(44, 40, 35, 0.32);
+  text-shadow: 0 0 0.2px rgba(20, 18, 15, 0.18);
   white-space: nowrap;
   -webkit-font-smoothing: antialiased;
 }
@@ -494,25 +553,12 @@ body.audio-playing .reel-spokes { animation-play-state: running; }
   to { transform: rotate(360deg); }
 }
 
-/* ---------- bottom Mincho music player ---------- */
-.player {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 74.48%;
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  pointer-events: none;
-}
-
+/* ---------- full Mincho player face (inside the morphing #playerBar) ---------- */
 .track-title {
   margin: 0;
   font-family: var(--mincho);
   font-weight: 600;
-  font-size: 3.48cqw;
+  font-size: calc(3.48 * var(--u));
   line-height: 1.08;
   letter-spacing: 0.012em;
   color: #F5F3EE;
@@ -521,10 +567,10 @@ body.audio-playing .reel-spokes { animation-play-state: running; }
 }
 
 .track-artist {
-  margin: 0.30cqw 0 0;
+  margin: calc(0.30 * var(--u)) 0 0;
   font-family: var(--mincho);
   font-weight: 400;
-  font-size: 1.92cqw;
+  font-size: calc(1.92 * var(--u));
   line-height: 1.2;
   letter-spacing: 0.018em;
   color: rgba(239, 237, 231, 0.60);
@@ -533,13 +579,13 @@ body.audio-playing .reel-spokes { animation-play-state: running; }
 
 .player-scrub {
   width: 42.25%;
-  margin-top: 3.6cqw;
+  margin-top: calc(3.6 * var(--u));
   pointer-events: auto;
 }
 
 .scrub-track {
   position: relative;
-  height: 2.8cqw;
+  height: calc(2.8 * var(--u));
   display: flex;
   align-items: center;
   cursor: pointer;
@@ -567,8 +613,8 @@ body.audio-playing .reel-spokes { animation-play-state: running; }
   position: absolute;
   top: 50%;
   left: 0%;
-  width: 1.16cqw;
-  height: 1.16cqw;
+  width: calc(1.16 * var(--u));
+  height: calc(1.16 * var(--u));
   border-radius: 50%;
   background: #FBFAF7;
   transform: translate(-50%, -50%);
@@ -578,16 +624,16 @@ body.audio-playing .reel-spokes { animation-play-state: running; }
 }
 
 .scrub-track.dragging .scrub-knob,
-.scrub-track:focus-visible .scrub-knob { width: 1.5cqw; height: 1.5cqw; }
+.scrub-track:focus-visible .scrub-knob { width: calc(1.5 * var(--u)); height: calc(1.5 * var(--u)); }
 .scrub-track:focus-visible { outline: none; }
 .scrub-track:focus-visible .scrub-rail { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25); }
 
 .scrub-times {
   display: flex;
   justify-content: space-between;
-  margin-top: -0.18cqw;
+  margin-top: calc(-0.18 * var(--u));
   font-family: var(--sans);
-  font-size: 1.32cqw;
+  font-size: calc(1.32 * var(--u));
   line-height: 1.2;
   letter-spacing: 0.035em;
   color: rgba(255, 255, 255, 0.56);
@@ -596,17 +642,17 @@ body.audio-playing .reel-spokes { animation-play-state: running; }
 }
 
 .transport {
-  margin-top: 0.45cqw;
+  margin-top: calc(0.45 * var(--u));
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 2.5cqw;
+  gap: calc(2.5 * var(--u));
   pointer-events: auto;
 }
 
 .tbtn, .pbtn {
-  width: 5.9cqw;
-  height: 5.9cqw;
+  width: calc(5.9 * var(--u));
+  height: calc(5.9 * var(--u));
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -615,8 +661,8 @@ body.audio-playing .reel-spokes { animation-play-state: running; }
 }
 .tbtn:hover, .pbtn:hover { opacity: 0.82; }
 .tbtn:active, .pbtn:active { transform: scale(0.88); }
-.tbtn svg { width: 3.55cqw; height: auto; display: block; }
-.pbtn svg { width: 3.25cqw; height: auto; display: block; fill: currentColor; }
+.tbtn svg { width: calc(3.55 * var(--u)); height: auto; display: block; }
+.pbtn svg { width: calc(3.25 * var(--u)); height: auto; display: block; fill: currentColor; }
 .pbtn .ic-play { transform: translateX(4%); }
 
 /* =========================================================
@@ -830,7 +876,8 @@ body.audio-playing .reel-spokes { animation-play-state: running; }
    RESPONSIVE
    ========================================================= */
 @media (max-width: 600px) {
-  .mini-player { width: clamp(216px, 63vw, 300px); height: 40px; padding: 0 12px 0 3px; }
+  .player-bar.is-pill { width: clamp(216px, 63vw, 300px); height: 40px; }
+  .player-bar.is-pill .face-pill { padding: 0 12px 0 3px; }
   .mini-play { width: 28px; height: 28px; }
   .mini-play svg { width: 12px; height: 12px; }
   .marquee-track span { font-size: 10.5px; padding-right: 44px; }

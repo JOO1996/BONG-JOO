@@ -1,7 +1,9 @@
 /* =========================================================
    115万キロのフィルム
-   Public 2-page build (V8): cassette PIN opening -> playing cards menu
+   Public 2-page build (V9): cassette PIN opening -> playing cards menu
    -> temporary coming-soon screen. Clean bundle; no private inner-page data.
+   V9: ONE stationary matte backdrop + ONE continuous player that morphs
+   from the Screen 1 bottom player into the top slim pill as the cassette exits.
    ========================================================= */
 
 // true: "Good bye 2026" / "Hello 2027" copy for the inner pages
@@ -359,18 +361,11 @@ function resetMarqueePos() {
 const timers = { deal: 0, part: 0, ret: 0 };
 
 function syncChrome() {
-  const showMini = state.view !== "cassette";
-  const mini = $("#miniPlayer");
-  if (mini) {
-    const wasHidden = mini.classList.contains("is-hidden");
-    mini.classList.toggle("is-hidden", !showMini);
-    if (showMini && wasHidden) {
-      mini.classList.remove("is-entering");
-      void mini.offsetWidth;
-      mini.classList.add("is-entering");
-      setTimeout(() => mini.classList.remove("is-entering"), 900);
-    }
-  }
+  // V9: the Screen 1 bottom player and the Screen 2+ top pill are the SAME element
+  // (#playerBar). Switching state toggles .is-pill, so CSS morphs its geometry
+  // continuously (no fade-out -> fade-in gap) while audio/marquee/scrub keep running.
+  const bar = $("#playerBar");
+  if (bar) bar.classList.toggle("is-pill", state.view !== "cassette");
   const back = $("#backBtn");
   if (back) back.classList.toggle("show", state.view === "soon");
 }
@@ -395,14 +390,15 @@ function enterMenu(fromCassette) {
   resetMarqueePos();
   measureMarquee();
 
-  // Screen 1: the cassette screen slides upward out of frame
+  // Screen 1: only the cassette foreground (tape + torn paper) slides upward out of
+  // frame. The player is a separate fixed element (#playerBar) and starts its
+  // continuous morph to the top slim pill at this exact moment.
   if (fromCassette && vc.classList.contains("is-on")) {
     vc.classList.remove("leaving-up");
     void vc.offsetWidth;
     vc.classList.add("leaving-up");
-    // Screen 1 clears the frame at 1000ms; float the pill player in right after,
-    // during the clean empty black pause (no cards yet), never clashing with the exit.
-    setTimeout(syncChrome, T_CASSETTE_EXIT_MS);
+    syncChrome();
+    measureMarquee();
   } else {
     vc.classList.remove("is-on", "leaving-up");
     syncChrome();
@@ -643,7 +639,7 @@ function init() {
   document.body.classList.add("app-ready");
   if (document.fonts) {
     // Prime the two key display faces so the first PIN digit never flashes a fallback.
-    try { document.fonts.load('400 64px Caveat'); } catch (e) { /* ignore */ }
+    try { document.fonts.load('400 32px "Homemade Apple"'); } catch (e) { /* ignore */ }
     try { document.fonts.load('600 28px "Shippori Mincho"'); } catch (e) { /* ignore */ }
     if (document.fonts.ready) document.fonts.ready.then(() => { measureMarquee(); updateScrub(); });
   }
@@ -670,5 +666,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   init();
-  if (unlocked) enterMenu(false);
+  if (unlocked) {
+    // Same-session return: start straight in the pill state, no morph replay on load.
+    const bar = $("#playerBar");
+    if (bar) bar.classList.add("no-anim");
+    enterMenu(false);
+    if (bar) requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.remove("no-anim")));
+  }
 });
