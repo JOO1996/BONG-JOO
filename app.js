@@ -1,18 +1,28 @@
 /* =========================================================
    115万キロのフィルム
-   Public 2-page build (clean bundle; no private inner-page data)
+   Public 2-page build (V5): cassette PIN opening -> playing cards menu
+   -> temporary coming-soon screen. Clean bundle; no private inner-page data.
    ========================================================= */
 
-// true: "Good bye 2026" / "Hello 2027"  |  false: "2026" / "2027" (after the event)
+// true: "Good bye 2026" / "Hello 2027" copy for the inner pages
 const EVENT_MODE = true;
 
-// true: Screen 1 (cassette + torn paper PIN), Screen 2 (film strip), coming-soon pages only.
+// true: cassette PIN + two-card menu + coming-soon screen only.
 const TWO_PAGE_MODE = true;
 
-const SOON_COPY = {
-  goodbye: { title: "Good bye 2026", line: "아직 필름을 현상하는 중이에요." },
-  hello: { title: "Hello 2027", line: "다음 장면을 준비하고 있어요." },
-};
+// After the 4th correct PIN digit the reels spin and music plays for 7 seconds
+// before Screen 1 slides up and the two cards are dealt.
+const UNLOCK_HOLD_MS = 7000;
+
+// Transition windows (kept in sync with styles.css)
+// deal: card 1 starts at 100ms, card 2 at 460ms, each runs 980ms -> ends 1440ms
+const T_DEAL_CLEANUP_MS = 1520;
+// parting: 840ms
+const T_PART_CLEANUP_MS = 860;
+// returning: 920ms
+const T_RETURN_CLEANUP_MS = 950;
+
+const SOON_LABEL = "준비 중";
 
 // PIN: 4 digits written on the torn paper. Stored only as salted SHA-256 hashes (never plaintext).
 const PIN_ENABLED = true;
@@ -95,9 +105,10 @@ const state = {
   view: "cassette",
   unlocked: false,
   entering: false,
-  soonFor: "goodbye",
+  soonFor: "2026",
   menuTimer: null,
   pinBusy: false,
+  cardBusy: false,
 };
 
 /* =========================================================
@@ -107,11 +118,17 @@ const audio = new Audio();
 let duration = (DATA.meta && DATA.meta.audioDurationFallback) || 323;
 let draggingScrub = false;
 let audioReady = false;
+let pendingSeekPct = null;
+let lastScrubKey = "";
 
 function fmtClock(sec) {
   sec = Math.max(0, Math.floor(sec || 0));
   const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
   return h > 0 ? `${h}:${pad2(m)}:${pad2(s)}` : `${m}:${pad2(s)}`;
+}
+
+function currentTot() {
+  return (isFinite(audio.duration) && audio.duration > 0) ? audio.duration : duration;
 }
 
 function initAudio() {
@@ -122,6 +139,11 @@ function initAudio() {
 
   audio.addEventListener("loadedmetadata", () => {
     if (isFinite(audio.duration) && audio.duration > 0) duration = Math.floor(audio.duration);
+    if (pendingSeekPct !== null && audio.readyState >= 1) {
+      const tot = currentTot();
+      try { audio.currentTime = Math.max(0, Math.min(pendingSeekPct * tot, Math.max(0, tot - 0.05))); } catch (e) { /* ignore */ }
+      pendingSeekPct = null;
+    }
     updateScrub();
   });
   audio.addEventListener("timeupdate", () => { if (!draggingScrub) updateScrub(); });
@@ -137,10 +159,16 @@ function initAudio() {
   if (rew) rew.addEventListener("click", () => jumpBy(-10));
   if (ff) ff.addEventListener("click", () => jumpBy(10));
 
-  initScrub();
+  attachScrub($("#scrubTrack"));
+  attachScrub($("#miniScrub"));
   updateAudioUI();
   updateScrub();
-  setInterval(() => { if (!audio.paused) updateScrub(); }, 250);
+  // Smooth progress: repaint both sliders every frame while not dragging.
+  const frame = () => {
+    if (!draggingScrub) updateScrub();
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
 }
 
 function tryPlayAudio() {
@@ -174,54 +202,71 @@ function updateAudioUI() {
 }
 
 function jumpBy(sec) {
-  const tot = (isFinite(audio.duration) && audio.duration > 0) ? audio.duration : duration;
+  const tot = currentTot();
   const target = Math.min(Math.max(0, (audio.currentTime || 0) + sec), Math.max(0, tot - 0.05));
+  pendingSeekPct = null;
   if (audio.readyState >= 1) {
     try { audio.currentTime = target; } catch (e) { /* ignore */ }
   }
   updateScrub();
 }
 
-function updateScrub() {
-  const cur = audio.currentTime || 0;
-  const tot = (isFinite(audio.duration) && audio.duration > 0) ? audio.duration : duration;
-  const pct = tot > 0 ? Math.min(100, (cur / tot) * 100) : 0;
+function paintScrub(cur, tot) {
+  const pct = tot > 0 ? Math.min(100, Math.max(0, (cur / tot) * 100)) : 0;
+  const curStr = fmtClock(cur), totStr = fmtClock(tot);
+  const key = pct.toFixed(2) + "|" + curStr + "|" + totStr;
+  if (key === lastScrubKey) return;
+  lastScrubKey = key;
+  const pctStr = pct.toFixed(3) + "%";
   const fill = $("#scrubFill"), knob = $("#scrubKnob"), track = $("#scrubTrack");
-  if (!fill) return;
-  fill.style.width = pct + "%";
-  knob.style.left = pct + "%";
+  const mfill = $("#miniFill"), mknob = $("#miniKnob"), mtrack = $("#miniScrub");
+  if (fill) fill.style.width = pctStr;
+  if (knob) knob.style.left = pctStr;
+  if (mfill) mfill.style.width = pctStr;
+  if (mknob) mknob.style.left = pctStr;
   const tc = $("#timeCur"), tt = $("#timeTot");
-  if (tc) tc.textContent = fmtClock(cur);
-  if (tt) tt.textContent = fmtClock(tot);
+  if (tc) tc.textContent = curStr;
+  if (tt) tt.textContent = totStr;
+  const vmax = String(Math.round(tot));
+  const vtext = `${curStr} / ${totStr}`;
   if (track) {
-    track.setAttribute("aria-valuemax", String(Math.round(tot)));
+    track.setAttribute("aria-valuemax", vmax);
     track.setAttribute("aria-valuenow", String(Math.round(cur)));
-    track.setAttribute("aria-valuetext", `${fmtClock(cur)} / ${fmtClock(tot)}`);
+    track.setAttribute("aria-valuetext", vtext);
+  }
+  if (mtrack) {
+    mtrack.setAttribute("aria-valuemax", vmax);
+    mtrack.setAttribute("aria-valuenow", String(Math.round(cur)));
+    mtrack.setAttribute("aria-valuetext", vtext);
   }
 }
 
-function initScrub() {
-  const track = $("#scrubTrack");
-  if (!track) return;
+function updateScrub() {
+  const cur = audio.currentTime || 0;
+  paintScrub(cur, currentTot());
+}
 
+function seekToPct(pct) {
+  const tot = currentTot();
+  const t = Math.max(0, Math.min(pct * tot, Math.max(0, tot - 0.05)));
+  pendingSeekPct = pct;
+  if (audio.readyState >= 1) {
+    try { audio.currentTime = t; pendingSeekPct = null; } catch (e) { /* ignore */ }
+  }
+  lastScrubKey = "";
+  paintScrub(t, tot);
+}
+
+function attachScrub(track) {
+  if (!track) return;
+  let active = false;
   const pctFromEvent = (e) => {
     const r = track.getBoundingClientRect();
     return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
   };
 
-  const seekToPct = (pct) => {
-    const tot = (isFinite(audio.duration) && audio.duration > 0) ? audio.duration : duration;
-    const t = pct * tot;
-    if (audio.readyState >= 1) {
-      try { audio.currentTime = Math.max(0, Math.min(t, Math.max(0, tot - 0.01))); } catch (e) { /* ignore */ }
-    }
-    const fill = $("#scrubFill"), knob = $("#scrubKnob"), tc = $("#timeCur");
-    if (fill) fill.style.width = (pct * 100) + "%";
-    if (knob) knob.style.left = (pct * 100) + "%";
-    if (tc) tc.textContent = fmtClock(t);
-  };
-
   track.addEventListener("pointerdown", (e) => {
+    active = true;
     draggingScrub = true;
     track.classList.add("dragging");
     try { track.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
@@ -230,15 +275,17 @@ function initScrub() {
   });
 
   track.addEventListener("pointermove", (e) => {
-    if (!draggingScrub) return;
+    if (!active) return;
     seekToPct(pctFromEvent(e));
   });
 
   const endDrag = (e) => {
-    if (!draggingScrub) return;
+    if (!active) return;
+    active = false;
     draggingScrub = false;
     track.classList.remove("dragging");
     try { track.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    lastScrubKey = "";
     updateScrub();
   };
   track.addEventListener("pointerup", endDrag);
@@ -253,114 +300,178 @@ function initScrub() {
 }
 
 /* =========================================================
-   VIEW SWITCHING + MINI PLAYER
+   PILL PLAYER MARQUEE (JS driven: continuous, never blocked by
+   narrow flex sizing or prefers-reduced-motion CSS overrides)
    ========================================================= */
-function fitMarquee() {
-  const m = $("#marquee");
-  if (!m) return;
-  const first = m.querySelector('.marquee-track span:not([aria-hidden])');
-  m.classList.remove("is-scrolling");
-  if (!first) return;
-  // measuring while mini player is hidden still works (opacity, not display:none)
-  if (first.getBoundingClientRect().width > m.clientWidth + 1) m.classList.add("is-scrolling");
+const marquee = { loop: 0, x: 0, last: 0, started: false };
+const MARQUEE_SPEED = 34; // px per second
+
+function measureMarquee() {
+  const a = $("#marqueeA"), b = $("#marqueeB");
+  if (!a || !b) return;
+  const loop = b.offsetLeft - a.offsetLeft;
+  marquee.loop = loop > 8 ? loop : 0;
 }
 
-function syncChrome() {
-  const onCassette = state.view === "cassette";
-  const onSoon = state.view === "soon";
-  const showMini = !onCassette;
+function marqueeFrame(now) {
+  if (!marquee.last) marquee.last = now;
+  let dt = (now - marquee.last) / 1000;
+  marquee.last = now;
+  if (dt > 0.1) dt = 0.1;
+  if (marquee.loop > 0) {
+    marquee.x = (marquee.x + MARQUEE_SPEED * dt) % marquee.loop;
+    const track = $("#marqueeTrack");
+    if (track) track.style.transform = "translate3d(" + (-marquee.x).toFixed(2) + "px, 0, 0)";
+  }
+  requestAnimationFrame(marqueeFrame);
+}
 
+function startMarquee() {
+  if (marquee.started) return;
+  marquee.started = true;
+  measureMarquee();
+  requestAnimationFrame(marqueeFrame);
+}
+
+function resetMarqueePos() {
+  marquee.x = 0;
+  marquee.last = 0;
+  const track = $("#marqueeTrack");
+  if (track) track.style.transform = "translate3d(0, 0, 0)";
+}
+
+/* =========================================================
+   VIEW SWITCHING + CINEMATIC TRANSITIONS
+   Screen 1 (cassette) slides up -> Screen 2 cards deal up one
+   after the other. Tapping a card parts the cards outward to
+   reveal Screen 3 (coming soon); back glides them together.
+   ========================================================= */
+const timers = { deal: 0, part: 0, ret: 0 };
+
+function syncChrome() {
+  const showMini = state.view !== "cassette";
   const mini = $("#miniPlayer");
   if (mini) {
+    const wasHidden = mini.classList.contains("is-hidden");
     mini.classList.toggle("is-hidden", !showMini);
-    if (showMini) {
+    if (showMini && wasHidden) {
       mini.classList.remove("is-entering");
       void mini.offsetWidth;
       mini.classList.add("is-entering");
       setTimeout(() => mini.classList.remove("is-entering"), 900);
     }
   }
-
   const back = $("#backBtn");
-  if (back) back.classList.toggle("show", onSoon);
-  document.body.classList.toggle("chrome-on", onSoon);
-
-  const ret = $("#cassetteReturn");
-  if (ret) ret.hidden = !(state.unlocked && onCassette);
-
-  if (state.view === "menu") setTimeout(fitMarquee, 80);
+  if (back) back.classList.toggle("show", state.view === "soon");
 }
 
-function goTo(name) {
-  if (state.view === name) return;
-  state.view = name;
-  $$(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + name));
-  const target = $("#view-" + name);
-  if (target) {
-    target.classList.remove("view-enter");
-    void target.offsetWidth;
-    target.classList.add("view-enter");
+function enterMenu(fromCassette) {
+  const vc = $("#view-cassette"), vm = $("#view-menu"), vs = $("#view-soon");
+  state.view = "menu";
+  state.cardBusy = true;
+  clearTimeout(timers.ret);
+  clearTimeout(timers.part);
+
+  // Screen 3 off
+  if (vs) vs.classList.remove("is-on", "is-leaving");
+
+  // Screen 2: cards are dealt up from below, one after the other
+  vm.classList.remove("is-parting", "is-parted", "is-returning", "dealing");
+  vm.classList.add("is-on");
+  void vm.offsetWidth;
+  vm.classList.add("dealing");
+  resetMarqueePos();
+  measureMarquee();
+
+  // Screen 1: the cassette screen slides upward out of frame
+  if (fromCassette && vc.classList.contains("is-on")) {
+    vc.classList.remove("leaving-up");
+    void vc.offsetWidth;
+    vc.classList.add("leaving-up");
+    // let the cassette screen clear first, then float the pill player in
+    setTimeout(syncChrome, 220);
+  } else {
+    vc.classList.remove("is-on", "leaving-up");
+    syncChrome();
   }
-  syncChrome();
-  window.scrollTo(0, 0);
+  clearTimeout(timers.deal);
+  timers.deal = setTimeout(() => {
+    vm.classList.remove("dealing");
+    if (fromCassette) vc.classList.remove("is-on", "leaving-up");
+    state.cardBusy = false;
+    measureMarquee();
+  }, T_DEAL_CLEANUP_MS);
 }
 
-function showSoon(dest) {
-  const copy = SOON_COPY[dest] || SOON_COPY.goodbye;
+function openSoon(dest) {
+  if (state.view !== "menu" || state.cardBusy) return;
+  const vs = $("#view-soon"), vm = $("#view-menu");
+  state.view = "soon";
   state.soonFor = dest;
-  const title = $("#soonTitle"), line = $("#soonLine"), view = $("#view-soon");
-  if (title) title.textContent = copy.title;
-  if (line) line.textContent = copy.line;
-  if (view) view.setAttribute("aria-label", copy.title);
-  goTo("soon");
+  state.cardBusy = true;
+
+  const label = dest === "2027" ? "2027" : "2026";
+  const title = $("#soonTitle"), line = $("#soonLine");
+  if (title) title.textContent = label;
+  if (line) line.textContent = SOON_LABEL;
+  if (vs) {
+    vs.setAttribute("aria-label", label + " " + SOON_LABEL);
+    vs.classList.remove("is-leaving");
+    vs.classList.add("is-on");
+  }
+
+  // Heavy card parting: left card sweeps left, right card sweeps right
+  clearTimeout(timers.part);
+  vm.classList.remove("dealing", "is-parted", "is-returning");
+  void vm.offsetWidth;
+  vm.classList.add("is-parting");
+  syncChrome();
+
+  timers.part = setTimeout(() => {
+    vm.classList.remove("is-parting");
+    vm.classList.add("is-parted");
+    state.cardBusy = false;
+  }, T_PART_CLEANUP_MS);
 }
 
-function applyModeLabels() {
-  const gText = EVENT_MODE ? "Good bye 2026" : "2026";
-  const hText = EVENT_MODE ? "Hello 2027" : "2027";
-  const lg = $("#labelGoodbye"), lh = $("#labelHello");
-  if (lg) {
-    lg.innerHTML = EVENT_MODE ? "Good bye<br>2026" : "2026";
-    const btn = lg.closest("button");
-    if (btn) btn.setAttribute("aria-label", gText + " 열기");
-  }
-  if (lh) {
-    lh.innerHTML = EVENT_MODE ? "Hello<br>2027" : "2027";
-    const btn = lh.closest("button");
-    if (btn) btn.setAttribute("aria-label", hText + " 열기");
-  }
-}
+function closeSoon() {
+  if (state.view !== "soon") return;
+  const vs = $("#view-soon"), vm = $("#view-menu");
+  state.view = "menu";
+  state.cardBusy = true;
 
-function buildSprockets() {
-  const holes = '<span class="hole"></span>'.repeat(78);
-  const top = $("#sprocketTop"), bottom = $("#sprocketBottom");
-  if (top) top.innerHTML = holes;
-  if (bottom) bottom.innerHTML = holes;
+  // Screen 3 fades away while the cards glide back in from left / right
+  if (vs) {
+    vs.classList.remove("is-leaving");
+    void vs.offsetWidth;
+    vs.classList.add("is-leaving");
+  }
+  clearTimeout(timers.part);
+  vm.classList.remove("is-parting", "is-parted");
+  void vm.offsetWidth;
+  vm.classList.add("is-returning");
+  syncChrome();
+
+  clearTimeout(timers.ret);
+  timers.ret = setTimeout(() => {
+    vm.classList.remove("is-returning");
+    if (vs) vs.classList.remove("is-on", "is-leaving");
+    state.cardBusy = false;
+  }, T_RETURN_CLEANUP_MS);
 }
 
 function initNavigation() {
-  $$(".film-frame.link-frame").forEach((btn) => {
+  $$(".play-card").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const dest = btn.dataset.go;
-      if (dest === "cassette") goTo("cassette");
-      else if (dest === "goodbye" || dest === "hello") {
-        if (TWO_PAGE_MODE) showSoon(dest);
-        else showSoon(dest);
-      }
+      if (state.view !== "menu" || state.cardBusy) return;
+      openSoon(btn.dataset.go);
     });
   });
 
   const back = $("#backBtn");
-  if (back) back.addEventListener("click", () => {
-    if (state.view === "soon") goTo("menu");
-  });
+  if (back) back.addEventListener("click", closeSoon);
 
-  const ret = $("#cassetteReturn");
-  if (ret) ret.addEventListener("click", () => {
-    if (state.unlocked && state.view === "cassette" && !state.entering) goTo("menu");
-  });
-
-  window.addEventListener("resize", fitMarquee);
+  window.addEventListener("resize", () => { measureMarquee(); });
 }
 
 /* =========================================================
@@ -436,20 +547,18 @@ function setupPinWindow() {
     input.tabIndex = -1;
     torn.classList.add("is-gone");
     torn.setAttribute("aria-hidden", "true");
-    const ret = $("#cassetteReturn");
-    if (ret) ret.hidden = false;
 
     // MUST stay synchronous inside the input gesture for iOS/iPadOS audio autoplay.
     tryPlayAudio();
     updateAudioUI();
 
-    // Stay on the cassette for 3.0 seconds with reels spinning and music flowing.
+    // Stay on the cassette for 7.0 seconds with reels spinning and music flowing.
     clearTimeout(state.menuTimer);
     state.menuTimer = setTimeout(() => {
       state.entering = false;
       state.pinBusy = false;
-      if (state.unlocked && state.view === "cassette") goTo("menu");
-    }, 3000);
+      if (state.unlocked && state.view === "cassette") enterMenu(true);
+    }, UNLOCK_HOLD_MS);
   };
 
   const setValue = (v) => {
@@ -511,12 +620,11 @@ function init() {
   if (booted) return;
   booted = true;
 
-  applyModeLabels();
-  buildSprockets();
   initAudio();
   initNavigation();
   initKmCounter();
   registerServiceWorker();
+  startMarquee();
 
   syncChrome();
   document.body.classList.add("app-ready");
@@ -524,9 +632,10 @@ function init() {
     // Prime the two key display faces so the first PIN digit never flashes a fallback.
     try { document.fonts.load('400 64px Caveat'); } catch (e) { /* ignore */ }
     try { document.fonts.load('600 28px "Shippori Mincho"'); } catch (e) { /* ignore */ }
-    if (document.fonts.ready) document.fonts.ready.then(() => { fitMarquee(); updateScrub(); });
+    if (document.fonts.ready) document.fonts.ready.then(() => { measureMarquee(); updateScrub(); });
   }
-  setTimeout(fitMarquee, 300);
+  setTimeout(measureMarquee, 300);
+  setTimeout(measureMarquee, 1200);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -536,17 +645,17 @@ document.addEventListener("DOMContentLoaded", () => {
   if (PIN_ENABLED && PIN_HASHES.length && !unlocked) {
     setupPinWindow();
   } else {
-    // Same-session return (or reload after unlock): never re-lock.
+    // Same-session return (or reload after unlock): never re-lock, go straight to the cards.
     state.unlocked = true;
-    const torn = $("#tornWindow"), input = $("#pinInput"), ret = $("#cassetteReturn");
+    const torn = $("#tornWindow"), input = $("#pinInput");
     if (torn) {
       torn.classList.add("is-gone", "no-anim");
       torn.setAttribute("aria-hidden", "true");
       torn.style.pointerEvents = "none";
     }
     if (input) { input.disabled = true; input.tabIndex = -1; input.setAttribute("aria-hidden", "true"); }
-    if (ret) ret.hidden = false;
   }
 
   init();
+  if (unlocked) enterMenu(false);
 });

@@ -1,8 +1,8 @@
-/* 115万キロのフィルム service worker
+/* 115万キロのフィルム service worker (V5)
    App shell: network-first for page navigations, stale-while-revalidate for same-origin assets.
    Range/media files (.mp3, .mp4) and cross-origin resources (Google Fonts, CDN) are not intercepted. */
 
-const CACHE = "bong-film-v4";
+const CACHE = "bong-film-v5";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -11,7 +11,10 @@ const PRECACHE = [
   "./app.js",
   "./manifest.json",
   "./assets/cassette-bg.jpg",
+  "./assets/matte-bg.jpg",
   "./assets/torn-paper.png",
+  "./assets/card-2026.png",
+  "./assets/card-2027.png",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
   "./assets/icon-maskable-512.png",
