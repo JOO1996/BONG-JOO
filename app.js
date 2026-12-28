@@ -1,6 +1,6 @@
 /* =========================================================
    115万キロのフィルム
-   Public 2-page build (V5): cassette PIN opening -> playing cards menu
+   Public 2-page build (V6): cassette PIN opening -> playing cards menu
    -> temporary coming-soon screen. Clean bundle; no private inner-page data.
    ========================================================= */
 
@@ -10,26 +10,25 @@ const EVENT_MODE = true;
 // true: cassette PIN + two-card menu + coming-soon screen only.
 const TWO_PAGE_MODE = true;
 
-// After the 4th correct PIN digit the reels spin and music plays for 7 seconds
+// After the 4th correct PIN digit the reels spin and music plays for 4.5 seconds
 // before Screen 1 slides up and the two cards are dealt.
-const UNLOCK_HOLD_MS = 7000;
+const UNLOCK_HOLD_MS = 4500;
 
-// Transition windows (kept in sync with styles.css)
-// deal: card 1 starts at 100ms, card 2 at 460ms, each runs 980ms -> ends 1440ms
-const T_DEAL_CLEANUP_MS = 1520;
-// parting: 840ms
-const T_PART_CLEANUP_MS = 860;
-// returning: 920ms
-const T_RETURN_CLEANUP_MS = 950;
+// Transition windows (kept in sync with styles.css; timers add room for the first animation frame)
+// deal: card 1 starts at 140ms, card 2 at 690ms (550ms later), each glides 1300ms -> ends 1990ms
+const T_DEAL_CLEANUP_MS = 2200;
+// parting: 1300ms
+const T_PART_CLEANUP_MS = 1500;
+// returning: 1200ms
+const T_RETURN_CLEANUP_MS = 1400;
 
 const SOON_LABEL = "준비 중";
 
-// PIN: 4 digits written on the torn paper. Stored only as salted SHA-256 hashes (never plaintext).
+// PIN: 4 digits written on the torn paper. Stored only as a salted SHA-256 hash (never plaintext).
 const PIN_ENABLED = true;
 const PIN_SALT = "bong-film-2026:";
 const PIN_HASHES = [
-  "fc8203ad9c2f85db6eddfa99b52e08e1be2bef7024d59a2ea3dbdc78ed4011dd",
-  "b353a2999e2a8d60a43fec4a561ee838ddff58bbcff7b58547d99a61b8b74830",
+  "54035ad0de14b8d18b8321baa8fc56a7d31bb55b16f2023f8cf3ca8c942d1234",
 ];
 
 function sha256Hex(msg) {
@@ -552,7 +551,7 @@ function setupPinWindow() {
     tryPlayAudio();
     updateAudioUI();
 
-    // Stay on the cassette for 7.0 seconds with reels spinning and music flowing.
+    // Stay on the cassette for 4.5 seconds with reels spinning and music flowing.
     clearTimeout(state.menuTimer);
     state.menuTimer = setTimeout(() => {
       state.entering = false;
