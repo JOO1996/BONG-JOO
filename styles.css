@@ -1,6 +1,6 @@
 /* =========================================================
    115万キロのフィルム
-   Final public 2-page build (V7):
+   Final public 2-page build (V8):
    Screen 1: smoked-clear cassette + curled torn-paper PIN opening
    Screen 2: two vintage playing cards (A♥ 2026 / A♣ 2027) on the matte black backdrop
    Screen 3: temporary coming-soon (2026 / 2027)
@@ -721,9 +721,11 @@ body.audio-playing .reel-spokes { animation-play-state: running; }
   100% { transform: translate3d(0, 0, 0) rotate(4.5deg); opacity: 1; }
 }
 
-/* ---- Heavy card parting: both cards sweep out left / right (1300ms) ---- */
-.view-menu.is-parting .card-left { animation: partLeft 1300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.view-menu.is-parting .card-right { animation: partRight 1300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* ---- Heavy card parting: both cards sweep out left / right (1650ms) ----
+   V8: weighted, unhurried curve — slow heavy start, a steady visible glide across the
+   whole duration, soft finish. No front-loaded rush off-screen. */
+.view-menu.is-parting .card-left { animation: partLeft 1650ms cubic-bezier(0.36, 0.04, 0.22, 1) both; }
+.view-menu.is-parting .card-right { animation: partRight 1650ms cubic-bezier(0.36, 0.04, 0.22, 1) both; }
 
 @keyframes partLeft {
   from { transform: translate3d(0, 0, 0) rotate(-4.5deg); }
@@ -744,9 +746,9 @@ body.audio-playing .reel-spokes { animation-play-state: running; }
 .view-menu.is-parted .card-left { transform: translate3d(-116vw, 2.2vh, 0) rotate(-11deg); }
 .view-menu.is-parted .card-right { transform: translate3d(116vw, 2.2vh, 0) rotate(11deg); }
 
-/* ---- Return: the two cards glide back in from left / right (1200ms) ---- */
-.view-menu.is-returning .card-left { animation: returnLeft 1200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.view-menu.is-returning .card-right { animation: returnRight 1200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* ---- Return: the two cards glide back in from left / right (1450ms) ---- */
+.view-menu.is-returning .card-left { animation: returnLeft 1450ms cubic-bezier(0.36, 0.04, 0.22, 1) both; }
+.view-menu.is-returning .card-right { animation: returnRight 1450ms cubic-bezier(0.36, 0.04, 0.22, 1) both; }
 
 @keyframes returnLeft {
   from { transform: translate3d(-116vw, 2.2vh, 0) rotate(-11deg); }

@@ -1,6 +1,6 @@
 /* =========================================================
    115万キロのフィルム
-   Public 2-page build (V7): cassette PIN opening -> playing cards menu
+   Public 2-page build (V8): cassette PIN opening -> playing cards menu
    -> temporary coming-soon screen. Clean bundle; no private inner-page data.
    ========================================================= */
 
@@ -10,9 +10,9 @@ const EVENT_MODE = true;
 // true: cassette PIN + two-card menu + coming-soon screen only.
 const TWO_PAGE_MODE = true;
 
-// After the 4th correct PIN digit the reels spin and music plays for 5.0 seconds
+// After the 4th correct PIN digit the reels spin and music plays for 6.0 seconds
 // before Screen 1 slides up and the two cards are dealt.
-const UNLOCK_HOLD_MS = 5000;
+const UNLOCK_HOLD_MS = 6000;
 
 // Transition windows (kept in sync with styles.css; timers add room for the first animation frame)
 // Screen 1 exits: 1000ms slide up, all the way out of frame.
@@ -28,10 +28,10 @@ const T_DEAL_CLEANUP_FROM_CASSETTE_MS = T_DEAL_START_FROM_CASSETTE_MS + T_DEAL_G
 // Direct deal (same-session reload, no Screen 1): card 1 at 140ms, card 2 580ms later.
 const T_DEAL_START_DIRECT_MS = 140;
 const T_DEAL_CLEANUP_DIRECT_MS = T_DEAL_START_DIRECT_MS + T_DEAL_GAP_MS + T_DEAL_GLIDE_MS + 140; // 2160
-// parting: 1300ms
-const T_PART_CLEANUP_MS = 1500;
-// returning: 1200ms
-const T_RETURN_CLEANUP_MS = 1400;
+// parting: 1650ms heavy parting glide (cubic-bezier(0.36, 0.04, 0.22, 1))
+const T_PART_CLEANUP_MS = 1800;
+// returning: 1450ms smooth heavy return
+const T_RETURN_CLEANUP_MS = 1600;
 
 const SOON_LABEL = "준비 중";
 
@@ -565,7 +565,7 @@ function setupPinWindow() {
     tryPlayAudio();
     updateAudioUI();
 
-    // Stay on the cassette for 5.0 seconds with reels spinning and music flowing.
+    // Stay on the cassette for 6.0 seconds with reels spinning and music flowing.
     clearTimeout(state.menuTimer);
     state.menuTimer = setTimeout(() => {
       state.entering = false;
