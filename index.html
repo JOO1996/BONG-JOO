@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>115万キロのフィルム</title>
+  <meta name="description" content="봉어빵🤍와 현아의 2026, 그리고 2027.">
+  <meta name="theme-color" content="#0D0D0F">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="115万km">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+
+  <!-- Typography: Cormorant Garamond (italic display), Playfair Display (italic), Pretendard / Noto Sans KR / Inter (sans) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=Noto+Sans+KR:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+  <!-- PIN gate: 4 wordless white tiles on flat #0D0D0F, hidden once unlocked in app.js -->
+  <div id="pinGate" class="pin-gate" hidden aria-label="잠금 화면">
+    <div class="pin-row" id="pinRow" aria-hidden="true">
+      <span class="pin-tile"></span>
+      <span class="pin-tile"></span>
+      <span class="pin-tile"></span>
+      <span class="pin-tile"></span>
+    </div>
+    <input id="pinInput" class="pin-input" type="tel" inputmode="numeric" maxlength="4" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="숫자 4자리">
+  </div>
+
+  <!-- Top scrim: keeps scrolled content softly hidden behind the mini player and back button -->
+  <div class="top-scrim" aria-hidden="true"></div>
+
+  <!-- Global back button (shown on Good bye / Hello views) -->
+  <button id="backBtn" class="back-btn" type="button" aria-label="필름 메뉴로 돌아가기">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+
+  <!-- Floating smoked-glass mini player (fixed top center from Screen 2 onward) -->
+  <div id="miniPlayer" class="mini-player is-hidden" role="region" aria-label="지금 재생 중">
+    <button id="miniPlay" class="mini-play" type="button" aria-label="재생 또는 일시정지">
+      <svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 5.6v12.8a.9.9 0 0 0 1.4.75l9.6-6.4a.9.9 0 0 0 0-1.5l-9.6-6.4a.9.9 0 0 0-1.4.75Z"/></svg>
+      <svg class="ic-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5.6" width="3.3" height="12.8" rx="1"/><rect x="13.7" y="5.6" width="3.3" height="12.8" rx="1"/></svg>
+    </button>
+    <div class="marquee" aria-label="115万キロのフィルム - Official髭男dism">
+      <div class="marquee-track">
+        <span id="marqueeA">115万キロのフィルム - Official髭男dism</span>
+        <span aria-hidden="true">115万キロのフィルム - Official髭男dism</span>
+      </div>
+    </div>
+  </div>
+
+  <main id="app">
+
+    <!-- ============ SCREEN 1: OPENING ============ -->
+    <section id="view-opening" class="view active" aria-label="오프닝">
+      <div class="opening-inner">
+        <article class="poster" id="poster" aria-label="2026년 8월 24일부터 이어진 시간">
+          <video class="poster-media" src="./assets/opening-poster.mp4" poster="./assets/opening-poster.jpg" autoplay loop muted playsinline webkit-playsinline preload="auto"></video>
+          <div class="poster-fade" aria-hidden="true"></div>
+          <div class="poster-grain" aria-hidden="true"></div>
+          <div class="poster-meta">
+            <span class="poster-date">2026.08.24</span>
+            <span class="poster-km" id="kmCounter">4,969.1 km</span>
+          </div>
+        </article>
+
+        <div class="opening-controls" id="openingControls">
+          <div class="transport">
+            <button id="rew10" class="tbtn" type="button" aria-label="10초 뒤로">
+              <svg viewBox="0 0 28 24" aria-hidden="true" fill="currentColor">
+                <rect x="2.2" y="4.6" width="2.4" height="14.8" rx="1.2"/>
+                <path d="M14.6 5.6v12.8L6.2 12z"/>
+                <path d="M25.6 5.6v12.8L17.2 12z"/>
+              </svg>
+            </button>
+            <button id="bigPlay" class="big-play" type="button" aria-label="재생">
+              <svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 5.5v13a1.12 1.12 0 0 0 1.7.96l10.3-6.5a1.12 1.12 0 0 0 0-1.9L9.6 4.54a1.12 1.12 0 0 0-1.7.96Z"/></svg>
+              <svg class="ic-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.8" y="5.4" width="3.6" height="13.2" rx="1.1"/><rect x="13.6" y="5.4" width="3.6" height="13.2" rx="1.1"/></svg>
+            </button>
+            <button id="ff10" class="tbtn" type="button" aria-label="10초 앞으로">
+              <svg viewBox="0 0 28 24" aria-hidden="true" fill="currentColor">
+                <rect x="23.4" y="4.6" width="2.4" height="14.8" rx="1.2"/>
+                <path d="M13.4 5.6v12.8L21.8 12z"/>
+                <path d="M2.4 5.6v12.8L10.8 12z"/>
+              </svg>
+            </button>
+          </div>
+          <div class="scrub" id="scrub">
+            <div class="scrub-track" id="scrubTrack" role="slider" tabindex="0" aria-label="재생 위치" aria-valuemin="0" aria-valuemax="323" aria-valuenow="0">
+              <div class="scrub-rail"><div class="scrub-fill" id="scrubFill"></div></div>
+              <div class="scrub-knob" id="scrubKnob"></div>
+            </div>
+            <div class="scrub-times"><span id="timeCur">0:00</span><span id="timeTot">5:23</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SCREEN 2: FILM STRIP MENU ============ -->
+    <section id="view-menu" class="view" aria-label="필름 메뉴">
+      <div class="menu-stage">
+        <div class="film-rotor">
+          <div class="filmstrip" role="navigation" aria-label="필름 메뉴">
+            <div class="sprocket-row top" id="sprocketTop" aria-hidden="true"></div>
+            <div class="film-frames">
+              <div class="film-frame blank" aria-hidden="true"></div>
+              <div class="film-frame blank" aria-hidden="true"></div>
+              <button class="film-frame link-frame" type="button" data-go="goodbye" aria-label="Good bye 2026 열기">
+                <span class="film-label" id="labelGoodbye"></span>
+              </button>
+              <button class="film-frame link-frame" type="button" data-go="opening" aria-label="처음 화면으로 돌아가기">
+                <span class="film-label home-label">Home</span>
+              </button>
+              <button class="film-frame link-frame" type="button" data-go="hello" aria-label="Hello 2027 열기">
+                <span class="film-label" id="labelHello"></span>
+              </button>
+              <div class="film-frame blank" aria-hidden="true"></div>
+              <div class="film-frame blank" aria-hidden="true"></div>
+            </div>
+            <div class="sprocket-row bottom" id="sprocketBottom" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TWO-PAGE MODE: COMING SOON (Good bye 2026 / Hello 2027) ============ -->
+    <section id="view-soon" class="view soon-view" aria-label="준비 중">
+      <div class="soon-inner">
+        <h1 class="soon-title display" id="soonTitle">Good bye 2026</h1>
+        <span class="soon-rule" aria-hidden="true"></span>
+        <p class="soon-line" id="soonLine">아직 필름을 현상하는 중이에요.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
