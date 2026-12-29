@@ -35,6 +35,10 @@
   --stage-h: min(100dvh, calc(100vw * 1.3333333333));
   --u: calc(var(--stage-w) / 100); /* 1cqw of the stage, usable outside the container */
   --morph-ease: cubic-bezier(0.42, 0, 0.2, 1);
+  /* V11: the slim pill player geometry (shared with the top icon bar + archive top pad) */
+  --pill-top: 12px;
+  --pill-h: 42px;
+  --bar-gap: clamp(10px, calc(var(--stage-w) * 0.026), 20px);
   --grain: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.94' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.62'/%3E%3C/svg%3E");
 }
 
@@ -137,6 +141,7 @@ body.audio-playing .pbtn .ic-pause, body.audio-playing .mini-play .ic-pause { di
   margin: 0;
 }
 .view.is-on { display: flex; flex-direction: column; }
+.view.is-leaving { pointer-events: none; }
 
 /* =========================================================
    V9 MORPHING PLAYER — ONE continuous element
@@ -175,9 +180,9 @@ body.audio-playing .pbtn .ic-pause, body.audio-playing .mini-play .ic-pause { di
 }
 
 .player-bar.is-pill {
-  top: calc(12px + var(--safe-top));
+  top: calc(var(--pill-top) + var(--safe-top));
   width: clamp(226px, 42vw, 336px);
-  height: 42px;
+  height: var(--pill-h);
   border-radius: 999px;
   background-color: rgba(23, 23, 26, 0.74);
   border-color: rgba(255, 255, 255, 0.09);
@@ -881,16 +886,281 @@ body.audio-playing .reel-spokes { animation-play-state: running; }
 }
 
 /* =========================================================
+   V11: TOP ICON BAR (2026 heart / Home / 2027 clover)
+   Sits right below the slim pill player on the 2026 archive,
+   the 2027 coming-soon page and the archive section sub-page.
+   ========================================================= */
+.top-nav {
+  position: fixed;
+  left: 50%;
+  top: calc(var(--pill-top) + var(--pill-h) + var(--bar-gap) + var(--safe-top));
+  transform: translateX(-50%);
+  width: 92.5%;
+  max-width: calc(var(--stage-w) * 0.925);
+  height: clamp(46px, calc(var(--stage-w) * 0.0847), 66px);
+  border-radius: clamp(12px, calc(var(--stage-w) * 0.0195), 16px);
+  background: rgba(255, 255, 255, 0.048);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 30px rgba(0, 0, 0, 0.26);
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+  backdrop-filter: blur(18px) saturate(120%);
+  display: flex;
+  align-items: stretch;
+  z-index: 55;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.28s var(--ease), visibility 0s linear 0.28s;
+}
+.top-nav.show {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.32s var(--ease) 0.06s, visibility 0s;
+}
+
+.nav-btn {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(244, 242, 237, 0.54);
+  transition: color 0.32s var(--ease), transform 0.2s var(--ease);
+}
+.nav-ic {
+  display: block;
+  width: clamp(20px, calc(var(--stage-w) * 0.0405), 31px);
+  height: auto;
+  fill: currentColor;
+}
+.nav-btn.is-active { color: #F8F5EE; }
+.nav-btn:active { transform: scale(0.9); }
+.nav-btn:focus-visible { outline-offset: -5px; }
+
+/* =========================================================
+   V11 SCREEN 3a: 2026 ARCHIVE (A♥ 2026)
+   Scrollable column on the shared matte backdrop:
+   hero opening-poster video poster -> ARCHIVE -> horizontal poster rail.
+   ========================================================= */
+.archive-view {
+  z-index: 10;
+  background: transparent;
+  align-items: center;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+.archive-scroll {
+  width: var(--stage-w);
+  height: 100dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  container-type: inline-size;
+  opacity: 1;
+  transition: opacity 0.24s var(--ease-soft);
+}
+.archive-scroll::-webkit-scrollbar { display: none; }
+/* enter/leave animations live on the inner .archive-page so the fill-mode opacity
+   never fights the .archive-scroll opacity used to hide the page under a sub-page */
+.archive-view.is-on .archive-page { animation: soonIn 0.95s var(--ease) 0.22s both; }
+.archive-view.is-leaving .archive-page { animation: soonOut 0.42s var(--ease-soft) both; }
+.archive-view.is-sub-hidden { pointer-events: none; }
+.archive-view.is-sub-hidden .archive-scroll { opacity: 0; pointer-events: none; }
+
+.archive-page {
+  --pad-x: 3.75cqw;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding-top: calc(var(--pill-top) + var(--pill-h) + var(--bar-gap) + clamp(46px, 8.47cqw, 66px) + 3.75cqw + var(--safe-top));
+  padding-bottom: calc(5cqw + var(--safe-bottom));
+}
+
+/* ---------- hero opening poster ---------- */
+.hero-poster {
+  position: relative;
+  margin: 0 3.75cqw;
+  width: calc(100% - 7.5cqw);
+  aspect-ratio: 566 / 597;
+  border-radius: clamp(14px, 2.6cqw, 22px);
+  overflow: hidden;
+  isolation: isolate;
+  background: #0b0b0d;
+  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+/* landscape screens are short: cap the hero height so the ARCHIVE strip still peeks in */
+@media (orientation: landscape) {
+  .hero-poster { max-height: calc(100dvh - 372px); }
+}
+
+.hero-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0%;
+  filter: grayscale(1) contrast(1.04);
+  pointer-events: none;
+}
+
+.hero-fade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to top,
+    rgba(6, 6, 8, 0.94) 0%,
+    rgba(6, 6, 8, 0.74) 13%,
+    rgba(6, 6, 8, 0.34) 30%,
+    rgba(6, 6, 8, 0) 54%);
+}
+
+.hero-copy {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 3.1cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.hero-script {
+  margin: 0;
+  font-family: "Pinyon Script", "Great Vibes", cursive;
+  font-weight: 400;
+  font-size: 7.35cqw;
+  line-height: 0.86;
+  letter-spacing: 0.005em;
+  color: #EDE7D9;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
+  white-space: nowrap;
+}
+
+.hero-pill {
+  margin-top: 2.6cqw;
+  display: inline-flex;
+  align-items: center;
+  height: 3.75cqw;
+  min-height: 22px;
+  padding: 0 1.95cqw;
+  border-radius: 999px;
+  background: rgba(10, 10, 12, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  font-family: var(--sans);
+  font-size: clamp(9.5px, 1.58cqw, 13px);
+  font-weight: 400;
+  letter-spacing: 0.07em;
+  text-indent: 0.07em;
+  line-height: 1;
+  color: rgba(238, 236, 229, 0.86);
+  white-space: nowrap;
+}
+
+/* ---------- ARCHIVE + horizontal poster rail ---------- */
+.archive-label {
+  margin: 5.0cqw 3.75cqw 2.44cqw;
+  font-family: Inter, "Pretendard Variable", Pretendard, "Noto Sans KR", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: clamp(12px, 2.44cqw, 19px);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: #E9E8E4;
+  text-align: left;
+}
+
+.poster-rail {
+  display: flex;
+  gap: 2.44cqw;
+  margin: 0;
+  padding: 0 3.75cqw 4cqw;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  scroll-padding-left: 3.75cqw;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.poster-rail::-webkit-scrollbar { display: none; }
+
+.poster-card {
+  flex: 0 0 auto;
+  width: 18.89cqw;
+  aspect-ratio: 213 / 441;
+  border-radius: clamp(8px, 1.6cqw, 14px);
+  overflow: hidden;
+  scroll-snap-align: start;
+  background: #232426;
+  box-shadow: 0 14px 26px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.055);
+  transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease);
+}
+.poster-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+.poster-card:active { transform: scale(0.97); }
+@media (hover: hover) {
+  .poster-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 22px 34px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  }
+}
+
+/* ---------- archive section sub-page (temporary coming-soon) ---------- */
+.sub-view {
+  z-index: 12;
+  background: transparent;
+  align-items: center;
+  justify-content: center;
+  padding: calc(150px + var(--safe-top)) clamp(20px, 5vw, 40px) calc(80px + var(--safe-bottom));
+}
+.sub-view.is-on .soon-inner { animation: subIn 0.34s var(--ease) both; }
+.sub-view.is-leaving .soon-inner { animation: soonOut 0.3s var(--ease-soft) both; }
+
+.sub-title {
+  margin: 0;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(44px, 9.5vw, 104px);
+  line-height: 1.05;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+  white-space: nowrap;
+  text-shadow: 0 2px 34px rgba(0, 0, 0, 0.65);
+}
+
+@keyframes subIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* =========================================================
    RESPONSIVE
    ========================================================= */
 @media (max-width: 600px) {
-  .player-bar.is-pill { width: clamp(216px, 63vw, 300px); height: 40px; }
+  :root { --pill-h: 40px; }
+  .player-bar.is-pill { width: clamp(216px, 63vw, 300px); height: var(--pill-h); }
   .player-bar.is-pill .face-pill { padding: 0 12px 0 3px; }
   .mini-play { width: 28px; height: 28px; }
   .mini-play svg { width: 12px; height: 12px; }
   .marquee-track span { font-size: 10.5px; padding-right: 44px; }
-  /* narrow screens: the back button sits just below the pill so the two never overlap */
-  .back-btn { top: calc(60px + var(--safe-top)); left: max(12px, var(--safe-left)); width: 40px; height: 40px; }
+  /* narrow screens: the back button stays level with the pill (beside it, not below) */
+  .back-btn { top: calc(13px + var(--safe-top)); left: max(10px, var(--safe-left)); width: 40px; height: 40px; }
+  .hero-pill { padding: 0 3.4cqw; }
+  .sub-view { padding-top: calc(120px + var(--safe-top)); }
 
   /* phone: keep the two cards side by side as the same subtle fanned hand, scaled to fit */
   .cards-stage {

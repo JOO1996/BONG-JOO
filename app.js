@@ -1,9 +1,12 @@
 /* =========================================================
    115万キロのフィルム
-   Public 2-page build (V9): cassette PIN opening -> playing cards menu
-   -> temporary coming-soon screen. Clean bundle; no private inner-page data.
-   V9: ONE stationary matte backdrop + ONE continuous player that morphs
+   Public build (V11): cassette PIN opening -> playing cards menu
+   -> 2026 ARCHIVE (hero opening poster + 5 archive posters) / 2027 coming-soon.
+   Clean bundle; no private inner-page data.
+   V9/V10 kept: ONE stationary matte backdrop + ONE continuous player that morphs
    from the Screen 1 bottom player into the top slim pill as the cassette exits.
+   V11 adds: top icon bar (2026 heart / Home / 2027 clover) and the archive section
+   sub-page opened from a poster card.
    ========================================================= */
 
 // true: "Good bye 2026" / "Hello 2027" copy for the inner pages
@@ -358,7 +361,7 @@ function resetMarqueePos() {
    after the other. Tapping a card parts the cards outward to
    reveal Screen 3 (coming soon); back glides them together.
    ========================================================= */
-const timers = { deal: 0, part: 0, ret: 0 };
+const timers = { deal: 0, part: 0, ret: 0, page: 0, sub: 0 };
 
 function syncChrome() {
   // V9: the Screen 1 bottom player and the Screen 2+ top pill are the SAME element
@@ -366,19 +369,61 @@ function syncChrome() {
   // continuously (no fade-out -> fade-in gap) while audio/marquee/scrub keep running.
   const bar = $("#playerBar");
   if (bar) bar.classList.toggle("is-pill", state.view !== "cassette");
+  // V11: top icon bar on the inner pages (2026 archive / 2027 soon / section sub-page)
+  const inner = state.view === "2026" || state.view === "2027" || state.view === "sub";
+  const nav = $("#topNav");
+  if (nav) nav.classList.toggle("show", inner);
+  const n26 = $("#nav2026"), n27 = $("#nav2027");
+  const on26 = state.view === "2026" || state.view === "sub";
+  const on27 = state.view === "2027";
+  if (n26) {
+    n26.classList.toggle("is-active", on26);
+    if (on26) n26.setAttribute("aria-current", "page"); else n26.removeAttribute("aria-current");
+  }
+  if (n27) {
+    n27.classList.toggle("is-active", on27);
+    if (on27) n27.setAttribute("aria-current", "page"); else n27.removeAttribute("aria-current");
+  }
+  // V11: the understated back arrow belongs to the archive section sub-page only
   const back = $("#backBtn");
-  if (back) back.classList.toggle("show", state.view === "soon");
+  if (back) back.classList.toggle("show", state.view === "sub");
+}
+
+function setHeroPlaying(on) {
+  const v = $("#heroVideo");
+  if (!v) return;
+  if (on) {
+    v.muted = true;
+    try {
+      const p = v.play();
+      if (p && typeof p.then === "function") p.catch(() => {});
+    } catch (e) { /* ignore */ }
+  } else {
+    try { v.pause(); } catch (e) { /* ignore */ }
+  }
+}
+
+function resetArchiveScroll() {
+  const sc = $("#archiveScroll"), rail = $("#posterRail");
+  if (sc) sc.scrollTop = 0;
+  if (rail) rail.scrollLeft = 0;
 }
 
 function enterMenu(fromCassette) {
   const vc = $("#view-cassette"), vm = $("#view-menu"), vs = $("#view-soon");
+  const va = $("#view-2026"), vsub = $("#view-sub");
   state.view = "menu";
   state.cardBusy = true;
   clearTimeout(timers.ret);
   clearTimeout(timers.part);
+  clearTimeout(timers.page);
+  clearTimeout(timers.sub);
 
-  // Screen 3 off
+  // Screen 3 off (V11: 2027 soon, the 2026 archive and any section sub-page)
   if (vs) vs.classList.remove("is-on", "is-leaving");
+  if (va) va.classList.remove("is-on", "is-leaving", "is-sub-hidden");
+  if (vsub) vsub.classList.remove("is-on", "is-leaving");
+  setHeroPlaying(false);
 
   // Screen 2: cards are dealt up from below, one after the other.
   // From the cassette the CSS deal delay waits for Screen 1's exit (1000ms) plus the
@@ -412,22 +457,64 @@ function enterMenu(fromCassette) {
   }, fromCassette ? T_DEAL_CLEANUP_FROM_CASSETTE_MS : T_DEAL_CLEANUP_DIRECT_MS);
 }
 
-function openSoon(dest) {
+/* V11: show the 2026 archive or the 2027 coming-soon page beneath the parting cards.
+   fresh=true when opened from a card: restart the enter animation and reset the archive scroll. */
+function showMain(dest, fresh) {
+  const a = $("#view-2026"), s = $("#view-soon"), sub = $("#view-sub");
+  const cur = state.view;
+  clearTimeout(timers.page);
+  clearTimeout(timers.sub);
+
+  // any section sub-page closes when the main page changes
+  if (sub) sub.classList.remove("is-on", "is-leaving");
+  if (a) a.classList.remove("is-sub-hidden");
+
+  const target = dest === "2026" ? a : s;
+  const other = dest === "2026" ? s : a;
+
+  // cross-fade the other main page out when it is on screen right now
+  if (other && other.classList.contains("is-on")) {
+    if (cur === "2026" || cur === "2027") {
+      other.classList.remove("is-leaving");
+      void other.offsetWidth;
+      other.classList.add("is-leaving");
+      timers.page = setTimeout(() => { other.classList.remove("is-on", "is-leaving"); }, 460);
+    } else {
+      other.classList.remove("is-on", "is-leaving");
+    }
+  }
+
+  if (target) {
+    const wasOn = target.classList.contains("is-on") && !target.classList.contains("is-leaving");
+    target.classList.remove("is-leaving");
+    if (fresh || !wasOn) {
+      target.classList.remove("is-on");
+      void target.offsetWidth;
+    }
+    target.classList.add("is-on");
+  }
+
+  if (dest === "2026" && fresh) resetArchiveScroll();
+  state.view = dest;
+  setHeroPlaying(dest === "2026");
+  syncChrome();
+}
+
+function openFromCard(dest) {
   if (state.view !== "menu" || state.cardBusy) return;
   const vs = $("#view-soon"), vm = $("#view-menu");
-  state.view = "soon";
-  state.soonFor = dest;
+  const page = dest === "2027" ? "2027" : "2026";
   state.cardBusy = true;
 
-  const label = dest === "2027" ? "2027" : "2026";
-  const title = $("#soonTitle"), line = $("#soonLine");
-  if (title) title.textContent = label;
-  if (line) line.textContent = SOON_LABEL;
-  if (vs) {
-    vs.setAttribute("aria-label", label + " " + SOON_LABEL);
-    vs.classList.remove("is-leaving");
-    vs.classList.add("is-on");
+  if (page === "2027") {
+    const title = $("#soonTitle"), line = $("#soonLine");
+    if (title) title.textContent = "2027";
+    if (line) line.textContent = SOON_LABEL;
+    if (vs) vs.setAttribute("aria-label", "2027 " + SOON_LABEL);
   }
+
+  // the page underneath becomes visible while the two cards part outward
+  showMain(page, true);
 
   // Heavy card parting: left card sweeps left, right card sweeps right
   clearTimeout(timers.part);
@@ -443,20 +530,33 @@ function openSoon(dest) {
   }, T_PART_CLEANUP_MS);
 }
 
-function closeSoon() {
-  if (state.view !== "soon") return;
-  const vs = $("#view-soon"), vm = $("#view-menu");
+/* V11: Home on the top icon bar -> fade the page away and glide the two cards back in */
+function closeToMenu() {
+  const cur = state.view;
+  if (!(cur === "2026" || cur === "2027" || cur === "sub")) return;
+  const vm = $("#view-menu");
+  const a = $("#view-2026"), s = $("#view-soon"), sub = $("#view-sub");
   state.view = "menu";
   state.cardBusy = true;
+  clearTimeout(timers.page);
+  clearTimeout(timers.sub);
 
-  // Screen 3 fades away while the cards glide back in from left / right
-  if (vs) {
-    vs.classList.remove("is-leaving");
-    void vs.offsetWidth;
-    vs.classList.add("is-leaving");
-  }
+  const leaving = cur === "2026" ? a : (cur === "2027" ? s : sub);
+  [a, s, sub].forEach((el) => {
+    if (!el) return;
+    if (el === leaving) {
+      el.classList.remove("is-leaving");
+      void el.offsetWidth;
+      el.classList.add("is-leaving");
+    } else {
+      el.classList.remove("is-on", "is-leaving");
+    }
+  });
+  if (a) a.classList.remove("is-sub-hidden");
+  setHeroPlaying(false);
+
   clearTimeout(timers.part);
-  vm.classList.remove("is-parting", "is-parted");
+  vm.classList.remove("is-parting", "is-parted", "is-returning");
   void vm.offsetWidth;
   vm.classList.add("is-returning");
   syncChrome();
@@ -464,21 +564,78 @@ function closeSoon() {
   clearTimeout(timers.ret);
   timers.ret = setTimeout(() => {
     vm.classList.remove("is-returning");
-    if (vs) vs.classList.remove("is-on", "is-leaving");
+    if (leaving) leaving.classList.remove("is-on", "is-leaving");
     state.cardBusy = false;
   }, T_RETURN_CLEANUP_MS);
+}
+
+/* V11: archive poster card -> temporary matte-black section sub-page */
+function openSub(section) {
+  if (state.view !== "2026") return;
+  const sub = $("#view-sub"), a = $("#view-2026");
+  const title = $("#subTitle"), line = $("#subLine");
+  if (title) title.textContent = section;
+  if (line) line.textContent = SOON_LABEL;
+  state.view = "sub";
+  if (a) a.classList.add("is-sub-hidden");
+  if (sub) {
+    sub.setAttribute("aria-label", section + " " + SOON_LABEL);
+    sub.classList.remove("is-leaving", "is-on");
+    void sub.offsetWidth;
+    sub.classList.add("is-on");
+  }
+  syncChrome();
+}
+
+function closeSub() {
+  if (state.view !== "sub") return;
+  const sub = $("#view-sub"), a = $("#view-2026");
+  state.view = "2026";
+  if (sub) {
+    sub.classList.remove("is-leaving");
+    void sub.offsetWidth;
+    sub.classList.add("is-leaving");
+    clearTimeout(timers.sub);
+    timers.sub = setTimeout(() => { sub.classList.remove("is-on", "is-leaving"); }, 440);
+  }
+  if (a) a.classList.remove("is-sub-hidden");
+  syncChrome();
 }
 
 function initNavigation() {
   $$(".play-card").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (state.view !== "menu" || state.cardBusy) return;
-      openSoon(btn.dataset.go);
+      openFromCard(btn.dataset.go);
     });
   });
 
   const back = $("#backBtn");
-  if (back) back.addEventListener("click", closeSoon);
+  if (back) back.addEventListener("click", closeSub);
+
+  const nav = $("#topNav");
+  if (nav) {
+    nav.addEventListener("click", (e) => {
+      const btn = e.target.closest(".nav-btn");
+      if (!btn) return;
+      const go = btn.dataset.nav;
+      if (go === "home") {
+        closeToMenu();
+      } else if (go === "2026") {
+        if (state.view === "sub") closeSub();               // heart on a sub-page -> back to the archive
+        else if (state.view === "2027") showMain("2026", false);
+      } else if (go === "2027") {
+        if (state.view === "2026" || state.view === "sub") showMain("2027", false);
+      }
+    });
+  }
+
+  $$(".poster-card").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (state.view !== "2026") return;
+      openSub(btn.dataset.section || "ARCHIVE");
+    });
+  });
 
   window.addEventListener("resize", () => { measureMarquee(); });
 }
@@ -634,13 +791,16 @@ function init() {
   initKmCounter();
   registerServiceWorker();
   startMarquee();
+  // V11: the archive hero video plays only while the 2026 archive is on screen
+  setHeroPlaying(false);
 
   syncChrome();
   document.body.classList.add("app-ready");
   if (document.fonts) {
-    // Prime the two key display faces so the first PIN digit never flashes a fallback.
+    // Prime the key display faces so the first PIN digit never flashes a fallback.
     try { document.fonts.load('400 32px "Homemade Apple"'); } catch (e) { /* ignore */ }
     try { document.fonts.load('600 28px "Shippori Mincho"'); } catch (e) { /* ignore */ }
+    try { document.fonts.load('400 40px "Pinyon Script"'); } catch (e) { /* ignore */ }
     if (document.fonts.ready) document.fonts.ready.then(() => { measureMarquee(); updateScrub(); });
   }
   setTimeout(measureMarquee, 300);
