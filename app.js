@@ -1436,9 +1436,17 @@ function renderLightbox() {
     v.src = it.src;
     if (it.poster) v.poster = it.poster;
     v.controls = true;
+    // V15 fix: calendar videos must NEVER pause the background music on iOS — muted +
+    // defaultMuted + playsinline/webkit-playsinline keep the audio session with the music
+    // (the two calendar mp4s also ship without an audio track, -an).
+    v.muted = true;
+    v.defaultMuted = true;
+    v.setAttribute("muted", "");
+    v.volume = 0;
     v.playsInline = true;
     v.setAttribute("playsinline", "");
     v.setAttribute("webkit-playsinline", "");
+    v.setAttribute("x-webkit-airplay", "deny");
     v.preload = "metadata";
     stage.appendChild(v);
     calState.lbVideo = v;

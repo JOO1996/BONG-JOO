@@ -547,20 +547,35 @@ body.audio-playing .pbtn .ic-pause, body.audio-playing .mini-play .ic-pause { di
   transform: translateY(-2%);
 }
 
-/* ---------- rotating reel spokes over both hubs ---------- */
-.reel-spokes {
+/* ---------- rotating reel spokes over both hubs (V15: clipped behind the masking tape) ----------
+   Each square reel box sits on a white hub. The masking-tape label's top edge cuts across the
+   bottom 13% of that box (202/388 of the cassette image), so the reels are wrapped in a
+   NON-rotating .reel-clip (overflow: hidden) whose bottom edge stops exactly at the tape top:
+   the spinning ring is visible on the hub and disappears behind the label instead of painting
+   over it. (clip-path on the spinning element itself would rotate with the transform.) */
+.reel-clip {
   position: absolute;
   width: 12.037%;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 1 / 0.87;   /* 87% of the square reel box: bottom = masking-tape top edge */
+  overflow: hidden;
   z-index: 6;
+  pointer-events: none;
+}
+.reel-clip-left { left: 32.3958%; top: 44.3142%; }
+.reel-clip-right { left: 55.4398%; top: 44.3142%; }
+
+.reel-spokes {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  aspect-ratio: 1 / 1;
   pointer-events: none;
   will-change: transform;
   transform-origin: 50% 50%;
   animation: reelSpin 2.6s linear infinite;
   animation-play-state: paused;
 }
-.reel-left { left: 32.3958%; top: 44.3142%; }
-.reel-right { left: 55.4398%; top: 44.3142%; }
 
 body.audio-playing .reel-spokes { animation-play-state: running; }
 

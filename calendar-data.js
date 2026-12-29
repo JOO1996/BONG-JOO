@@ -26,7 +26,6 @@ window.CALENDAR_DATA = {
       12: [
         { type: "image", hi: "./assets/cal/2026-09/hi/0912-01.jpg", thumb: "./assets/cal/2026-09/th/0912-01.jpg" },
         { type: "image", hi: "./assets/cal/2026-09/hi/0912-02.jpg", thumb: "./assets/cal/2026-09/th/0912-02.jpg" },
-        { type: "image", hi: "./assets/cal/2026-09/hi/0912-03.jpg", thumb: "./assets/cal/2026-09/th/0912-03.jpg" },
         { type: "image", hi: "./assets/cal/2026-09/hi/0912-04.jpg", thumb: "./assets/cal/2026-09/th/0912-04.jpg" },
         { type: "image", hi: "./assets/cal/2026-09/hi/0912-05.jpg", thumb: "./assets/cal/2026-09/th/0912-05.jpg" },
         { type: "image", hi: "./assets/cal/2026-09/hi/0912-06.jpg", thumb: "./assets/cal/2026-09/th/0912-06.jpg" },
