@@ -1,12 +1,12 @@
 /* =========================================================
    115万キロのフィルム
-   Public build (V11): cassette PIN opening -> playing cards menu
-   -> 2026 ARCHIVE (hero opening poster + 5 archive posters) / 2027 coming-soon.
+   Public build (V13): cassette PIN opening -> playing cards menu
+   -> 2026 vertical mobile-invitation scroll (hero -> 2026.08.24 first talk -> calendar) / 2027 coming-soon.
    Clean bundle; no private inner-page data.
    V9/V10 kept: ONE stationary matte backdrop + ONE continuous player that morphs
    from the Screen 1 bottom player into the top slim pill as the cassette exits.
-   V11 adds: top icon bar (2026 heart / Home / 2027 clover) and the archive section
-   sub-page opened from a poster card.
+   V13: #topNav is hidden on the 2026 page; the calendar is section 3 of the 2026
+   scroll (9 10 11 12 month tabs, display-only dots, lightbox kept).
    ========================================================= */
 
 // true: "Good bye 2026" / "Hello 2027" copy for the inner pages
@@ -369,10 +369,14 @@ function syncChrome() {
   // continuously (no fade-out -> fade-in gap) while audio/marquee/scrub keep running.
   const bar = $("#playerBar");
   if (bar) bar.classList.toggle("is-pill", state.view !== "cassette");
-  // V11: top icon bar on the inner pages (2026 archive / 2027 soon / section sub-page)
-  const inner = state.view === "2026" || state.view === "2027" || state.view === "sub";
+  // V13: the icon bar is temporarily removed on the 2026 page (it covered the hero video);
+  // the 2027 page and the section sub-page keep it (heart / Home / clover return paths)
+  const inner = state.view === "2027" || state.view === "sub";
   const nav = $("#topNav");
-  if (nav) nav.classList.toggle("show", inner);
+  if (nav) {
+    nav.classList.toggle("show", inner);
+    nav.classList.toggle("is-suppressed", state.view === "2026");
+  }
   const n26 = $("#nav2026"), n27 = $("#nav2027");
   const on26 = state.view === "2026" || state.view === "sub";
   const on27 = state.view === "2027";
@@ -404,14 +408,15 @@ function setHeroPlaying(on) {
 }
 
 function resetArchiveScroll() {
-  const sc = $("#archiveScroll"), rail = $("#posterRail");
+  const sc = $("#archiveScroll");
   if (sc) sc.scrollTop = 0;
-  if (rail) rail.scrollLeft = 0;
+  closeAugModal();
+  updateMochungSections();
 }
 
 function enterMenu(fromCassette) {
   const vc = $("#view-cassette"), vm = $("#view-menu"), vs = $("#view-soon");
-  const va = $("#view-2026"), vsub = $("#view-sub"), vcal = $("#view-calendar");
+  const va = $("#view-2026"), vsub = $("#view-sub");
   state.view = "menu";
   state.cardBusy = true;
   clearTimeout(timers.ret);
@@ -419,12 +424,12 @@ function enterMenu(fromCassette) {
   clearTimeout(timers.page);
   clearTimeout(timers.sub);
   closeLightbox();
+  closeAugModal();
 
-  // Screen 3 off (V11: 2027 soon, the 2026 archive and any section sub-page; V12: calendar)
+  // Screen 3 off (V11: 2027 soon, the 2026 archive and any section sub-page)
   if (vs) vs.classList.remove("is-on", "is-leaving");
   if (va) va.classList.remove("is-on", "is-leaving", "is-sub-hidden");
   if (vsub) vsub.classList.remove("is-on", "is-leaving");
-  if (vcal) vcal.classList.remove("is-on", "is-leaving");
   setHeroPlaying(false);
 
   // Screen 2: cards are dealt up from below, one after the other.
@@ -462,15 +467,15 @@ function enterMenu(fromCassette) {
 /* V11: show the 2026 archive or the 2027 coming-soon page beneath the parting cards.
    fresh=true when opened from a card: restart the enter animation and reset the archive scroll. */
 function showMain(dest, fresh) {
-  const a = $("#view-2026"), s = $("#view-soon"), sub = $("#view-sub"), cal = $("#view-calendar");
+  const a = $("#view-2026"), s = $("#view-soon"), sub = $("#view-sub");
   const cur = state.view;
   clearTimeout(timers.page);
   clearTimeout(timers.sub);
   closeLightbox();
+  closeAugModal();
 
-  // any section sub-page or the calendar closes when the main page changes
+  // any section sub-page closes when the main page changes
   if (sub) sub.classList.remove("is-on", "is-leaving");
-  if (cal) cal.classList.remove("is-on", "is-leaving");
   if (a) a.classList.remove("is-sub-hidden");
 
   const target = dest === "2026" ? a : s;
@@ -537,17 +542,18 @@ function openFromCard(dest) {
 /* V11: Home on the top icon bar -> fade the page away and glide the two cards back in */
 function closeToMenu() {
   const cur = state.view;
-  if (!(cur === "2026" || cur === "2027" || cur === "sub" || cur === "calendar")) return;
+  if (!(cur === "2026" || cur === "2027" || cur === "sub")) return;
   const vm = $("#view-menu");
-  const a = $("#view-2026"), s = $("#view-soon"), sub = $("#view-sub"), cal = $("#view-calendar");
+  const a = $("#view-2026"), s = $("#view-soon"), sub = $("#view-sub");
   state.view = "menu";
   state.cardBusy = true;
   clearTimeout(timers.page);
   clearTimeout(timers.sub);
   closeLightbox();
+  closeAugModal();
 
-  const leaving = cur === "2026" ? a : (cur === "2027" ? s : (cur === "calendar" ? cal : sub));
-  [a, s, sub, cal].forEach((el) => {
+  const leaving = cur === "2026" ? a : (cur === "2027" ? s : sub);
+  [a, s, sub].forEach((el) => {
     if (!el) return;
     if (el === leaving) {
       el.classList.remove("is-leaving");
@@ -574,11 +580,9 @@ function closeToMenu() {
   }, T_RETURN_CLEANUP_MS);
 }
 
-/* V11: archive poster card -> temporary matte-black section sub-page.
-   V12: the CALENDAR poster opens the real calendar page (#view-calendar) instead. */
+/* V11: archive poster card -> temporary matte-black section sub-page. */
 function openSub(section) {
   if (state.view !== "2026") return;
-  if (section === "CALENDAR") { openCalendar(); return; }
   const sub = $("#view-sub"), a = $("#view-2026");
   const title = $("#subTitle"), line = $("#subLine");
   if (title) title.textContent = section;
@@ -630,34 +634,83 @@ function initNavigation() {
         closeToMenu();
       } else if (go === "2026") {
         if (state.view === "sub") closeSub();               // heart on a sub-page -> back to the archive
-        else if (state.view === "calendar") closeCalendar();
         else if (state.view === "2027") showMain("2026", false);
       } else if (go === "2027") {
-        if (state.view === "2026" || state.view === "sub" || state.view === "calendar") showMain("2027", false);
+        if (state.view === "2026" || state.view === "sub") showMain("2027", false);
       }
     });
   }
 
-  $$(".poster-card").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      if (state.view !== "2026") return;
-      openSub(btn.dataset.section || "ARCHIVE");
-    });
-  });
+  // V13: 2026 vertical mobile-invitation scroll — chevrons, first-talk modal, section states
+  const sc = $("#archiveScroll");
+  if (sc) {
+    let raf = 0;
+    sc.addEventListener("scroll", () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => { raf = 0; updateMochungSections(); });
+    }, { passive: true });
+  }
+  const chev1 = $("#moHeroChev"), chev2 = $("#moAugChev"), notif = $("#moNotif");
+  if (chev1) chev1.addEventListener("click", () => scrollToMoSection(1));
+  if (chev2) chev2.addEventListener("click", () => scrollToMoSection(2));
+  if (notif) notif.addEventListener("click", openAugModal);
+  const augModal = $("#augModal"), augClose = $("#augClose");
+  if (augClose) augClose.addEventListener("click", closeAugModal);
+  if (augModal) augModal.addEventListener("click", (e) => { if (e.target === augModal) closeAugModal(); });
+  window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAugModal(); });
 
-  window.addEventListener("resize", () => { measureMarquee(); });
+  window.addEventListener("resize", () => { measureMarquee(); updateMochungSections(); });
 }
 
 /* =========================================================
-   V12: CALENDAR (2026 SEP~DEC)
-   Rendered from window.CALENDAR_DATA. Horizontal snap carousel
-   (September -> December), insta-style dots + caption, and a
-   matte lightbox viewer (swipe, prev/next, dots, video controls).
+   V13: 2026 vertical mobile-invitation (모청)
+   Section 1 hero -> Section 2 2026.08.24 first talk -> Section 3 calendar.
+   ========================================================= */
+function updateMochungSections() {
+  const sc = $("#archiveScroll");
+  if (!sc) return;
+  const h = sc.clientHeight || 1;
+  const idx = Math.max(0, Math.min(2, Math.round(sc.scrollTop / h)));
+  const aug = $("#moAug"), cal = $("#moCal");
+  if (aug) aug.classList.toggle("is-in", idx === 1);
+  if (cal) cal.classList.toggle("is-in", idx === 2);
+}
+
+function scrollToMoSection(idx) {
+  const sc = $("#archiveScroll");
+  if (!sc) return;
+  const target = Math.max(0, Math.min(2, idx)) * sc.clientHeight;
+  try { sc.scrollTo({ top: target, behavior: "smooth" }); }
+  catch (e) { sc.scrollTop = target; updateMochungSections(); }
+}
+
+/* V13: temporary hook — tapping the 8.24 notification opens a plain full-text card.
+   When the real chat screen is ready, swap this function body for that screen. */
+function openAugModal() {
+  const m = $("#augModal");
+  if (!m || state.view !== "2026") return;
+  m.hidden = false;
+  requestAnimationFrame(() => { if (!m.hidden) m.classList.add("is-open"); });
+}
+
+function closeAugModal() {
+  const m = $("#augModal");
+  if (!m || m.hidden) return;
+  m.classList.remove("is-open");
+  m.hidden = true;
+}
+
+/* =========================================================
+   V13: CALENDAR (2026 SEP~DEC) — section 3 of the 2026 mochung scroll.
+   Rendered from window.CALENDAR_DATA. One active month at a time,
+   switched ONLY by the 9 10 11 12 month tabs; insta-style dots are a
+   display-only current-month indicator; matte lightbox viewer kept
+   (swipe, prev/next, dots, video controls).
    ========================================================= */
 const CAL_DOW = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const CAL_HEART_PATH = "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z";
 const SVG_NS = "http://www.w3.org/2000/svg";
-const calState = { built: false, index: 0, jumpTarget: null, jumpTimer: 0, scrollRaf: 0, lbOpen: false, lbMonth: null, lbDay: 0, lbItems: [], lbIndex: 0, lbVideo: null, lbSwipedAt: 0 };
+const calState = { built: false, index: 0, lbOpen: false, lbMonth: null, lbDay: 0, lbItems: [], lbIndex: 0, lbVideo: null, lbSwipedAt: 0 };
 
 function calMonths() {
   const d = window.CALENDAR_DATA || {};
@@ -723,11 +776,12 @@ function calCell(m, d, heart, items) {
 
 function buildCalendar() {
   if (calState.built) return;
-  const car = $("#calCarousel"), dots = $("#calDots");
-  if (!car || !dots) return;
+  const board = $("#calBoard"), tabs = $("#calTabs"), dots = $("#calDots");
+  if (!board || !tabs || !dots) return;
   const months = calMonths();
   const year = calYear();
-  car.innerHTML = "";
+  board.innerHTML = "";
+  tabs.innerHTML = "";
   dots.innerHTML = "";
   months.forEach((m, mi) => {
     const slide = document.createElement("div");
@@ -735,10 +789,6 @@ function buildCalendar() {
     slide.dataset.index = String(mi);
     slide.setAttribute("role", "group");
     slide.setAttribute("aria-label", m.title);
-    const dow = document.createElement("div");
-    dow.className = "cal-dow";
-    dow.setAttribute("aria-hidden", "true");
-    CAL_DOW.forEach((w) => { const s = document.createElement("span"); s.textContent = w; dow.appendChild(s); });
     const grid = document.createElement("div");
     grid.className = "cal-grid";
     const lead = (new Date(year, m.month - 1, 1).getDay() + 6) % 7; // Monday first
@@ -749,125 +799,47 @@ function buildCalendar() {
     for (let d = 1; d <= total; d++) grid.appendChild(calCell(m, d, hearts.has(d), days[d] || []));
     const tail = (7 - ((lead + total) % 7)) % 7;
     for (let i = 0; i < tail; i++) grid.appendChild(calBlankCell());
-    slide.appendChild(dow);
     slide.appendChild(grid);
-    car.appendChild(slide);
+    board.appendChild(slide);
 
-    const dot = document.createElement("button");
-    dot.type = "button";
+    // V13: big month tab (9 10 11 12) — the only way to change month
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.className = "cal-tab";
+    tab.dataset.index = String(mi);
+    tab.textContent = String(m.month);
+    tab.setAttribute("aria-label", m.title);
+    tab.addEventListener("click", () => setCalMonth(mi));
+    tabs.appendChild(tab);
+
+    // V13: display-only current-month dot (not a button, no click/swipe)
+    const dot = document.createElement("span");
     dot.className = "cal-dot";
     dot.dataset.index = String(mi);
-    dot.setAttribute("aria-label", m.caption + " 보기");
-    dot.addEventListener("click", () => goMonth(mi));
     dots.appendChild(dot);
   });
   calState.built = true;
-  setCalMonth(0, false);
+  setCalMonth(0);
 }
 
-function calSyncHeight() {
-  // Every month shares one carousel track (height = the tallest month, November with 6 rows).
-  // Pull the dots up by the difference so they sit right below the visible month's grid,
-  // exactly like the confirmed September design (5 rows).
-  const car = $("#calCarousel");
-  if (!car) return;
-  const slides = $$(".cal-slide", car);
-  if (!slides.length) return;
-  const hs = slides.map((s) => {
-    const g = s.querySelector(".cal-grid");
-    if (!g) return 0;
-    return Math.round(g.getBoundingClientRect().bottom - s.getBoundingClientRect().top);
-  });
-  const maxH = Math.max.apply(null, hs);
-  const extra = Math.max(0, maxH - hs[calState.index]);
-  car.style.marginBottom = extra ? (-extra) + "px" : "0px";
-}
-
-function setCalMonth(i, smooth) {
+function setCalMonth(i) {
   const months = calMonths();
   if (!months.length) return;
   i = Math.max(0, Math.min(months.length - 1, i));
   calState.index = i;
   const m = months[i];
-  const title = $("#calTitle"), cap = $("#calCaption");
+  const title = $("#calTitle");
   if (title) title.textContent = m.title;
-  if (cap) cap.textContent = m.caption;
-  $$(".cal-dot", $("#calDots")).forEach((el, k) => {
+  $$(".cal-slide", $("#calBoard")).forEach((el, k) => el.classList.toggle("is-active", k === i));
+  $$(".cal-tab", $("#calTabs")).forEach((el, k) => {
     const on = k === i;
     el.classList.toggle("is-active", on);
     el.setAttribute("aria-pressed", on ? "true" : "false");
   });
-  calSyncHeight();
-  if (smooth) {
-    const car = $("#calCarousel");
-    if (car) car.scrollTo({ left: i * car.clientWidth, behavior: "smooth" });
-  }
+  $$(".cal-dot", $("#calDots")).forEach((el, k) => el.classList.toggle("is-active", k === i));
 }
 
-function goMonth(i) {
-  const months = calMonths();
-  if (!months.length) return;
-  i = Math.max(0, Math.min(months.length - 1, i));
-  calState.jumpTarget = i;
-  clearTimeout(calState.jumpTimer);
-  calState.jumpTimer = setTimeout(() => { calState.jumpTarget = null; onCalScroll(); }, 900);
-  setCalMonth(i, true);
-}
-
-function onCalScroll() {
-  if (calState.scrollRaf) return;
-  calState.scrollRaf = requestAnimationFrame(() => {
-    calState.scrollRaf = 0;
-    const car = $("#calCarousel");
-    if (!car || !car.clientWidth) return;
-    const i = Math.round(car.scrollLeft / car.clientWidth);
-    if (calState.jumpTarget !== null) {
-      if (i === calState.jumpTarget) calState.jumpTarget = null;
-      return;
-    }
-    if (i !== calState.index) setCalMonth(i, false);
-  });
-}
-
-function openCalendar() {
-  if (state.view !== "2026") return;
-  const a = $("#view-2026"), cal = $("#view-calendar"), sub = $("#view-sub");
-  buildCalendar();
-  if (sub) sub.classList.remove("is-on", "is-leaving");
-  state.view = "calendar";
-  if (a) a.classList.add("is-sub-hidden");
-  if (cal) {
-    cal.classList.remove("is-leaving", "is-on");
-    void cal.offsetWidth;
-    cal.classList.add("is-on");
-  }
-  const car = $("#calCarousel");
-  if (car) car.scrollLeft = 0;
-  clearTimeout(calState.jumpTimer);
-  calState.jumpTarget = null;
-  setCalMonth(0, false);
-  setHeroPlaying(false);
-  syncChrome();
-}
-
-function closeCalendar() {
-  if (state.view !== "calendar") return;
-  const cal = $("#view-calendar"), a = $("#view-2026");
-  closeLightbox();
-  state.view = "2026";
-  if (cal) {
-    cal.classList.remove("is-leaving");
-    void cal.offsetWidth;
-    cal.classList.add("is-leaving");
-    clearTimeout(timers.sub);
-    timers.sub = setTimeout(() => { cal.classList.remove("is-on", "is-leaving"); }, 440);
-  }
-  if (a) a.classList.remove("is-sub-hidden");
-  setHeroPlaying(true);
-  syncChrome();
-}
-
-/* ---------- V12 lightbox ---------- */
+/* ---------- V12 lightbox (kept in full: 9월 12일 1 / 7, swipe, video controls) ---------- */
 function openLightbox(m, day, idx) {
   const items = (m.days || {})[day] || [];
   if (!items.length) return;
@@ -962,10 +934,9 @@ function closeLightbox() {
 }
 
 function initCalendar() {
-  const car = $("#calCarousel"), lb = $("#calLightbox"), stage = $("#calLbStage");
-  const back = $("#calBack"), close = $("#calLbClose"), prev = $("#calLbPrev"), next = $("#calLbNext");
-  if (car) car.addEventListener("scroll", onCalScroll, { passive: true });
-  if (back) back.addEventListener("click", closeCalendar);
+  buildCalendar();
+  const lb = $("#calLightbox"), stage = $("#calLbStage");
+  const close = $("#calLbClose"), prev = $("#calLbPrev"), next = $("#calLbNext");
   if (close) close.addEventListener("click", () => closeLightbox());
   if (prev) prev.addEventListener("click", () => stepLightbox(-1));
   if (next) next.addEventListener("click", () => stepLightbox(1));
@@ -1000,10 +971,6 @@ function initCalendar() {
     if (e.key === "Escape") { e.preventDefault(); closeLightbox(); }
     else if (e.key === "ArrowRight") { e.preventDefault(); stepLightbox(1); }
     else if (e.key === "ArrowLeft") { e.preventDefault(); stepLightbox(-1); }
-  });
-  window.addEventListener("resize", () => {
-    const c = $("#calCarousel");
-    if (c && calState.built) { c.scrollLeft = calState.index * c.clientWidth; calSyncHeight(); }
   });
 }
 
@@ -1163,6 +1130,7 @@ function init() {
   setHeroPlaying(false);
 
   syncChrome();
+  updateMochungSections();
   document.body.classList.add("app-ready");
   if (document.fonts) {
     // Prime the key display faces so the first PIN digit never flashes a fallback.

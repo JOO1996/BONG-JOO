@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Homemade+Apple&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=Noto+Sans+KR:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=Noto+Sans+KR:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="./styles.css">
 </head>
@@ -106,28 +106,65 @@
 
   <main id="app">
 
-    <!-- ============ V11 SCREEN 3a: 2026 ARCHIVE (A♥ 2026) ============ -->
-    <section id="view-2026" class="view archive-view" aria-label="2026 아카이브">
+    <!-- ============ V13 SCREEN 3a: 2026 — vertical mobile-invitation (모청) scroll, 3 snap sections ============
+         1) good bye 2026 hero (Vid 5, looping B/W)  2) 2026.08.24 first talk dark notification
+         3) September~December calendar (9 10 11 12 month tabs, display-only dots) -->
+    <section id="view-2026" class="view archive-view" aria-label="2026">
       <div class="archive-scroll" id="archiveScroll">
-        <div class="archive-page">
-          <figure class="hero-poster" id="heroPoster">
-            <video id="heroVideo" class="hero-video" src="./assets/opening-poster.mp4" poster="./assets/opening-poster.jpg" playsinline muted autoplay loop preload="auto" aria-hidden="true"></video>
-            <div class="hero-fade" aria-hidden="true"></div>
-            <figcaption class="hero-copy">
-              <p class="hero-script">good bye 2026</p>
-              <span class="hero-pill">AUG 24 - DEC 31</span>
-            </figcaption>
-          </figure>
+        <div class="archive-page" id="archivePage">
 
-          <h2 class="archive-label">ARCHIVE</h2>
+          <!-- Section 1: hero -->
+          <section class="mo-sec mo-hero" id="moHero" aria-label="good bye 2026">
+            <video id="heroVideo" class="mo-hero-video" src="./assets/opening-poster.mp4" poster="./assets/opening-poster.jpg" playsinline muted autoplay loop preload="auto" aria-hidden="true"></video>
+            <div class="mo-hero-grad" aria-hidden="true"></div>
+            <div class="mo-hero-copy">
+              <p class="mo-script">good bye 2026</p>
+              <span class="mo-pill">AUG 24 - DEC 31</span>
+            </div>
+            <button id="moHeroChev" class="mo-chev mo-hero-chev" type="button" aria-label="다음으로">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 15 12 9 18 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </section>
 
-          <div class="poster-rail" id="posterRail" role="group" aria-label="ARCHIVE">
-            <button class="poster-card" type="button" data-section="CALENDAR" aria-label="CALENDAR"><img src="./assets/poster-calendar.jpg" alt="" draggable="false"></button>
-            <button class="poster-card" type="button" data-section="TALK" aria-label="TALK"><img src="./assets/poster-talk.jpg" alt="" draggable="false"></button>
-            <button class="poster-card" type="button" data-section="MOVIES" aria-label="MOVIES"><img src="./assets/poster-movies.jpg" alt="" draggable="false"></button>
-            <button class="poster-card" type="button" data-section="LETTER" aria-label="LETTER"><img src="./assets/poster-letter.jpg" alt="" draggable="false"></button>
-            <button class="poster-card" type="button" data-section="QUIZ" aria-label="QUIZ"><img src="./assets/poster-quiz.jpg" alt="" draggable="false"></button>
-          </div>
+          <!-- Section 2: August 24 first talk notification -->
+          <section class="mo-sec mo-aug" id="moAug" aria-label="2026.08.24 첫 톡">
+            <div class="mo-aug-inner">
+              <p class="mo-aug-date">2026.08.24</p>
+              <button id="moNotif" class="mo-notif" type="button" aria-label="곽기봉 첫 톡 전체 보기">
+                <span class="mo-av-wrap">
+                  <img class="mo-av" src="./assets/profile-gb.jpg" alt="" draggable="false">
+                  <span class="mo-talk" aria-hidden="true">
+                    <svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12.5" fill="#FEE500"/><path d="M24 12.2c-7.9 0-14.2 4.9-14.2 10.9 0 3.4 1.9 6.4 5 8.5l-1.4 4.5c-.2.6.4 1.1 1 .8l5.4-3.4c1.4.3 2.8.4 4.2.4 7.9 0 14.2-4.9 14.2-10.9S31.9 12.2 24 12.2Z" fill="#3A1D1D"/><text x="24" y="26.2" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="9.6" font-weight="800" letter-spacing="0.2" fill="#FEE500">TALK</text></svg>
+                  </span>
+                </span>
+                <span class="mo-notif-body">
+                  <span class="mo-notif-top">
+                    <span class="mo-sender">곽기봉</span>
+                    <span class="mo-time">방금 전</span>
+                  </span>
+                  <span class="mo-msg">안녕하세요! 가율이한테 현아님 연락처 받아서 이제서야 연락드리는 곽기봉이라고 합니다. 혹시 제가 너무 늦게 연락드렸나요..?</span>
+                </span>
+              </button>
+              <p class="mo-tap-hint">TAP TO OPEN</p>
+            </div>
+            <button id="moAugChev" class="mo-chev mo-aug-chev" type="button" aria-label="캘린더로">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 15 12 9 18 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </section>
+
+          <!-- Section 3: Calendar (september recap ~ december recap) -->
+          <section class="mo-sec mo-cal" id="moCal" aria-label="CALENDAR">
+            <div class="cal-wrap" id="calWrap">
+              <header class="cal-head">
+                <h2 class="cal-title" id="calTitle">september recap</h2>
+                <div class="cal-tabs" id="calTabs" role="group" aria-label="월 선택"></div>
+              </header>
+              <div class="cal-dow" aria-hidden="true"><span>mon</span><span>tue</span><span>wed</span><span>thu</span><span>fri</span><span>sat</span><span>sun</span></div>
+              <div class="cal-board" id="calBoard" role="group" aria-label="월별 달력"></div>
+              <div class="cal-dots" id="calDots" aria-hidden="true"></div>
+            </div>
+          </section>
+
         </div>
       </div>
     </section>
@@ -147,22 +184,6 @@
         <h1 class="sub-title display" id="subTitle">CALENDAR</h1>
         <span class="soon-rule" aria-hidden="true"></span>
         <p class="soon-line" id="subLine">준비 중</p>
-      </div>
-    </section>
-
-    <!-- ============ V12: CALENDAR (2026 SEP~DEC) — opened from the CALENDAR poster ============ -->
-    <section id="view-calendar" class="view cal-view" aria-label="CALENDAR">
-      <div class="cal-wrap" id="calWrap">
-        <header class="cal-head">
-          <button id="calBack" class="cal-back" type="button" aria-label="아카이브로 돌아가기">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12H4.5M10.8 6.2 5 12l5.8 5.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <h2 class="cal-title" id="calTitle">september recap</h2>
-          <span class="cal-spacer" aria-hidden="true"></span>
-        </header>
-        <div class="cal-carousel" id="calCarousel" role="group" aria-label="월별 달력"></div>
-        <div class="cal-dots" id="calDots" role="group" aria-label="월 선택"></div>
-        <div class="cal-caption" id="calCaption">2026 SEP</div>
       </div>
     </section>
 
@@ -232,6 +253,18 @@
     </section>
 
   </main>
+
+  <!-- ============ V13: 8월 24일 첫 톡 — 임시 전체 문장 카드 ============
+       나중에 카톡창 화면이 준비되면 이 카드 대신 그 화면을 열도록 openAugModal()만 교체하면 됩니다. -->
+  <div id="augModal" class="aug-modal" role="dialog" aria-modal="true" aria-label="곽기봉 첫 톡" hidden>
+    <div class="aug-card" role="document">
+      <button id="augClose" class="aug-close" type="button" aria-label="닫기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 6.2l11.6 11.6M17.8 6.2 6.2 17.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+      <p class="aug-card-meta"><span class="aug-card-sender">곽기봉</span><span class="aug-card-time">방금 전</span></p>
+      <p class="aug-card-msg">안녕하세요! 가율이한테 현아님 연락처 받아서 이제서야 연락드리는 곽기봉이라고 합니다. 혹시 제가 너무 늦게 연락드렸나요..?</p>
+    </div>
+  </div>
 
   <!-- ============ V12: CALENDAR LIGHTBOX (matte translucent viewer) ============ -->
   <div id="calLightbox" class="cal-lightbox" role="dialog" aria-modal="true" aria-label="사진 크게 보기" hidden>
