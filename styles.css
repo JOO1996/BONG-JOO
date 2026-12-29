@@ -1038,9 +1038,22 @@ body.is-in-chat .mo-topbar {
 }
 .archive-scroll::-webkit-scrollbar { display: none; }
 /* enter/leave animations live on the inner .archive-page so the fill-mode opacity
-   never fights the .archive-scroll opacity used to hide the page under a sub-page */
-.archive-view.is-on .archive-page { animation: soonIn 0.95s var(--ease) 0.22s both; }
-.archive-view.is-leaving .archive-page { animation: soonOut 0.42s var(--ease-soft) both; }
+   never fights the .archive-scroll opacity used to hide the page under a sub-page.
+   V16: PURE OPACITY ONLY — no transform / translateY. A transform on .archive-page
+   shifts the scroll-snap area of every .mo-sec inside the y-mandatory #archiveScroll,
+   so the scroller yanked its own scrollTop to 16px while soonIn ran and relaxed it
+   back only after the animation ended, which on iOS Safari showed up as a late
+   (~1.5s) downward drop of the whole hero. Opacity never touches scroll-snap. */
+.archive-view.is-on .archive-page { animation: archiveFadeIn 0.95s var(--ease) 0.22s both; }
+.archive-view.is-leaving .archive-page { animation: archiveFadeOut 0.42s var(--ease-soft) both; }
+@keyframes archiveFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes archiveFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
 .archive-view.is-sub-hidden { pointer-events: none; }
 .archive-view.is-sub-hidden .archive-scroll { opacity: 0; pointer-events: none; }
 

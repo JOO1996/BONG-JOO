@@ -13,6 +13,9 @@
    keyboard) is embedded directly as Section 2 of the 2026 scroll. Swiping into
    it starts the jamo-by-jamo Hangul typing animation automatically; progress is
    kept across peeks at Section 1 / 3; < scrolls back up to Section 1.
+   V16: the 2026 archive enter/leave fade on .archive-page is opacity-only
+   (archiveFadeIn / archiveFadeOut) so scroll-snap never moves the hero; and the
+   chat prefill breath after her reply / after the 8/29 pill is 1000ms.
    ========================================================= */
 
 // true: "Good bye 2026" / "Hello 2027" copy for the inner pages
@@ -720,8 +723,10 @@ const CHAT_SLOW_CHAR_MS = 250;     // slow punctuation (~220-280ms per . / . / ?
 const CHAT_BACKSPACE_MS = 90;      // one ⌫ press
 // V15 steering: the 3-dot typing indicator stays on for a full 2000ms before every reply
 const CHAT_TYPING_MS = 2000;
-const CHAT_PREFILL_DELAY_MS = 420;
-const CHAT_PILL_PREFILL_MS = 500;  // 8/29 date pill appears -> 500ms -> pre-fill step 8
+// V16 steering: 1.0s breath after her reply before pre-filling his next message,
+// and after his send before the typing indicator appears.
+const CHAT_PREFILL_DELAY_MS = 1000;
+const CHAT_PILL_PREFILL_MS = 1000;  // 8/29 date pill appears -> 1000ms -> pre-fill step 8
 const CHAT_PILL_824 = "2026년 8월 24일 월요일";
 const CHAT_PILL_829 = "2026년 8월 29일 토요일";
 
@@ -1160,7 +1165,7 @@ async function runChatFlow(session) {
   // ---- Step 7 (오빠, 오후 10:07)
   if (!(await chatPrefillTap(session, T[6]))) return;
 
-  // ---- 8/29 date pill appears right after step 7 is sent -> ~500ms -> Step 8 pre-filled
+  // ---- 8/29 date pill appears right after step 7 is sent -> ~1000ms -> Step 8 pre-filled
   chatAddPill(CHAT_PILL_829);
   await chatSleep(CHAT_PILL_PREFILL_MS, session);
   setChatInput(T[7].text, false);
