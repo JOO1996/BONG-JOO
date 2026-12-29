@@ -1470,71 +1470,389 @@ button.cal-cell:active { transform: scale(0.965); }
 }
 
 /* =========================================================
-   V13: 8월 24일 첫 톡 — 임시 전체 문장 카드 (plain, easy to swap for the chat screen later)
+   V14: 8월 24일 첫 톡 — 아이폰 프레임 안의 카톡창
+   Pixel-locked to the approved v7 mockups (v7.html / v7_chat.html):
+   435x920 outer frame (radius 56) + 415x900 inner screen (radius 47),
+   Dynamic Island only (112x32), liquid-glass header (56), white/grey bubbles,
+   #8e8e8e key highlight, #484848 keyboard. --chat-scale is set from JS so the
+   frame fits 390x844 edge-to-edge with zero overflow and keeps 100% scale on 768x1024.
    ========================================================= */
-.aug-modal {
+.chat-room {
   position: fixed;
   inset: 0;
   z-index: 95;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
-  background: rgba(8, 8, 10, 0.82);
+  background: #0D0D0F;
+  overflow: hidden;
   opacity: 0;
-  transition: opacity 0.2s var(--ease-soft);
-  overscroll-behavior: contain;
+  transition: opacity 0.24s var(--ease-soft);
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "SF Pro Text", sans-serif;
+  color: #F5F5F7;
+  -webkit-font-smoothing: antialiased;
+  --chat-scale: 1;
 }
-.aug-modal.is-open { opacity: 1; }
-.aug-card {
+.chat-room.is-open { opacity: 1; }
+.chat-fit {
+  width: calc(435px * var(--chat-scale));
+  height: calc(920px * var(--chat-scale));
+  flex: 0 0 auto;
+  overflow: hidden;
+}
+.chat-room .iphone-frame {
   position: relative;
-  width: 100%;
-  max-width: 440px;
-  padding: 22px 22px 24px;
-  border-radius: 16px;
-  background: #17171a;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  text-align: left;
+  width: 435px;
+  height: 920px;
+  transform: scale(var(--chat-scale));
+  transform-origin: 0 0;
+  border-radius: 56px;
+  background: #1C1C1F;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 36px 90px rgba(0, 0, 0, 0.88), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
-.aug-close {
+.chat-room .iphone-screen {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  color: var(--ink);
-  opacity: 0.55;
-  transition: opacity 0.2s;
-}
-.aug-close:hover { opacity: 1; }
-.aug-close svg { width: 14px; height: 14px; }
-.aug-card-meta {
-  margin: 0 28px 10px 0;
+  left: 50%;
+  top: 50%;
+  width: 415px;
+  height: 900px;
+  transform: translate(-50%, -50%);
+  border-radius: 47px;
+  overflow: hidden;
+  background: #141416;
   display: flex;
-  align-items: baseline;
+  flex-direction: column;
+}
+
+/* Top camera pill ONLY: zero clock, zero 5G, zero signal, zero battery */
+.chat-room .island-row {
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding-top: 8px;
+}
+.chat-room .dynamic-island {
+  width: 112px;
+  height: 32px;
+  border-radius: 999px;
+  background: #000000;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 11px;
+}
+.chat-room .camera-lens {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 38%, #1e3252 0%, #0a0f18 55%, #000 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Liquid-glass header */
+.chat-room .glass-header {
+  height: 56px;
+  padding: 4px 18px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  flex-shrink: 0;
+}
+.chat-room .glass-pill {
+  height: 42px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #F5F5F7;
+}
+.chat-room .back-pill {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.18s var(--ease), background 0.18s;
+}
+.chat-room .back-pill:hover { background: rgba(255, 255, 255, 0.16); }
+.chat-room .back-pill:active { transform: scale(0.93); }
+.chat-room .right-pill { padding: 0 13px; gap: 15px; }
+.chat-room .center-title {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #F5F5F7;
+}
+.chat-room .ic {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Chat area (scrollable list; 14px between different senders, 4px same sender) */
+.chat-room .chat-area {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 8px 14px 10px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+.chat-room .chat-area::-webkit-scrollbar { display: none; }
+.chat-room .chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 100%;
+}
+.chat-room .date-pill {
+  align-self: center;
+  flex-shrink: 0;
+  margin: 4px 0 6px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(245, 245, 247, 0.72);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.chat-room .row {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.chat-room .row.me { justify-content: flex-end; }
+.chat-room .row.me.is-cont { margin-top: -10px; }
+.chat-room .row.her {
+  justify-content: flex-start;
+  align-items: flex-start;
   gap: 8px;
 }
-.aug-card-sender {
-  font-family: var(--sans);
-  font-size: 16px;
-  font-weight: 600;
-  color: #F7F6F3;
+.chat-room .avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 62%;
+  flex-shrink: 0;
+  display: block;
 }
-.aug-card-time {
-  font-family: var(--sans);
-  font-size: 12px;
-  font-weight: 400;
-  color: rgba(242, 240, 236, 0.5);
+.chat-room .her-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 84%;
 }
-.aug-card-msg {
-  margin: 0;
-  font-family: var(--sans);
-  font-size: clamp(15px, 2.2vw, 17px);
-  font-weight: 400;
-  line-height: 1.6;
-  color: rgba(245, 244, 240, 0.92);
+.chat-room .sender {
+  font-size: 12.5px;
+  color: rgba(245, 245, 247, 0.76);
+  margin-left: 1px;
+}
+.chat-room .line {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+}
+.chat-room .bubble {
+  padding: 7px 10px;
+  font-size: 13.8px;
+  line-height: 1.38;
+  letter-spacing: -0.025em;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  max-width: 320px;
+}
+.chat-room .bubble.me {
+  background: #FFFFFF;
+  color: #191919;
+  border-radius: 15px 4px 15px 15px;
+}
+.chat-room .bubble.her {
+  background: #3A3A3C;
+  color: #F5F5F7;
+  border-radius: 4px 15px 15px 15px;
+}
+.chat-room .bubble.is-new { animation: chatBubbleIn 0.26s var(--ease) both; }
+@keyframes chatBubbleIn {
+  from { opacity: 0; transform: translateY(6px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.chat-room .time {
+  font-size: 10.5px;
+  color: rgba(245, 245, 247, 0.48);
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding-bottom: 1px;
+}
+/* 3-dot typing indicator from 주현아 */
+.chat-room .bubble.typing {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 11px 13px;
+}
+.chat-room .bubble.typing i {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(245, 245, 247, 0.78);
+  animation: chatTypingDot 1.05s ease-in-out infinite;
+}
+.chat-room .bubble.typing i:nth-child(2) { animation-delay: 0.16s; }
+.chat-room .bubble.typing i:nth-child(3) { animation-delay: 0.32s; }
+@keyframes chatTypingDot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.42; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+/* Composer capsule (exact IMG_8113 3-line match) */
+.chat-room .composer-outer {
+  padding: 6px 12px 10px;
+  flex-shrink: 0;
+}
+.chat-room .composer-capsule {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 28px;
+  background: rgba(46, 46, 49, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  padding: 11px 8px 11px 8px;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+.chat-room .plus-inner,
+.chat-room .smile-inner,
+.chat-room .send-inner {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.chat-room .plus-inner {
+  background: rgba(255, 255, 255, 0.12);
+  color: #F2F2F7;
+  font-size: 23px;
+  font-weight: 300;
+  line-height: 1;
+}
+.chat-room .smile-inner {
+  background: rgba(255, 255, 255, 0.12);
+  position: relative;
+}
+.chat-room .smile-dot {
+  position: absolute;
+  top: 1px;
+  right: 0px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #FF453A;
+}
+.chat-room .send-inner {
+  padding: 0;
+  background: rgba(255, 255, 255, 0.16);
+  color: rgba(245, 245, 247, 0.42);
+  transition: background 0.2s, color 0.2s;
+}
+.chat-room .send-inner.is-armed {
+  background: #FFFFFF;
+  color: #191919;
+  animation: chatSendPulse 1.25s ease-in-out infinite;
+}
+@keyframes chatSendPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); transform: scale(1); }
+  50% { box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.16); transform: scale(1.06); }
+}
+.chat-room .input-mid {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.8px;
+  line-height: 1.44;
+  letter-spacing: -0.025em;
+  color: #F5F5F7;
+  padding: 5px 1px 5px 1px;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+.chat-room .input-mid.is-idle { color: rgba(245, 245, 247, 0.38); }
+
+/* Dark keyboard (exact IMG_8102 colours & ratio: 292px = 32.5% of 900px) */
+.chat-room .kbd-shell {
+  margin: 0 6px 12px;
+  height: 292px;
+  padding: 12px 7px 14px;
+  border-radius: 30px;
+  background: #484848;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+.chat-room .k-row { display: flex; justify-content: center; gap: 5.5px; }
+.chat-room .k {
+  height: 44px;
+  flex: 1;
+  border-radius: 10px;
+  background: #565656;
+  color: #FFFFFF;
+  font-size: 18px;
+  font-weight: 450;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.chat-room .k.active { background: #8e8e8e; }
+.chat-room .k.fn { flex: 1.35; background: #525252; }
+.chat-room .k.num { flex: 1.35; font-size: 14.5px; font-weight: 500; }
+.chat-room .k.emoji { flex: 1.05; }
+.chat-room .k.space {
+  flex: 4.5;
+  justify-content: flex-end;
+  align-items: flex-end;
+  padding: 0 11px 6px;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.55);
+}
+.chat-room .k.ret { flex: 2.0; }
+.chat-room .k-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 18px 0;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* the chatroom owns the whole screen: tuck the pill player away while music keeps playing */
+body.chat-open .player-bar {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.24s var(--ease-soft), visibility 0s linear 0.24s;
 }
 
 /* ---------- V12 lightbox (matte translucent viewer) ---------- */

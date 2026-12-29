@@ -1,12 +1,16 @@
 /* =========================================================
    115万キロのフィルム
-   Public build (V13): cassette PIN opening -> playing cards menu
+   Public build (V14): cassette PIN opening -> playing cards menu
    -> 2026 vertical mobile-invitation scroll (hero -> 2026.08.24 first talk -> calendar) / 2027 coming-soon.
    Clean bundle; no private inner-page data.
    V9/V10 kept: ONE stationary matte backdrop + ONE continuous player that morphs
    from the Screen 1 bottom player into the top slim pill as the cassette exits.
    V13: #topNav is hidden on the 2026 page; the calendar is section 3 of the 2026
    scroll (9 10 11 12 month tabs, display-only dots, lightbox kept).
+   V14: the 8.24 dark notification banner now opens a pixel-locked iPhone-frame
+   chat screen (435x920 frame / 415x900 screen, Dynamic Island only, liquid-glass
+   header, white/grey bubbles, 3-line composer, dark 2-beolsik keyboard) with
+   jamo-by-jamo Hangul typing animation and a tap-to-send conversation.
    ========================================================= */
 
 // true: "Good bye 2026" / "Hello 2027" copy for the inner pages
@@ -410,7 +414,7 @@ function setHeroPlaying(on) {
 function resetArchiveScroll() {
   const sc = $("#archiveScroll");
   if (sc) sc.scrollTop = 0;
-  closeAugModal();
+  closeChatRoom();
   updateMochungSections();
 }
 
@@ -424,7 +428,7 @@ function enterMenu(fromCassette) {
   clearTimeout(timers.page);
   clearTimeout(timers.sub);
   closeLightbox();
-  closeAugModal();
+  closeChatRoom();
 
   // Screen 3 off (V11: 2027 soon, the 2026 archive and any section sub-page)
   if (vs) vs.classList.remove("is-on", "is-leaving");
@@ -472,7 +476,7 @@ function showMain(dest, fresh) {
   clearTimeout(timers.page);
   clearTimeout(timers.sub);
   closeLightbox();
-  closeAugModal();
+  closeChatRoom();
 
   // any section sub-page closes when the main page changes
   if (sub) sub.classList.remove("is-on", "is-leaving");
@@ -550,7 +554,7 @@ function closeToMenu() {
   clearTimeout(timers.page);
   clearTimeout(timers.sub);
   closeLightbox();
-  closeAugModal();
+  closeChatRoom();
 
   const leaving = cur === "2026" ? a : (cur === "2027" ? s : sub);
   [a, s, sub].forEach((el) => {
@@ -653,13 +657,13 @@ function initNavigation() {
   const chev1 = $("#moHeroChev"), chev2 = $("#moAugChev"), notif = $("#moNotif");
   if (chev1) chev1.addEventListener("click", () => scrollToMoSection(1));
   if (chev2) chev2.addEventListener("click", () => scrollToMoSection(2));
-  if (notif) notif.addEventListener("click", openAugModal);
-  const augModal = $("#augModal"), augClose = $("#augClose");
-  if (augClose) augClose.addEventListener("click", closeAugModal);
-  if (augModal) augModal.addEventListener("click", (e) => { if (e.target === augModal) closeAugModal(); });
-  window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAugModal(); });
+  if (notif) notif.addEventListener("click", openChatRoom);
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeChatRoom();
+    else if (e.key === "Enter" && chat.open) { e.preventDefault(); chatTriggerSend(); }
+  });
 
-  window.addEventListener("resize", () => { measureMarquee(); updateMochungSections(); });
+  window.addEventListener("resize", () => { measureMarquee(); updateMochungSections(); setChatScale(); });
 }
 
 /* =========================================================
@@ -684,20 +688,421 @@ function scrollToMoSection(idx) {
   catch (e) { sc.scrollTop = target; updateMochungSections(); }
 }
 
-/* V13: temporary hook — tapping the 8.24 notification opens a plain full-text card.
-   When the real chat screen is ready, swap this function body for that screen. */
-function openAugModal() {
-  const m = $("#augModal");
-  if (!m || state.view !== "2026") return;
-  m.hidden = false;
-  requestAnimationFrame(() => { if (!m.hidden) m.classList.add("is-open"); });
+/* =========================================================
+   V14: iPhone-frame chat screen (8.24 first talk -> 8.29)
+   Tapping the 8.24 notification banner opens this full-screen screen.
+   Step 1 types the first message jamo-by-jamo on the 2-beolsik keyboard
+   (proper Hangul decomposition incl. compound vowels/finals) and auto-sends;
+   steps 3, 5, 7, 9, 11 are pre-filled and wait for the user's tap on the white
+   send arrow (or Enter). < closes and returns to the notification banner.
+   ========================================================= */
+const CHAT_TYPE_MS = 40;
+const CHAT_BEAT_MS = 450;
+const CHAT_TYPING_MS = 850;
+const CHAT_PREFILL_DELAY_MS = 420;
+const CHAT_PILL_824 = "2026년 8월 24일 월요일";
+const CHAT_TURNS = [
+  { who: "me", kind: "type", msgs: [
+    { text: "안녕하세요! 가율이한테 현아님 연락처 받아서 이제서야 연락드리는 곽기봉이라고 합니다. 혹시 제가 너무 늦게 연락드렸나요..?", time: "오후 7:56" },
+  ] },
+  { who: "her", msgs: [
+    { text: "안녕하세요~ 가율이한테 선생님 많이 바쁘시다고 들었어요! 촬영은 잘 마치셨나요?", time: "오후 8:27" },
+  ] },
+  { who: "me", kind: "tap", msgs: [
+    { text: "현아님 주말이 괜찮으신거면 편한 주말정도에 만나서 얘기나누는것도 좋을것 같네용 ㅋ.ㅋ 아니면 목요일이나 금요일도 괜찮고여", time: "오후 9:43" },
+  ] },
+  { who: "her", msgs: [
+    { text: "아 그럼 금요일 괜찮으세요? 혹시 어디쯤 사시는지 여쭤봐도 될까요?", time: "오후 10:05" },
+  ] },
+  { who: "me", kind: "tap", msgs: [
+    { text: "오 인싸이더..! 금요일 좋습니다 ~~ 전 사당이랑 낙성대 중간쯤 살고있는데 현아님 퇴근하고 편하신 곳으로 제가 가면 좋을듯하네요~!", time: "오후 10:07" },
+  ] },
+  { who: "her", pill: "2026년 8월 29일 토요일", msgs: [
+    { text: "쌤 조심히 얼른 들어가세요!! 오늘 넘 잘 먹었습니다☺️☺️", time: "오전 2:16" },
+  ] },
+  { who: "me", kind: "tap", msgs: [
+    { text: "오늘 넘 잼썼어용 ㅋㅋ", time: "오전 2:17" },
+    { text: "도착하시믄 톡 주세유 ㅋㅋ", time: "오전 2:18" },
+  ] },
+  { who: "her", msgs: [
+    { text: "도착했어요! 쌤은여 ㅠㅠ", time: "오전 2:41" },
+  ] },
+  { who: "me", kind: "tap", msgs: [
+    { text: "저두 도착했서여 ㅋㅋ", time: "오전 2:53" },
+  ] },
+  { who: "her", msgs: [
+    { text: "얼른 씻구 푹 쉬세요! 오늘 선생님 덕분에 넘 즐거웠습니다☺️☺️☺️", time: "오전 2:57" },
+  ] },
+  { who: "me", kind: "tap", msgs: [
+    { text: "ㅋㅋㅋ 저두용 ~~ 올해 가장 재밌던 시간이 아니었나 ㅎㅎ 암툰 낼 인나서 톡 드릴게용 ! 굿잠~~", time: "오전 3:00" },
+  ] },
+  { who: "her", msgs: [
+    { text: "올해 가장 재밌던 시간이라니 넘 기분 좋아요! ㅋㅋㅋ", time: "오전 8:03" },
+  ] },
+];
+
+/* ---- proper Hangul decomposition + 2-beolsik composing automaton ---- */
+const H_CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+const H_JUNG = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ";
+const H_JONG = ["", "ㄱ", "ㄲ", "ㄳ", "ㄴ", "ㄵ", "ㄶ", "ㄷ", "ㄹ", "ㄺ", "ㄻ", "ㄼ", "ㄽ", "ㄾ", "ㄿ", "ㅀ", "ㅁ", "ㅂ", "ㅄ", "ㅅ", "ㅆ", "ㅇ", "ㅈ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ"];
+const H_CHO_IDX = {}, H_JUNG_IDX = {}, H_JONG_IDX = {};
+for (let i = 0; i < H_CHO.length; i++) H_CHO_IDX[H_CHO[i]] = i;
+for (let i = 0; i < H_JUNG.length; i++) H_JUNG_IDX[H_JUNG[i]] = i;
+for (let i = 1; i < H_JONG.length; i++) H_JONG_IDX[H_JONG[i]] = i;
+const H_VOWEL_COMBINE = { "ㅗㅏ": "ㅘ", "ㅗㅐ": "ㅙ", "ㅗㅣ": "ㅚ", "ㅜㅓ": "ㅝ", "ㅜㅔ": "ㅞ", "ㅡㅣ": "ㅢ" };
+const H_FINAL_COMBINE = { "ㄱㅅ": "ㄳ", "ㄴㅈ": "ㄵ", "ㄴㅎ": "ㄶ", "ㄹㄱ": "ㄺ", "ㄹㅁ": "ㄻ", "ㄹㅂ": "ㄼ", "ㄹㅅ": "ㄽ", "ㄹㅌ": "ㄾ", "ㄹㅍ": "ㄿ", "ㄹㅎ": "ㅀ", "ㅂㅅ": "ㅄ" };
+const H_VOWEL_SPLIT = { "ㅘ": ["ㅗ", "ㅏ"], "ㅙ": ["ㅗ", "ㅐ"], "ㅚ": ["ㅗ", "ㅣ"], "ㅝ": ["ㅜ", "ㅓ"], "ㅞ": ["ㅜ", "ㅔ"], "ㅢ": ["ㅡ", "ㅣ"] };
+const H_FINAL_SPLIT = { "ㄳ": ["ㄱ", "ㅅ"], "ㄵ": ["ㄴ", "ㅈ"], "ㄶ": ["ㄴ", "ㅎ"], "ㄺ": ["ㄹ", "ㄱ"], "ㄻ": ["ㄹ", "ㅁ"], "ㄼ": ["ㄹ", "ㅂ"], "ㄽ": ["ㄹ", "ㅅ"], "ㄾ": ["ㄹ", "ㅌ"], "ㄿ": ["ㄹ", "ㅍ"], "ㅀ": ["ㄹ", "ㅎ"], "ㅄ": ["ㅂ", "ㅅ"] };
+const CHAT_KEY_HIGHLIGHT = { "ㄲ": "ㄱ", "ㄸ": "ㄷ", "ㅃ": "ㅂ", "ㅆ": "ㅅ", "ㅉ": "ㅈ", "ㅒ": "ㅐ", "ㅖ": "ㅔ" };
+
+function chatDecompose(text) {
+  const keys = [];
+  for (const ch of text) {
+    const code = ch.codePointAt(0);
+    if (code >= 0xAC00 && code <= 0xD7A3) {
+      const s = code - 0xAC00;
+      const cho = Math.floor(s / 588);
+      const jung = Math.floor((s % 588) / 28);
+      const jong = s % 28;
+      keys.push(H_CHO[cho]);
+      const v = H_JUNG[jung];
+      if (H_VOWEL_SPLIT[v]) keys.push(H_VOWEL_SPLIT[v][0], H_VOWEL_SPLIT[v][1]); else keys.push(v);
+      if (jong) {
+        const f = H_JONG[jong];
+        if (H_FINAL_SPLIT[f]) keys.push(H_FINAL_SPLIT[f][0], H_FINAL_SPLIT[f][1]); else keys.push(f);
+      }
+    } else {
+      keys.push(ch);
+    }
+  }
+  return keys;
 }
 
-function closeAugModal() {
-  const m = $("#augModal");
-  if (!m || m.hidden) return;
-  m.classList.remove("is-open");
-  m.hidden = true;
+function createHangulTyper() {
+  let out = "";
+  let st = { cho: -1, jung: -1, jong: 0 };
+  const cur = () => {
+    if (st.cho >= 0 && st.jung >= 0) return String.fromCharCode(0xAC00 + (st.cho * 21 + st.jung) * 28 + st.jong);
+    if (st.cho >= 0) return H_CHO[st.cho];
+    if (st.jung >= 0) return H_JUNG[st.jung];
+    return "";
+  };
+  const flush = () => { out += cur(); st = { cho: -1, jung: -1, jong: 0 }; };
+  const press = (key) => {
+    if (Object.prototype.hasOwnProperty.call(H_CHO_IDX, key)) {
+      const ci = H_CHO_IDX[key];
+      const ji = H_JONG_IDX[key] || 0;
+      if (st.cho >= 0 && st.jung < 0) { flush(); st.cho = ci; }
+      else if (st.cho >= 0 && st.jung >= 0) {
+        if (!st.jong) {
+          if (ji) st.jong = ji;
+          else { flush(); st.cho = ci; }
+        } else {
+          const comb = H_FINAL_COMBINE[H_JONG[st.jong] + key];
+          if (comb) st.jong = H_JONG_IDX[comb];
+          else { flush(); st.cho = ci; }
+        }
+      } else if (st.jung >= 0) { flush(); st.cho = ci; }
+      else { st.cho = ci; }
+    } else if (Object.prototype.hasOwnProperty.call(H_JUNG_IDX, key)) {
+      const vi = H_JUNG_IDX[key];
+      if (st.cho >= 0 && st.jung < 0) { st.jung = vi; }
+      else if (st.cho >= 0 && st.jung >= 0 && !st.jong) {
+        const comb = H_VOWEL_COMBINE[H_JUNG[st.jung] + key];
+        if (comb) st.jung = H_JUNG_IDX[comb];
+        else { flush(); st.jung = vi; }
+      } else if (st.jong) {
+        const f = H_JONG[st.jong];
+        const sp = H_FINAL_SPLIT[f];
+        if (sp) {
+          st.jong = H_JONG_IDX[sp[0]];
+          out += cur();
+          st = { cho: H_CHO_IDX[sp[1]], jung: vi, jong: 0 };
+        } else {
+          st.jong = 0;
+          out += cur();
+          st = { cho: H_CHO_IDX[f], jung: vi, jong: 0 };
+        }
+      } else if (st.jung >= 0) {
+        const comb = H_VOWEL_COMBINE[H_JUNG[st.jung] + key];
+        if (comb) st.jung = H_JUNG_IDX[comb];
+        else { flush(); st.jung = vi; }
+      } else { st.jung = vi; }
+    } else {
+      flush(); out += key;
+    }
+    return out + cur();
+  };
+  return { press };
+}
+
+const chat = {
+  open: false,
+  session: 0,
+  tapResolve: null,
+  typingEl: null,
+  closeTimer: 0,
+};
+
+function setChatScale() {
+  const room = $("#chatRoom");
+  if (!room) return;
+  const s = Math.min(1, window.innerWidth / 435, window.innerHeight / 920);
+  room.style.setProperty("--chat-scale", String(Math.max(0.2, s)));
+}
+
+function chatSleep(ms, session) {
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      if (session !== undefined && chat.session !== session) reject(new Error("cancelled"));
+      else resolve();
+    }, ms);
+  });
+}
+
+function chatHighlight(key) {
+  const kb = $("#chatKbd");
+  if (!kb) return;
+  const prev = kb.querySelector(".k.active");
+  if (prev) prev.classList.remove("active");
+  if (!key) return;
+  let k = key === " " ? "space" : key;
+  k = CHAT_KEY_HIGHLIGHT[k] || k;
+  const el = kb.querySelector('.k[data-key="' + k + '"]');
+  if (el) el.classList.add("active");
+}
+
+function setChatInput(text, idle) {
+  const el = $("#chatInput");
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle("is-idle", !!idle);
+}
+
+function setChatSendArmed(on) {
+  const b = $("#chatSend");
+  if (b) b.classList.toggle("is-armed", !!on);
+}
+
+function chatScrollToBottom() {
+  const area = $("#chatArea");
+  if (!area) return;
+  try { area.scrollTo({ top: area.scrollHeight, behavior: "smooth" }); }
+  catch (e) { area.scrollTop = area.scrollHeight; }
+}
+
+// The composer grows/shrinks with the text (1-line placeholder vs 3-line pre-fill),
+// which changes the chat area height: re-pin to the bottom after that layout change.
+function chatKeepBottom() {
+  chatScrollToBottom();
+  requestAnimationFrame(chatScrollToBottom);
+  setTimeout(() => { if (chat.open) chatScrollToBottom(); }, 130);
+}
+
+function chatAddPill(text) {
+  const list = $("#chatList");
+  if (!list) return;
+  const el = document.createElement("div");
+  el.className = "date-pill";
+  el.textContent = text;
+  list.appendChild(el);
+  chatScrollToBottom();
+}
+
+function chatAddBubble(who, text, time, opts) {
+  opts = opts || {};
+  const list = $("#chatList");
+  if (!list) return null;
+  const row = document.createElement("div");
+  row.className = "row " + (who === "me" ? "me" : "her") + (opts.cont ? " is-cont" : "");
+  const line = document.createElement("div");
+  line.className = "line";
+  const bubble = document.createElement("div");
+  bubble.className = "bubble " + (who === "me" ? "me" : "her") + (opts.quiet ? "" : " is-new");
+  bubble.textContent = text;
+  const tm = document.createElement("span");
+  tm.className = "time";
+  tm.textContent = time;
+  if (who === "her") {
+    const img = document.createElement("img");
+    img.className = "avatar";
+    img.src = "./assets/profile-ha.jpg";
+    img.alt = "주현아";
+    img.draggable = false;
+    const col = document.createElement("div");
+    col.className = "her-col";
+    const sender = document.createElement("span");
+    sender.className = "sender";
+    sender.textContent = "주현아";
+    col.appendChild(sender);
+    line.appendChild(bubble);
+    line.appendChild(tm);
+    col.appendChild(line);
+    row.appendChild(img);
+    row.appendChild(col);
+  } else {
+    line.appendChild(tm);
+    line.appendChild(bubble);
+    row.appendChild(line);
+  }
+  list.appendChild(row);
+  chatScrollToBottom();
+  return row;
+}
+
+function chatTypingRow(show) {
+  const list = $("#chatList");
+  if (!list) return;
+  const old = $("#chatTyping");
+  if (old) old.remove();
+  chat.typingEl = null;
+  if (!show) return;
+  const row = document.createElement("div");
+  row.className = "row her chat-typing";
+  row.id = "chatTyping";
+  const img = document.createElement("img");
+  img.className = "avatar";
+  img.src = "./assets/profile-ha.jpg";
+  img.alt = "";
+  img.draggable = false;
+  const col = document.createElement("div");
+  col.className = "her-col";
+  const sender = document.createElement("span");
+  sender.className = "sender";
+  sender.textContent = "주현아";
+  const line = document.createElement("div");
+  line.className = "line";
+  const bubble = document.createElement("div");
+  bubble.className = "bubble her typing";
+  for (let k = 0; k < 3; k++) bubble.appendChild(document.createElement("i"));
+  line.appendChild(bubble);
+  col.appendChild(sender);
+  col.appendChild(line);
+  row.appendChild(img);
+  row.appendChild(col);
+  list.appendChild(row);
+  chat.typingEl = row;
+  chatScrollToBottom();
+}
+
+function chatTriggerSend() {
+  if (!chat.open || !chat.tapResolve) return;
+  const fn = chat.tapResolve;
+  fn(true);
+}
+
+function waitChatTap(session) {
+  return new Promise((resolve) => {
+    chat.tapResolve = (ok) => {
+      chat.tapResolve = null;
+      resolve(!!ok && chat.session === session);
+    };
+  });
+}
+
+function resetChatRoom() {
+  const list = $("#chatList");
+  if (list) list.innerHTML = "";
+  const area = $("#chatArea");
+  if (area) area.scrollTop = 0;
+  setChatInput("메시지 입력", true);
+  setChatSendArmed(false);
+  chatHighlight(null);
+  chat.typingEl = null;
+  chat.tapResolve = null;
+}
+
+async function runChatFlow(session) {
+  const turns = CHAT_TURNS;
+  chatAddPill(CHAT_PILL_824);
+
+  // Step 1: jamo-by-jamo typing animation -> brief beat -> AUTO-SEND
+  await chatSleep(480, session);
+  const first = turns[0];
+  const keys = chatDecompose(first.msgs[0].text);
+  const typer = createHangulTyper();
+  for (let i = 0; i < keys.length; i++) {
+    if (chat.session !== session) return;
+    chatHighlight(keys[i]);
+    setChatInput(typer.press(keys[i]), false);
+    await chatSleep(CHAT_TYPE_MS, session);
+  }
+  chatHighlight(null);
+  await chatSleep(CHAT_BEAT_MS, session);
+  chatAddBubble("me", first.msgs[0].text, first.msgs[0].time);
+  setChatInput("메시지 입력", true);
+  chatKeepBottom();
+
+  let i = 1;
+  while (i < turns.length) {
+    const her = turns[i];
+    if (her.pill) chatAddPill(her.pill);
+    await chatSleep(i === 1 ? 560 : CHAT_PREFILL_DELAY_MS, session);
+    chatTypingRow(true);
+    await chatSleep(CHAT_TYPING_MS, session);
+    chatTypingRow(false);
+    for (const m of her.msgs) chatAddBubble("her", m.text, m.time);
+    i++;
+    if (i >= turns.length) break;
+
+    const me = turns[i];
+    await chatSleep(CHAT_PREFILL_DELAY_MS, session);
+    setChatInput(me.msgs[0].text, false);
+    setChatSendArmed(true);
+    chatKeepBottom();
+    const sent = await waitChatTap(session);
+    if (!sent) return;
+    setChatSendArmed(false);
+    for (let k = 0; k < me.msgs.length; k++) {
+      if (k > 0) await chatSleep(320, session);
+      chatAddBubble("me", me.msgs[k].text, me.msgs[k].time, { cont: k > 0 });
+    }
+    setChatInput("메시지 입력", true);
+    chatKeepBottom();
+    i++;
+  }
+
+  // Step 12 done: composer resets to the idle placeholder, chat stays scrollable.
+  setChatInput("메시지 입력", true);
+  setChatSendArmed(false);
+}
+
+function openChatRoom() {
+  const room = $("#chatRoom");
+  if (!room || state.view !== "2026" || chat.open) return;
+  chat.open = true;
+  clearTimeout(chat.closeTimer);
+  chat.session++;
+  const session = chat.session;
+  resetChatRoom();
+  setChatScale();
+  document.body.classList.add("chat-open");
+  room.hidden = false;
+  requestAnimationFrame(() => { if (chat.open) room.classList.add("is-open"); });
+  runChatFlow(session).catch(() => {});
+}
+
+function closeChatRoom() {
+  const room = $("#chatRoom");
+  if (!room || !chat.open) return;
+  chat.open = false;
+  chat.session++;
+  if (chat.tapResolve) {
+    const fn = chat.tapResolve;
+    fn(false);
+  }
+  document.body.classList.remove("chat-open");
+  room.classList.remove("is-open");
+  clearTimeout(chat.closeTimer);
+  chat.closeTimer = setTimeout(() => { if (!chat.open) room.hidden = true; }, 200);
+  resetChatRoom();
+}
+
+function initChatRoom() {
+  const back = $("#chatBack"), send = $("#chatSend");
+  if (back) back.addEventListener("click", closeChatRoom);
+  if (send) send.addEventListener("click", () => { if (chat.open) chatTriggerSend(); });
+  setChatScale();
 }
 
 /* =========================================================
@@ -1122,6 +1527,7 @@ function init() {
 
   initAudio();
   initNavigation();
+  initChatRoom();
   initCalendar();
   initKmCounter();
   registerServiceWorker();
