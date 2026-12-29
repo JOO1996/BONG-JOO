@@ -367,6 +367,41 @@
     <div class="cal-lb-foot">
       <span class="cal-lb-count" id="calLbCount"></span>
       <div class="cal-lb-dots" id="calLbDots" aria-hidden="true"></div>
+      <button id="calLbCam" class="cal-lb-cam" type="button" aria-label="12월 31일 카메라로 찍기" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3l1.6-2h6.8l1.6 2h3A1.5 1.5 0 0 1 21.5 10v8A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18v-8A1.5 1.5 0 0 1 4 8.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="13.8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ============ V19: ULTRA-MINIMAL VINTAGE 12/31 SELFIE CAMERA MODAL ============ -->
+  <div id="dec31Cam" class="dec31-cam" role="dialog" aria-modal="true" aria-label="DEC 31, 2026 카메라" hidden>
+    <div class="dc-top">
+      <button id="dcClose" class="dc-icon-btn" type="button" aria-label="닫기">✕</button>
+      <div class="dc-title">DEC 31, 2026</div>
+      <span class="dc-top-spacer" aria-hidden="true"></span>
+    </div>
+    <div class="dc-frame">
+      <div class="dc-viewfinder is-selfie" id="dcViewfinder">
+        <video id="dcVideo" class="dc-video" autoplay playsinline muted></video>
+        <span class="dc-corner tl" aria-hidden="true"></span>
+        <span class="dc-corner tr" aria-hidden="true"></span>
+        <span class="dc-corner bl" aria-hidden="true"></span>
+        <span class="dc-corner br" aria-hidden="true"></span>
+        <span class="dc-grain" aria-hidden="true"></span>
+        <span class="dc-scan" aria-hidden="true"></span>
+        <div id="dcMsg" class="dc-msg" hidden>카메라 권한을 허용해 주세요</div>
+        <div id="dcFlash" class="dc-flash" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div class="dc-controls">
+      <span class="dc-ctrl-spacer" aria-hidden="true"></span>
+      <button id="dcShutter" class="dc-shutter" type="button" aria-label="촬영"><span></span></button>
+      <button id="dcFlip" class="dc-flip" type="button" aria-label="카메라 전환">
+        <span class="dc-flip-circle" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>
+        </span>
+        <span>FLIP</span>
+      </button>
     </div>
   </div>
 

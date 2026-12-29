@@ -122,8 +122,8 @@ function renderStats() {
   const side = document.getElementById("statsSide");
   if (!side) return;
   const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
-  const rows = (list) => list.map((r) =>
-    `<div class="st-row"><span class="st-k">${esc(r.month)}</span><span class="st-v${r.hot ? " is-hot" : ""}">${esc(r.value)}</span></div>`
+  const rows = (list) => list.map((r, i) =>
+    `<div class="st-row${i === list.length - 1 ? " is-last" : ""}"><span class="st-k">${esc(r.month)}</span><span class="st-v${r.hot ? " is-hot" : ""}">${esc(r.value)}</span></div>`
   ).join("");
   const noteGap = ` <span class="st-gap"></span> `;
   side.innerHTML =
@@ -1441,7 +1441,7 @@ function calCell(m, d, heart, items) {
     img.loading = "lazy";
     img.decoding = "async";
     el.appendChild(img);
-    el.addEventListener("click", () => openLightbox(m, d, 0));
+    el.addEventListener("click", () => openLightbox(m, d, 0, items));
   }
   const top = document.createElement("span");
   top.className = "cal-top";
@@ -1459,6 +1459,400 @@ function calCell(m, d, heart, items) {
   }
   return el;
 }
+
+/* =========================================================
+   V19: DECEMBER 31 — minimal highlight + selfie camera + browser storage
+   - Empty 12/31 cell: pink glowing border, glowing pink dot (top-right) and
+     a centred white camera outline icon. No "SNAP" text.
+   - Captured photos live only in this browser (IndexedDB `bong-joo-dec31-photos`,
+     localStorage fallback with the same key). Newest shot first: it is the tile
+     cover and lightbox item 1. The cell then renders like a normal photo day
+     (full-bleed cover thumb, pink heart #F49BB4, count badge when > 1).
+   - Tapping the empty cell opens the ultra-minimal darkroom camera modal;
+     tapping a captured cell opens the standard lightbox (with a small camera
+     button in its footer to take another shot).
+   ========================================================= */
+const DEC31_DB = "bong-joo-dec31-photos";
+const DEC31_STORE = "photos";
+const DEC31_LS_KEY = "bong-joo-dec31-photos";
+const DEC31_CAM_PATH = "M4 8.5h3l1.6-2h6.8l1.6 2h3A1.5 1.5 0 0 1 21.5 10v8A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18v-8A1.5 1.5 0 0 1 4 8.5Z";
+const dec31 = { photos: [], loaded: false, loading: null, busy: false, camOpen: false, stream: null, facing: "user", fly: null };
+
+function dec31CamSvg(cls) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", cls);
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.6");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(SVG_NS, "path");
+  path.setAttribute("d", DEC31_CAM_PATH);
+  svg.appendChild(path);
+  const circle = document.createElementNS(SVG_NS, "circle");
+  circle.setAttribute("cx", "12");
+  circle.setAttribute("cy", "13.8");
+  circle.setAttribute("r", "3.2");
+  svg.appendChild(circle);
+  return svg;
+}
+
+function dec31Valid(u) { return typeof u === "string" && u.indexOf("data:image/") === 0; }
+
+function dec31IdbOpen() {
+  return new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) { reject(new Error("no-indexeddb")); return; }
+    let req;
+    try { req = window.indexedDB.open(DEC31_DB, 1); } catch (e) { reject(e); return; }
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(DEC31_STORE)) {
+        db.createObjectStore(DEC31_STORE, { keyPath: "id", autoIncrement: true });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error("idb-open-failed"));
+    req.onblocked = () => reject(new Error("idb-blocked"));
+  });
+}
+
+function dec31IdbAll() {
+  return dec31IdbOpen().then((db) => new Promise((resolve, reject) => {
+    try {
+      const tx = db.transaction(DEC31_STORE, "readonly");
+      const req = tx.objectStore(DEC31_STORE).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error || new Error("idb-read-failed"));
+    } catch (e) { reject(e); }
+  }).finally(() => { try { db.close(); } catch (e) { /* ignore */ } }));
+}
+
+function dec31ReadLocal() {
+  try {
+    const raw = localStorage.getItem(DEC31_LS_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.filter(dec31Valid) : [];
+  } catch (e) { return []; }
+}
+
+function dec31Load() {
+  return dec31IdbAll().then(
+    (rows) => {
+      if (rows && rows.length) {
+        rows.sort((a, b) => ((a && a.ts) || 0) - ((b && b.ts) || 0));
+        dec31.photos = rows.map((r) => r && r.data).filter(dec31Valid).reverse(); // newest first
+      } else {
+        dec31.photos = dec31ReadLocal().reverse(); // localStorage is oldest first
+      }
+      dec31.loaded = true;
+      return dec31.photos;
+    },
+    () => {
+      dec31.photos = dec31ReadLocal().reverse();
+      dec31.loaded = true;
+      return dec31.photos;
+    }
+  );
+}
+
+function dec31Persist(dataUrl) {
+  const ts = Date.now();
+  return dec31IdbOpen().then((db) => new Promise((resolve, reject) => {
+    try {
+      const tx = db.transaction(DEC31_STORE, "readwrite");
+      tx.objectStore(DEC31_STORE).add({ data: dataUrl, ts });
+      tx.oncomplete = () => resolve("indexeddb");
+      tx.onerror = () => reject(tx.error || new Error("idb-write-failed"));
+      tx.onabort = () => reject(tx.error || new Error("idb-abort"));
+    } catch (e) { reject(e); }
+  }).finally(() => { try { db.close(); } catch (e) { /* ignore */ } }))
+    .catch(() => {
+      // localStorage fallback, oldest first; drop the oldest quarter on quota errors
+      let arr = dec31.photos.slice().reverse();
+      for (let attempt = 0; attempt < 8; attempt++) {
+        try {
+          localStorage.setItem(DEC31_LS_KEY, JSON.stringify(arr));
+          return "localstorage";
+        } catch (e) {
+          if (arr.length <= 1) break;
+          arr = arr.slice(Math.ceil(arr.length / 4));
+        }
+      }
+      return "memory";
+    });
+}
+
+function dec31Items() {
+  return dec31.photos.map((u) => ({ type: "image", hi: u, thumb: u, dec31: true }));
+}
+
+function buildDec31Cell(m) {
+  const items = dec31Items();
+  if (items.length) return calCell(m, 31, true, items);
+  const el = document.createElement("button");
+  el.type = "button";
+  el.className = "cal-cell is-dec31";
+  el.dataset.day = "31";
+  el.setAttribute("aria-label", "12월 31일 카메라로 사진 찍기");
+  const top = document.createElement("span");
+  top.className = "cal-top";
+  const num = document.createElement("span");
+  num.className = "cal-num";
+  num.textContent = "31";
+  top.appendChild(num);
+  const dot = document.createElement("span");
+  dot.className = "dec31-dot";
+  dot.setAttribute("aria-hidden", "true");
+  top.appendChild(dot);
+  el.appendChild(top);
+  el.appendChild(dec31CamSvg("dec31-cam-icon"));
+  el.addEventListener("click", () => openDec31Camera());
+  return el;
+}
+
+function dec31ActiveCell() {
+  const months = calMonths();
+  const mi = months.findIndex((mm) => mm.month === 12);
+  const slide = document.querySelectorAll("#calBoard .cal-slide")[mi];
+  return slide ? slide.querySelector('.cal-cell[data-day="31"]') : null;
+}
+
+function updateDec31Cell(pop) {
+  const months = calMonths();
+  const mi = months.findIndex((mm) => mm.month === 12);
+  if (mi < 0) return null;
+  const slide = document.querySelectorAll("#calBoard .cal-slide")[mi];
+  if (!slide) return null;
+  const old = slide.querySelector('.cal-cell[data-day="31"]');
+  if (!old) return null;
+  const fresh = buildDec31Cell(months[mi]);
+  if (pop) {
+    fresh.classList.add("is-popping");
+    setTimeout(() => fresh.classList.remove("is-popping"), 900);
+  }
+  old.replaceWith(fresh);
+  return fresh;
+}
+
+/* ---------- V19 camera modal ---------- */
+function dec31SetMsg(show, text) {
+  const msg = $("#dcMsg");
+  if (!msg) return;
+  if (text) msg.textContent = text;
+  msg.hidden = !show;
+}
+
+function dec31StopStream() {
+  const s = dec31.stream;
+  dec31.stream = null;
+  if (s) { try { s.getTracks().forEach((t) => t.stop()); } catch (e) { /* ignore */ } }
+  const v = $("#dcVideo");
+  if (v) {
+    try { v.pause(); } catch (e) { /* ignore */ }
+    try { v.srcObject = null; } catch (e) { /* ignore */ }
+  }
+}
+
+function dec31StartStream() {
+  const vf = $("#dcViewfinder"), v = $("#dcVideo"), shutter = $("#dcShutter");
+  if (!vf || !v) return Promise.resolve(false);
+  dec31StopStream();
+  dec31SetMsg(false);
+  if (shutter) shutter.disabled = true;
+  vf.classList.toggle("is-selfie", dec31.facing === "user");
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    dec31SetMsg(true, "카메라 권한을 허용해 주세요");
+    return Promise.resolve(false);
+  }
+  return navigator.mediaDevices.getUserMedia({
+    audio: false,
+    video: { facingMode: { ideal: dec31.facing }, width: { ideal: 1280 }, height: { ideal: 1280 } },
+  }).then((stream) => {
+    if (!dec31.camOpen) { try { stream.getTracks().forEach((t) => t.stop()); } catch (e) { /* ignore */ } return false; }
+    dec31.stream = stream;
+    v.srcObject = stream;
+    v.muted = true;
+    v.playsInline = true;
+    try { const p = v.play(); if (p && p.then) p.catch(() => {}); } catch (e) { /* ignore */ }
+    dec31SetMsg(false);
+    if (shutter) shutter.disabled = false;
+    return true;
+  }).catch(() => {
+    dec31.stream = null;
+    dec31SetMsg(true, "카메라 권한을 허용해 주세요");
+    if (shutter) shutter.disabled = true;
+    return false;
+  });
+}
+
+function openDec31Camera() {
+  const cam = $("#dec31Cam");
+  if (!cam || dec31.camOpen) return;
+  dec31.camOpen = true;
+  dec31.busy = false;
+  dec31.facing = "user";
+  const vf = $("#dcViewfinder"), shutter = $("#dcShutter");
+  if (vf) vf.classList.add("is-selfie");
+  if (shutter) shutter.disabled = true;
+  dec31SetMsg(false);
+  cam.classList.remove("is-leaving");
+  cam.hidden = false;
+  requestAnimationFrame(() => { if (dec31.camOpen) cam.classList.add("is-open"); });
+  dec31StartStream();
+}
+
+function dec31CloseCamera() {
+  const cam = $("#dec31Cam");
+  dec31.camOpen = false;
+  dec31.busy = false;
+  dec31StopStream();
+  if (cam) {
+    cam.classList.remove("is-open", "is-leaving");
+    cam.hidden = true;
+  }
+  const vf = $("#dcViewfinder");
+  if (vf) vf.classList.remove("is-selfie");
+  dec31SetMsg(false);
+}
+
+function dec31Flip() {
+  if (!dec31.camOpen || dec31.busy) return;
+  dec31.facing = dec31.facing === "user" ? "environment" : "user";
+  dec31StartStream();
+}
+
+function dec31Flash() {
+  const fl = $("#dcFlash");
+  if (!fl) return;
+  fl.classList.remove("is-firing");
+  void fl.offsetWidth;
+  fl.classList.add("is-firing");
+}
+
+function dec31Capture(video) {
+  const vf = $("#dcViewfinder");
+  const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
+  let cw = vw, ch = vh, sx = 0, sy = 0;
+  if (vf) {
+    const br = vf.getBoundingClientRect();
+    const ar = br.height > 0 ? br.width / br.height : vw / vh;
+    if (ar < vw / vh) { cw = Math.round(vh * ar); sx = Math.round((vw - cw) / 2); }
+    else { ch = Math.round(vw / ar); sy = Math.round((vh - ch) / 2); }
+  }
+  const outW = Math.min(cw, 1280);
+  const outH = Math.max(1, Math.round(outW * ch / cw));
+  const canvas = document.createElement("canvas");
+  canvas.width = outW;
+  canvas.height = outH;
+  const ctx = canvas.getContext("2d");
+  try { ctx.filter = "saturate(1.04) contrast(1.02) brightness(1.01) sepia(0.06)"; } catch (e) { /* ignore */ }
+  if (dec31.facing === "user") {
+    // selfie preview is mirrored (scaleX(-1)); capture the same mirrored frame
+    ctx.translate(outW, 0);
+    ctx.scale(-1, 1);
+  }
+  ctx.drawImage(video, sx, sy, cw, ch, 0, 0, outW, outH);
+  return canvas.toDataURL("image/jpeg", 0.88);
+}
+
+function dec31FlyToCell(dataUrl) {
+  return new Promise((resolve) => {
+    const target = dec31ActiveCell();
+    const vf = $("#dcViewfinder");
+    if (!target || !vf) { resolve(); return; }
+    const tr = target.getBoundingClientRect();
+    const sr = vf.getBoundingClientRect();
+    if (!tr.width || !tr.height) { resolve(); return; }
+    const el = document.createElement("div");
+    el.className = "dec31-fly";
+    const img = document.createElement("img");
+    img.src = dataUrl;
+    img.alt = "";
+    img.draggable = false;
+    el.appendChild(img);
+    el.style.left = tr.left + "px";
+    el.style.top = tr.top + "px";
+    el.style.width = tr.width + "px";
+    el.style.height = tr.height + "px";
+    el.style.borderRadius = getComputedStyle(target).borderRadius;
+    document.body.appendChild(el);
+    dec31.fly = el;
+    const aspect = tr.width / tr.height;
+    const startH = Math.min(sr.height * 0.62, 430);
+    const startW = startH * aspect;
+    const scale = Math.min(startW / tr.width, startH / tr.height);
+    const dx = (sr.left + sr.width / 2) - (tr.left + tr.width / 2);
+    const dy = (sr.top + sr.height / 2) - (tr.top + tr.height / 2);
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      try { el.remove(); } catch (e) { /* ignore */ }
+      if (dec31.fly === el) dec31.fly = null;
+      resolve();
+    };
+    try {
+      const anim = el.animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 1 },
+          { transform: "translate(0px, 0px) scale(1)", opacity: 1 },
+        ],
+        { duration: 560, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
+      );
+      anim.onfinish = finish;
+      anim.oncancel = finish;
+      setTimeout(finish, 900);
+    } catch (e) { finish(); }
+  });
+}
+
+async function dec31CommitCapture(dataUrl) {
+  dec31.photos.unshift(dataUrl);
+  const persistP = dec31Persist(dataUrl);
+  const cam = $("#dec31Cam");
+  if (cam && dec31.camOpen) cam.classList.add("is-leaving");
+  const flyP = dec31FlyToCell(dataUrl);
+  const persisted = await persistP;
+  await flyP;
+  dec31CloseCamera();
+  updateDec31Cell(true);
+  return persisted;
+}
+
+async function dec31Shutter() {
+  if (dec31.busy || !dec31.camOpen) return;
+  const video = $("#dcVideo");
+  if (!dec31.stream || !video || !video.videoWidth) return;
+  dec31.busy = true;
+  dec31Flash();
+  // The flash overlay is DOM-only, so the video frame under it is untouched.
+  await new Promise((r) => setTimeout(r, 90));
+  let dataUrl = "";
+  try { dataUrl = dec31Capture(video); } catch (e) { dataUrl = ""; }
+  if (!dec31Valid(dataUrl)) { dec31.busy = false; return; }
+  await dec31CommitCapture(dataUrl);
+  dec31.busy = false;
+}
+
+// Test hook: run the exact same persist -> fly-into-12/31 -> pop-in pipeline with a
+// supplied data URL (no camera needed). Never ships a photo: nothing is stored in assets.
+window.__bongDec31MockSnap = (dataUrl) => {
+  if (!dec31Valid(dataUrl)) return Promise.resolve(false);
+  if (dec31.busy) return Promise.resolve(false);
+  dec31.busy = true;
+  const run = (async () => {
+    if (dec31.camOpen) {
+      dec31Flash();
+      await new Promise((r) => setTimeout(r, 90));
+    }
+    await dec31CommitCapture(dataUrl);
+    dec31.busy = false;
+    return true;
+  })();
+  return run;
+};
 
 function buildCalendar() {
   if (calState.built) return;
@@ -1482,7 +1876,10 @@ function buildCalendar() {
     const hearts = new Set(m.hearts || []);
     const days = m.days || {};
     for (let i = 0; i < lead; i++) grid.appendChild(calBlankCell());
-    for (let d = 1; d <= total; d++) grid.appendChild(calCell(m, d, hearts.has(d), days[d] || []));
+    for (let d = 1; d <= total; d++) {
+      if (year === 2026 && m.month === 12 && d === 31) grid.appendChild(buildDec31Cell(m));
+      else grid.appendChild(calCell(m, d, hearts.has(d), days[d] || []));
+    }
     const tail = (7 - ((lead + total) % 7)) % 7;
     for (let i = 0; i < tail; i++) grid.appendChild(calBlankCell());
     slide.appendChild(grid);
@@ -1526,8 +1923,8 @@ function setCalMonth(i) {
 }
 
 /* ---------- V12 lightbox (kept in full: 9월 12일 1 / 7, swipe, video controls) ---------- */
-function openLightbox(m, day, idx) {
-  const items = (m.days || {})[day] || [];
+function openLightbox(m, day, idx, itemsOverride) {
+  const items = itemsOverride || (m.days || {})[day] || [];
   if (!items.length) return;
   const lb = $("#calLightbox");
   if (!lb) return;
@@ -1536,6 +1933,8 @@ function openLightbox(m, day, idx) {
   calState.lbDay = day;
   calState.lbItems = items;
   calState.lbIndex = Math.max(0, Math.min(items.length - 1, idx || 0));
+  const camBtn = $("#calLbCam");
+  if (camBtn) camBtn.hidden = !(m.month === 12 && day === 31);
   lb.hidden = false;
   requestAnimationFrame(() => { if (calState.lbOpen) lb.classList.add("is-open"); });
   renderLightbox();
@@ -1623,6 +2022,8 @@ function closeLightbox() {
   calState.lbItems = [];
   calState.lbIndex = 0;
   calState.lbDay = 0;
+  const camBtn = $("#calLbCam");
+  if (camBtn) camBtn.hidden = true;
   const stage = $("#calLbStage");
   if (stage) stage.innerHTML = "";
 }
@@ -1634,6 +2035,18 @@ function initCalendar() {
   if (close) close.addEventListener("click", () => closeLightbox());
   if (prev) prev.addEventListener("click", () => stepLightbox(-1));
   if (next) next.addEventListener("click", () => stepLightbox(1));
+  // V19: small camera button in the lightbox footer (12/31 captured photos only)
+  const lbCam = $("#calLbCam");
+  if (lbCam) lbCam.addEventListener("click", () => { closeLightbox(); openDec31Camera(); });
+  // V19: 12/31 camera modal wiring + load any photos saved in this browser
+  const dcClose = $("#dcClose"), dcShutter = $("#dcShutter"), dcFlip = $("#dcFlip");
+  if (dcClose) dcClose.addEventListener("click", () => dec31CloseCamera());
+  if (dcShutter) dcShutter.addEventListener("click", () => dec31Shutter());
+  if (dcFlip) dcFlip.addEventListener("click", () => dec31Flip());
+  window.addEventListener("keydown", (e) => {
+    if (dec31.camOpen && e.key === "Escape") { e.preventDefault(); dec31CloseCamera(); }
+  });
+  dec31.loading = dec31Load().then(() => { if (dec31.photos.length) updateDec31Cell(false); });
   if (lb) {
     lb.addEventListener("click", (e) => {
       // a swipe on the stage re-renders the media and ends with a click on the stage itself:
