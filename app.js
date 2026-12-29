@@ -7,10 +7,12 @@
    from the Screen 1 bottom player into the top slim pill as the cassette exits.
    V13: #topNav is hidden on the 2026 page; the calendar is section 3 of the 2026
    scroll (9 10 11 12 month tabs, display-only dots, lightbox kept).
-   V14: the 8.24 dark notification banner now opens a pixel-locked iPhone-frame
-   chat screen (435x920 frame / 415x900 screen, Dynamic Island only, liquid-glass
-   header, white/grey bubbles, 3-line composer, dark 2-beolsik keyboard) with
-   jamo-by-jamo Hangul typing animation and a tap-to-send conversation.
+   V15: the 8.24 notification banner is gone — the pixel-locked iPhone-frame
+   talk chatroom (435x920 frame / 415x900 screen, Dynamic Island only,
+   liquid-glass header, white/grey bubbles, 3-line composer, dark 2-beolsik
+   keyboard) is embedded directly as Section 2 of the 2026 scroll. Swiping into
+   it starts the jamo-by-jamo Hangul typing animation automatically; progress is
+   kept across peeks at Section 1 / 3; < scrolls back up to Section 1.
    ========================================================= */
 
 // true: "Good bye 2026" / "Hello 2027" copy for the inner pages
@@ -414,7 +416,7 @@ function setHeroPlaying(on) {
 function resetArchiveScroll() {
   const sc = $("#archiveScroll");
   if (sc) sc.scrollTop = 0;
-  closeChatRoom();
+  stopChatRoom();
   updateMochungSections();
 }
 
@@ -428,7 +430,7 @@ function enterMenu(fromCassette) {
   clearTimeout(timers.page);
   clearTimeout(timers.sub);
   closeLightbox();
-  closeChatRoom();
+  stopChatRoom();
 
   // Screen 3 off (V11: 2027 soon, the 2026 archive and any section sub-page)
   if (vs) vs.classList.remove("is-on", "is-leaving");
@@ -476,7 +478,7 @@ function showMain(dest, fresh) {
   clearTimeout(timers.page);
   clearTimeout(timers.sub);
   closeLightbox();
-  closeChatRoom();
+  stopChatRoom();
 
   // any section sub-page closes when the main page changes
   if (sub) sub.classList.remove("is-on", "is-leaving");
@@ -554,7 +556,7 @@ function closeToMenu() {
   clearTimeout(timers.page);
   clearTimeout(timers.sub);
   closeLightbox();
-  closeChatRoom();
+  stopChatRoom();
 
   const leaving = cur === "2026" ? a : (cur === "2027" ? s : sub);
   [a, s, sub].forEach((el) => {
@@ -628,6 +630,10 @@ function initNavigation() {
   const back = $("#backBtn");
   if (back) back.addEventListener("click", closeSub);
 
+  // V15: the slim matte-black top bar's Home button on the 2026 page -> back to the 2-card menu
+  const moHome = $("#moHome");
+  if (moHome) moHome.addEventListener("click", closeToMenu);
+
   const nav = $("#topNav");
   if (nav) {
     nav.addEventListener("click", (e) => {
@@ -645,7 +651,7 @@ function initNavigation() {
     });
   }
 
-  // V13: 2026 vertical mobile-invitation scroll — chevrons, first-talk modal, section states
+  // V15: 2026 vertical mobile-invitation scroll — section chevrons + section states
   const sc = $("#archiveScroll");
   if (sc) {
     let raf = 0;
@@ -654,12 +660,11 @@ function initNavigation() {
       raf = requestAnimationFrame(() => { raf = 0; updateMochungSections(); });
     }, { passive: true });
   }
-  const chev1 = $("#moHeroChev"), chev2 = $("#moAugChev"), notif = $("#moNotif");
+  const chev1 = $("#moHeroChev"), chev2 = $("#moChatChev");
   if (chev1) chev1.addEventListener("click", () => scrollToMoSection(1));
   if (chev2) chev2.addEventListener("click", () => scrollToMoSection(2));
-  if (notif) notif.addEventListener("click", openChatRoom);
   window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeChatRoom();
+    if (e.key === "Escape") { if (chat.inView) scrollToMoSection(0); }
     else if (e.key === "Enter" && chat.open) { e.preventDefault(); chatTriggerSend(); }
   });
 
@@ -675,9 +680,11 @@ function updateMochungSections() {
   if (!sc) return;
   const h = sc.clientHeight || 1;
   const idx = Math.max(0, Math.min(2, Math.round(sc.scrollTop / h)));
-  const aug = $("#moAug"), cal = $("#moCal");
-  if (aug) aug.classList.toggle("is-in", idx === 1);
+  const chatSec = $("#moChat"), cal = $("#moCal");
+  if (chatSec) chatSec.classList.toggle("is-in", idx === 1);
   if (cal) cal.classList.toggle("is-in", idx === 2);
+  // V15: the pill player tucks away while Section 2 (the chatroom) is on screen
+  document.body.classList.toggle("is-in-chat", idx === 1 && state.view === "2026");
 }
 
 function scrollToMoSection(idx) {
@@ -689,56 +696,65 @@ function scrollToMoSection(idx) {
 }
 
 /* =========================================================
-   V14: iPhone-frame chat screen (8.24 first talk -> 8.29)
-   Tapping the 8.24 notification banner opens this full-screen screen.
-   Step 1 types the first message jamo-by-jamo on the 2-beolsik keyboard
-   (proper Hangul decomposition incl. compound vowels/finals) and auto-sends;
-   steps 3, 5, 7, 9, 11 are pre-filled and wait for the user's tap on the white
-   send arrow (or Enter). < closes and returns to the notification banner.
+   V15: Section 2 — the iPhone-frame talk chatroom (8.24 first talk -> 8.29)
+   The chatroom is embedded directly as Section 2 of the 2026 scroll: the V14
+   notification banner / modal is gone. An IntersectionObserver (root #archiveScroll,
+   threshold 0.55) starts the flow the first time the user swipes into Section 2:
+   a brief ~300ms pause, then step 1 types jamo-by-jamo on the 2-beolsik keyboard
+   (proper Hangul decomposition incl. compound vowels/finals) with hesitation:
+   natural pauses, backspaces (⌫ highlighted in #8e8e8e) and slow closing "..?".
+   It does NOT auto-send: the full text stays in the composer and the white ↑ Send
+   pulses until the user taps it. Every 주현아 reply arrives after a 2000ms 3-dot
+   typing indicator. Steps 3, 5, 7, 8, 10, 12 are pre-filled and wait for the tap;
+   right after step 7 is sent the "2026년 8월 29일 토요일" pill appears and step 8
+   is pre-filled ~500ms later. Leaving Section 2 freezes the flow in place and never
+   wipes the progress; coming back resumes. < scrolls back up to Section 1.
    ========================================================= */
-const CHAT_TYPE_MS = 40;
-const CHAT_BEAT_MS = 450;
-const CHAT_TYPING_MS = 850;
+const CHAT_ENTER_RATIO = 0.55;
+const CHAT_ENTRY_PAUSE_MS = 300;
+// V15 steering: slower, deliberate hesitation typing (~75-95ms per jamo)
+const CHAT_TYPE_JITTER = [80, 88, 76, 92, 84];
+const CHAT_THINK_PAUSE_MS = 480;   // natural pause before a hesitation backspace
+const CHAT_FINAL_PAUSE_MS = 420;   // pause before the slow closing "..?"
+const CHAT_SLOW_CHAR_MS = 250;     // slow punctuation (~220-280ms per . / . / ?)
+const CHAT_BACKSPACE_MS = 90;      // one ⌫ press
+// V15 steering: the 3-dot typing indicator stays on for a full 2000ms before every reply
+const CHAT_TYPING_MS = 2000;
 const CHAT_PREFILL_DELAY_MS = 420;
+const CHAT_PILL_PREFILL_MS = 500;  // 8/29 date pill appears -> 500ms -> pre-fill step 8
 const CHAT_PILL_824 = "2026년 8월 24일 월요일";
+const CHAT_PILL_829 = "2026년 8월 29일 토요일";
+
+/* V15 verified script — exactly these 12 messages, nothing else.
+   Odd steps (오빠) are typed/pre-filled and wait for the user's tap on the white ↑ Send;
+   even steps (주현아) arrive after the 2000ms 3-dot typing indicator. */
 const CHAT_TURNS = [
-  { who: "me", kind: "type", msgs: [
-    { text: "안녕하세요! 가율이한테 현아님 연락처 받아서 이제서야 연락드리는 곽기봉이라고 합니다. 혹시 제가 너무 늦게 연락드렸나요..?", time: "오후 7:56" },
-  ] },
-  { who: "her", msgs: [
-    { text: "안녕하세요~ 가율이한테 선생님 많이 바쁘시다고 들었어요! 촬영은 잘 마치셨나요?", time: "오후 8:27" },
-  ] },
-  { who: "me", kind: "tap", msgs: [
-    { text: "현아님 주말이 괜찮으신거면 편한 주말정도에 만나서 얘기나누는것도 좋을것 같네용 ㅋ.ㅋ 아니면 목요일이나 금요일도 괜찮고여", time: "오후 9:43" },
-  ] },
-  { who: "her", msgs: [
-    { text: "아 그럼 금요일 괜찮으세요? 혹시 어디쯤 사시는지 여쭤봐도 될까요?", time: "오후 10:05" },
-  ] },
-  { who: "me", kind: "tap", msgs: [
-    { text: "오 인싸이더..! 금요일 좋습니다 ~~ 전 사당이랑 낙성대 중간쯤 살고있는데 현아님 퇴근하고 편하신 곳으로 제가 가면 좋을듯하네요~!", time: "오후 10:07" },
-  ] },
-  { who: "her", pill: "2026년 8월 29일 토요일", msgs: [
-    { text: "쌤 조심히 얼른 들어가세요!! 오늘 넘 잘 먹었습니다☺️☺️", time: "오전 2:16" },
-  ] },
-  { who: "me", kind: "tap", msgs: [
-    { text: "오늘 넘 잼썼어용 ㅋㅋ", time: "오전 2:17" },
-    { text: "도착하시믄 톡 주세유 ㅋㅋ", time: "오전 2:18" },
-  ] },
-  { who: "her", msgs: [
-    { text: "도착했어요! 쌤은여 ㅠㅠ", time: "오전 2:41" },
-  ] },
-  { who: "me", kind: "tap", msgs: [
-    { text: "저두 도착했서여 ㅋㅋ", time: "오전 2:53" },
-  ] },
-  { who: "her", msgs: [
-    { text: "얼른 씻구 푹 쉬세요! 오늘 선생님 덕분에 넘 즐거웠습니다☺️☺️☺️", time: "오전 2:57" },
-  ] },
-  { who: "me", kind: "tap", msgs: [
-    { text: "ㅋㅋㅋ 저두용 ~~ 올해 가장 재밌던 시간이 아니었나 ㅎㅎ 암툰 낼 인나서 톡 드릴게용 ! 굿잠~~", time: "오전 3:00" },
-  ] },
-  { who: "her", msgs: [
-    { text: "올해 가장 재밌던 시간이라니 넘 기분 좋아요! ㅋㅋㅋ", time: "오전 8:03" },
-  ] },
+  { who: "me", kind: "type", text: "안녕하세요! 가율이한테 현아님 연락처 받아서 이제서야 연락드리는 곽기봉이라고 합니다. 혹시 제가 너무 늦게 연락드렸나요..?", time: "오후 7:56" },
+  { who: "her", text: "안녕하세요~ 가율이한테 선생님 많이 바쁘시다고 들었어요! 촬영은 잘 마치셨나요?", time: "오후 8:27" },
+  { who: "me", kind: "tap", text: "아아 네 ㅎㅎ 무사히 재밌게 잘 마쳤습니다~~ 주말이 계속 촬영으로 차있었어서 이제는 좀 여유롭네요 ㅎㅎ 오늘 학교는 마치신건가요?", time: "오후 8:35" },
+  { who: "her", text: "재밌게 하셨다니 멋지십니당... 저는 이제 퇴근하고 지하철 탔어요 ㅎㅎ", time: "오후 8:43" },
+  { who: "me", kind: "tap", text: "현아님 주말이 괜찮으신거면 편한 주말정도에 만나서 얘기나누는것도 좋을것 같네용 ㅋ.ㅋ 아니면 목요일이나 금요일도 괜찮고여", time: "오후 9:43" },
+  { who: "her", text: "아 그럼 금요일 괜찮으세요? 혹시 어디쯤 사시는지 여쭤봐도 될까요?", time: "오후 10:05" },
+  { who: "me", kind: "tap", text: "금요일 좋습니다 ~~ 전 사당이랑 낙성대 중간쯤 살고있는데 현아님 퇴근하고 편하신 곳으로 제가 가면 좋을듯하네요~!", time: "오후 10:07" },
+  { who: "me", kind: "tap", text: "도착하시믄 톡 주세유 ㅋㅋ", time: "오전 2:18" },
+  { who: "her", text: "도착했어요! 쌤은여 ㅠㅠ", time: "오전 2:41" },
+  { who: "me", kind: "tap", text: "저두 도착했서여 ㅋㅋ", time: "오전 2:53" },
+  { who: "her", text: "얼른 씻구 푹 쉬세요! 오늘 선생님 덕분에 넘 즐거웠습니다☺️☺️☺️", time: "오전 2:57" },
+  { who: "me", kind: "tap", text: "ㅋㅋㅋ 저두용 ~~ 올해 가장 재밌던 시간이 아니었나 ㅎㅎ 암툰 낼 인나서 톡 드릴게용 ! 굿잠~~", time: "오전 3:00" },
+];
+
+/* V15 Step 1 hesitation script: type -> pause -> backspace (⌫ highlighted) -> retype.
+   Lands on the exact verbatim step-1 text:
+   "안녕하세요! 가율이한테 현아님 연락처 받아서 이제서야 연락드리는 곽기봉이라고 합니다. 혹시 제가 너무 늦게 연락드렸나요..?" */
+const CHAT_HESITATE = [
+  { type: "안녕하세요~", pause: CHAT_THINK_PAUSE_MS, back: "~" },
+  { type: "! " },
+  { type: "가율이에게", pause: CHAT_THINK_PAUSE_MS, back: "에게" },
+  { type: "한테 " },
+  { type: "현아님 연락처 받고", pause: CHAT_THINK_PAUSE_MS, back: "고" },
+  { type: "아서 " },
+  { type: "이제서야 연락드리는 곽기봉이라고 합니다. " },
+  { type: "혹시 제가 너무 늦게 연락드렸나요", pause: CHAT_FINAL_PAUSE_MS, slow: "..?" },
 ];
 
 /* ---- proper Hangul decomposition + 2-beolsik composing automaton ---- */
@@ -833,22 +849,60 @@ function createHangulTyper() {
     }
     return out + cur();
   };
-  return { press };
+  // IME-style backspace: unwind the composing syllable one jamo at a time
+  // (compound final/vowel split back, then cho, then the last committed char)
+  const backspace = () => {
+    if (st.jong > 0) {
+      const sp = H_FINAL_SPLIT[H_JONG[st.jong]];
+      st.jong = sp ? H_JONG_IDX[sp[0]] : 0;
+    } else if (st.jung >= 0) {
+      const sp = H_VOWEL_SPLIT[H_JUNG[st.jung]];
+      st.jung = sp ? H_JUNG_IDX[sp[0]] : -1;
+    } else if (st.cho >= 0) {
+      st.cho = -1;
+    } else if (out.length > 0) {
+      const arr = Array.from(out);
+      arr.pop();
+      out = arr.join("");
+    }
+    return out + cur();
+  };
+  const text = () => out + cur();
+  return { press, backspace, text };
 }
 
 const chat = {
-  open: false,
+  open: false,       // Section 2 is in view and started -> send arrow / Enter active
+  inView: false,     // IntersectionObserver state of Section 2
+  started: false,    // the typing flow has been launched once for this archive opening
   session: 0,
   tapResolve: null,
   typingEl: null,
-  closeTimer: 0,
+  entryTimer: 0,
+  visWaiters: [],
+  io: null,
 };
 
 function setChatScale() {
-  const room = $("#chatRoom");
-  if (!room) return;
-  const s = Math.min(1, window.innerWidth / 435, window.innerHeight / 920);
-  room.style.setProperty("--chat-scale", String(Math.max(0.2, s)));
+  const sec = $("#moChat");
+  if (!sec) return;
+  const w = sec.clientWidth || window.innerWidth;
+  const h = sec.clientHeight || window.innerHeight;
+  const s = Math.min(1, w / 435, h / 920);
+  sec.style.setProperty("--chat-scale", String(Math.max(0.2, s)));
+}
+
+// V15: while the user is away from Section 2 the flow waits here instead of running on.
+function chatWaitVisible(session) {
+  if (chat.inView) return Promise.resolve();
+  return new Promise((resolve) => { chat.visWaiters.push(resolve); })
+    .then(() => { if (chat.session !== session) throw new Error("cancelled"); });
+}
+
+function chatResumeWaiters() {
+  const ws = chat.visWaiters;
+  chat.visWaiters = [];
+  ws.forEach((fn) => fn());
 }
 
 function chatSleep(ms, session) {
@@ -857,7 +911,7 @@ function chatSleep(ms, session) {
       if (session !== undefined && chat.session !== session) reject(new Error("cancelled"));
       else resolve();
     }, ms);
-  });
+  }).then(() => chatWaitVisible(session));
 }
 
 function chatHighlight(key) {
@@ -1010,99 +1064,199 @@ function resetChatRoom() {
   chatHighlight(null);
   chat.typingEl = null;
   chat.tapResolve = null;
+  // a fresh phone always starts on the 8/24 date pill (empty chat until the typing begins)
+  chatAddPill(CHAT_PILL_824);
+}
+
+/* V15 Step 1: hesitation typing into the composer. Types jamo-by-jamo (~76-92ms each),
+   pauses to "think", backspaces with the ⌫ key lit #8e8e8e, retypes, and finishes with a
+   slow "..?". The full text stays in the composer — NOTHING is sent automatically. */
+async function chatHesitationType(session) {
+  const ed = createHangulTyper();
+  let n = 0;
+  for (const seg of CHAT_HESITATE) {
+    for (const key of chatDecompose(seg.type)) {
+      chatHighlight(key);
+      setChatInput(ed.press(key), false);
+      await chatSleep(CHAT_TYPE_JITTER[n % CHAT_TYPE_JITTER.length], session);
+      n++;
+    }
+    if (seg.back) {
+      chatHighlight(null);
+      await chatSleep(seg.pause, session);
+      const target = ed.text().length - Array.from(seg.back).length;
+      let guard = 0;
+      while (ed.text().length > target && guard++ < 40) {
+        chatHighlight("backspace");
+        setChatInput(ed.backspace(), false);
+        await chatSleep(CHAT_BACKSPACE_MS, session);
+      }
+    } else if (seg.slow) {
+      chatHighlight(null);
+      await chatSleep(seg.pause, session);
+      for (const ch of Array.from(seg.slow)) {
+        chatHighlight(null);
+        setChatInput(ed.press(ch), false);
+        await chatSleep(CHAT_SLOW_CHAR_MS, session);
+      }
+    }
+  }
+  chatHighlight(null);
+}
+
+/* 주현아's reply: brief beat -> the 3-dot typing indicator stays for a full 2000ms -> bubble */
+async function chatHerReply(session, turn) {
+  await chatSleep(CHAT_PREFILL_DELAY_MS, session);
+  chatTypingRow(true);
+  await chatSleep(CHAT_TYPING_MS, session);
+  chatTypingRow(false);
+  chatAddBubble("her", turn.text, turn.time);
+  chatKeepBottom();
+}
+
+/* 오빠's pre-filled message: briefly pause -> text in composer + white ↑ armed -> wait tap -> bubble */
+async function chatPrefillTap(session, turn) {
+  await chatSleep(CHAT_PREFILL_DELAY_MS, session);
+  setChatInput(turn.text, false);
+  setChatSendArmed(true);
+  chatKeepBottom();
+  const sent = await waitChatTap(session);
+  if (!sent) return false;
+  setChatSendArmed(false);
+  chatAddBubble("me", turn.text, turn.time);
+  setChatInput("메시지 입력", true);
+  chatKeepBottom();
+  return true;
 }
 
 async function runChatFlow(session) {
-  const turns = CHAT_TURNS;
-  chatAddPill(CHAT_PILL_824);
+  const T = CHAT_TURNS;   // exactly 12 messages (indices 0..11)
 
-  // Step 1: jamo-by-jamo typing animation -> brief beat -> AUTO-SEND
-  await chatSleep(480, session);
-  const first = turns[0];
-  const keys = chatDecompose(first.msgs[0].text);
-  const typer = createHangulTyper();
-  for (let i = 0; i < keys.length; i++) {
-    if (chat.session !== session) return;
-    chatHighlight(keys[i]);
-    setChatInput(typer.press(keys[i]), false);
-    await chatSleep(CHAT_TYPE_MS, session);
-  }
-  chatHighlight(null);
-  await chatSleep(CHAT_BEAT_MS, session);
-  chatAddBubble("me", first.msgs[0].text, first.msgs[0].time);
+  // ---- Step 1 (오빠, 오후 7:56): hesitation typing -> text stays in composer -> USER taps ↑
+  await chatHesitationType(session);
+  setChatSendArmed(true);
+  chatKeepBottom();
+  if (!(await waitChatTap(session))) return;
+  setChatSendArmed(false);
+  chatAddBubble("me", T[0].text, T[0].time);
   setChatInput("메시지 입력", true);
   chatKeepBottom();
 
-  let i = 1;
-  while (i < turns.length) {
-    const her = turns[i];
-    if (her.pill) chatAddPill(her.pill);
-    await chatSleep(i === 1 ? 560 : CHAT_PREFILL_DELAY_MS, session);
-    chatTypingRow(true);
-    await chatSleep(CHAT_TYPING_MS, session);
-    chatTypingRow(false);
-    for (const m of her.msgs) chatAddBubble("her", m.text, m.time);
-    i++;
-    if (i >= turns.length) break;
+  // ---- Step 2 (주현아, 오후 8:27): 2000ms 3-dot typing indicator -> reply
+  await chatHerReply(session, T[1]);
 
-    const me = turns[i];
-    await chatSleep(CHAT_PREFILL_DELAY_MS, session);
-    setChatInput(me.msgs[0].text, false);
-    setChatSendArmed(true);
-    chatKeepBottom();
-    const sent = await waitChatTap(session);
-    if (!sent) return;
-    setChatSendArmed(false);
-    for (let k = 0; k < me.msgs.length; k++) {
-      if (k > 0) await chatSleep(320, session);
-      chatAddBubble("me", me.msgs[k].text, me.msgs[k].time, { cont: k > 0 });
-    }
-    setChatInput("메시지 입력", true);
-    chatKeepBottom();
-    i++;
-  }
+  // ---- Step 3 (오빠, 오후 8:35): pre-filled -> user taps ↑
+  if (!(await chatPrefillTap(session, T[2]))) return;
+
+  // ---- Step 4 (주현아, 오후 8:43)
+  await chatHerReply(session, T[3]);
+
+  // ---- Step 5 (오빠, 오후 9:43)
+  if (!(await chatPrefillTap(session, T[4]))) return;
+
+  // ---- Step 6 (주현아, 오후 10:05)
+  await chatHerReply(session, T[5]);
+
+  // ---- Step 7 (오빠, 오후 10:07)
+  if (!(await chatPrefillTap(session, T[6]))) return;
+
+  // ---- 8/29 date pill appears right after step 7 is sent -> ~500ms -> Step 8 pre-filled
+  chatAddPill(CHAT_PILL_829);
+  await chatSleep(CHAT_PILL_PREFILL_MS, session);
+  setChatInput(T[7].text, false);
+  setChatSendArmed(true);
+  chatKeepBottom();
+  if (!(await waitChatTap(session))) return;
+  setChatSendArmed(false);
+  chatAddBubble("me", T[7].text, T[7].time);
+  setChatInput("메시지 입력", true);
+  chatKeepBottom();
+
+  // ---- Step 9 (주현아, 오전 2:41)
+  await chatHerReply(session, T[8]);
+
+  // ---- Step 10 (오빠, 오전 2:53)
+  if (!(await chatPrefillTap(session, T[9]))) return;
+
+  // ---- Step 11 (주현아, 오전 2:57)
+  await chatHerReply(session, T[10]);
+
+  // ---- Step 12 (오빠, 오전 3:00) — FINAL. The flow stops here.
+  if (!(await chatPrefillTap(session, T[11]))) return;
 
   // Step 12 done: composer resets to the idle placeholder, chat stays scrollable.
   setChatInput("메시지 입력", true);
   setChatSendArmed(false);
 }
 
-function openChatRoom() {
-  const room = $("#chatRoom");
-  if (!room || state.view !== "2026" || chat.open) return;
+/* Section 2 arrives (intersection >= 0.55): on the FIRST arrival start the flow after the
+   brief pause; on later visits only resume — the chat progress is never wiped. */
+function chatEnterSection() {
+  if (state.view !== "2026") return;
+  if (chat.inView) return;
+  chat.inView = true;
+  chatResumeWaiters();
   chat.open = true;
-  clearTimeout(chat.closeTimer);
+  if (chat.started) return;
+  chat.started = true;
+  clearTimeout(chat.entryTimer);
   chat.session++;
   const session = chat.session;
   resetChatRoom();
   setChatScale();
-  document.body.classList.add("chat-open");
-  room.hidden = false;
-  requestAnimationFrame(() => { if (chat.open) room.classList.add("is-open"); });
-  runChatFlow(session).catch(() => {});
+  chat.entryTimer = setTimeout(() => {
+    if (chat.session !== session) return;
+    chatWaitVisible(session)
+      .then(() => { if (chat.session === session) runChatFlow(session).catch(() => {}); })
+      .catch(() => {});
+  }, CHAT_ENTRY_PAUSE_MS);
 }
 
-function closeChatRoom() {
-  const room = $("#chatRoom");
-  if (!room || !chat.open) return;
+/* User swiped away from Section 2: freeze the flow at its next await. Nothing is reset. */
+function chatLeaveSection() {
+  if (!chat.inView) return;
+  chat.inView = false;
   chat.open = false;
+}
+
+/* Leaving the 2026 page / re-opening the archive from the card: cancel the flow and rewind
+   to the clean first-entry state (only the 8/24 date pill inside the phone). */
+function stopChatRoom() {
+  clearTimeout(chat.entryTimer);
   chat.session++;
+  chat.inView = false;
+  chat.open = false;
+  chat.started = false;
   if (chat.tapResolve) {
     const fn = chat.tapResolve;
+    chat.tapResolve = null;
     fn(false);
   }
-  document.body.classList.remove("chat-open");
-  room.classList.remove("is-open");
-  clearTimeout(chat.closeTimer);
-  chat.closeTimer = setTimeout(() => { if (!chat.open) room.hidden = true; }, 200);
+  const ws = chat.visWaiters;
+  chat.visWaiters = [];
+  ws.forEach((fn) => fn());
+  document.body.classList.remove("is-in-chat");
   resetChatRoom();
 }
 
 function initChatRoom() {
   const back = $("#chatBack"), send = $("#chatSend");
-  if (back) back.addEventListener("click", closeChatRoom);
+  // V15: < inside the phone smoothly scrolls back up to Section 1 (hero)
+  if (back) back.addEventListener("click", () => scrollToMoSection(0));
   if (send) send.addEventListener("click", () => { if (chat.open) chatTriggerSend(); });
   setChatScale();
+  resetChatRoom();               // fresh phone: only the 8/24 date pill until Section 2 arrives
+  const sc = $("#archiveScroll"), sec = $("#moChat");
+  if (sc && sec && "IntersectionObserver" in window) {
+    chat.io = new IntersectionObserver((entries) => {
+      for (const en of entries) {
+        if (en.target !== sec) continue;
+        if (en.isIntersecting && en.intersectionRatio >= CHAT_ENTER_RATIO) chatEnterSection();
+        else chatLeaveSection();
+      }
+    }, { root: sc, threshold: [0, CHAT_ENTER_RATIO, 1] });
+    chat.io.observe(sec);
+  }
 }
 
 /* =========================================================

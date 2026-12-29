@@ -175,7 +175,9 @@ body.audio-playing .pbtn .ic-pause, body.audio-playing .mini-play .ic-pause { di
     border-color 520ms var(--ease),
     box-shadow 520ms var(--ease),
     -webkit-backdrop-filter 520ms var(--ease),
-    backdrop-filter 520ms var(--ease);
+    backdrop-filter 520ms var(--ease),
+    opacity 0.3s var(--ease-soft),
+    visibility 0s linear 0s;
   will-change: top, width, height, border-radius;
 }
 
@@ -953,6 +955,58 @@ body.audio-playing .reel-spokes { animation-play-state: running; }
   align-items: center;
   justify-content: flex-start;
   overflow: hidden;
+  --mo-bar-h: calc(64px + env(safe-area-inset-top, 0px));
+}
+
+/* V15: slim solid matte-black top bar above the hero video (Section 1 and Section 3).
+   The slim #playerBar pill (fixed, z 60) docks centred inside it; the Home button sits right.
+   While Section 2 (the iPhone chatroom) is on screen it tucks away with the player pill. */
+.mo-topbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--mo-bar-h);
+  background: #0D0D0F;
+  z-index: 6;
+  transition: opacity 0.28s var(--ease-soft), visibility 0s linear 0s;
+}
+.archive-view.is-on .mo-topbar { animation: moBarIn 0.8s var(--ease) 0.25s backwards; }
+.archive-view.is-leaving .mo-topbar { opacity: 0; transition: opacity 0.3s var(--ease-soft); }
+@keyframes moBarIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+body.is-in-chat .mo-topbar {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.24s var(--ease-soft), visibility 0s linear 0.24s;
+}
+.mo-home {
+  position: absolute;
+  right: max(14px, calc(env(safe-area-inset-right, 0px) + 10px));
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #F5F2EB;
+  opacity: 0.86;
+  transition: opacity 0.2s var(--ease), transform 0.2s var(--ease), background 0.2s var(--ease);
+}
+.mo-home:hover { opacity: 1; background: rgba(255, 255, 255, 0.06); }
+.mo-home:active { transform: scale(0.92); }
+.mo-home svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .archive-scroll {
   width: var(--stage-w);
@@ -995,11 +1049,13 @@ body.audio-playing .reel-spokes { animation-play-state: running; }
 .mo-hero-video {
   position: absolute;
   left: 0;
-  top: 0;
+  /* V15: the B&W video starts BELOW the slim matte-black top bar (never under #playerBar),
+     framed with object-position 50% 12% so both faces and the tops of heads stay visible */
+  top: var(--mo-bar-h);
   width: 100%;
-  height: 84%;
+  height: calc(84% - var(--mo-bar-h));
   object-fit: cover;
-  object-position: 50% 20%;
+  object-position: 50% 12%;
   filter: grayscale(1) contrast(1.06);
   pointer-events: none;
   z-index: 0;
@@ -1077,16 +1133,29 @@ body.audio-playing .reel-spokes { animation-play-state: running; }
 .mo-chev svg { width: clamp(18px, 3.39cqw, 26px); height: auto; display: block; }
 .mo-chev:hover { opacity: 1; }
 .mo-chev:active { transform: translateX(-50%) scale(0.9); }
-.mo-hero-chev { bottom: clamp(20px, 3.4cqw, 30px); }
+.mo-hero-chev {
+  bottom: clamp(20px, 3.4cqw, 30px);
+  /* V15: gentle continuous upward float inviting the swipe to Section 2 */
+  animation: swipeHintUp 1.7s ease-in-out infinite;
+}
+@keyframes swipeHintUp {
+  0%, 100% { transform: translateX(-50%) translateY(0); opacity: 0.78; }
+  50% { transform: translateX(-50%) translateY(-9px); opacity: 0.5; }
+}
 
-/* ---------- section 2: August 24 first talk notification ---------- */
-.mo-aug {
+/* ---------- V15 section 2: iPhone-frame talk chatroom (embedded, NOT a modal) ----------
+   The V14 8.24 notification banner is gone. Section 2 IS the chatroom: a matte #0D0D0F
+   stage with the 435x920 iPhone frame centred on it (--chat-scale fits it to the section).
+   Swiping in starts the jamo typing automatically; the subtle up chevron / swipe move on
+   to Section 3 (calendar). */
+.mo-chat {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: transparent;
+  background: #0D0D0F;
+  --chat-scale: 1;
 }
-.mo-aug::before,
+.mo-chat::before,
 .mo-cal::before {
   content: "";
   position: absolute;
@@ -1098,150 +1167,22 @@ body.audio-playing .reel-spokes { animation-play-state: running; }
   pointer-events: none;
   background: linear-gradient(180deg, #0D0D0F 0%, rgba(13, 13, 15, 0) 100%);
 }
-.mo-aug-inner {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  padding: 0 clamp(20px, 5.73cqw, 44px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
+/* subtle upward ⌃ hint: sits in the free stage below the phone bezel when there is room,
+   otherwise floats over the bottom centre of the bezel with a smoked-glass disc */
+.mo-chat-chev {
+  bottom: max(8px, calc((100dvh - 920px * var(--chat-scale)) / 2 - 44px));
+  z-index: 4;
+  width: clamp(30px, 4.2cqw, 36px);
+  height: clamp(30px, 4.2cqw, 36px);
+  color: #F5F2EB;
+  background: rgba(13, 13, 15, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  opacity: 0.74;
 }
-.mo-aug-date {
-  margin: 0 0 clamp(16px, 3.125cqw, 24px);
-  font-family: Inter, "Pretendard Variable", Pretendard, var(--sans);
-  font-size: clamp(10px, 1.56cqw, 12px);
-  font-weight: 400;
-  letter-spacing: 0.22em;
-  text-indent: 0.22em;
-  color: rgba(242, 240, 236, 0.46);
-}
-.mo-notif {
-  width: 100%;
-  max-width: 460px;
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: clamp(12px, 2.34cqw, 18px);
-  padding: clamp(13px, 2.6cqw, 20px) clamp(14px, 2.86cqw, 22px);
-  border-radius: clamp(20px, 3.65cqw, 28px);
-  background: rgba(38, 38, 42, 0.78);
-  -webkit-backdrop-filter: blur(26px);
-  backdrop-filter: blur(26px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  text-align: left;
-  transition: transform 0.25s var(--ease), border-color 0.25s var(--ease);
-}
-.mo-notif:active { transform: scale(0.985); }
-.mo-av-wrap {
-  position: relative;
-  flex: 0 0 auto;
-  display: block;
-  width: clamp(46px, 8.33cqw, 64px);
-  height: clamp(46px, 8.33cqw, 64px);
-}
-.mo-av {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  object-fit: cover;
-  display: block;
-  background: transparent;
-  border: none;
-  pointer-events: none;
-  -webkit-user-drag: none;
-}
-/* V13 detail: talk badge is a yellow iOS-app-icon squircle (26% radius), no outline,
-   soft drop shadow only; dark-brown speech bubble (#3A1D1D) with yellow TALK */
-.mo-talk {
-  position: absolute;
-  right: -4px;
-  bottom: -4px;
-  width: 40%;
-  height: 40%;
-  display: block;
-  pointer-events: none;
-  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.5));
-}
-.mo-talk svg { width: 100%; height: 100%; display: block; }
-.mo-notif-body {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.mo-notif-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: clamp(3px, 0.65cqw, 5px);
-}
-.mo-sender {
-  font-family: var(--sans);
-  font-size: clamp(16px, 2.47cqw, 19px);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.3;
-  color: #F7F6F3;
-  white-space: nowrap;
-}
-.mo-time {
-  flex: 0 0 auto;
-  margin-top: 1px;
-  padding-top: 1px;
-  font-family: var(--sans);
-  font-size: clamp(11.5px, 1.82cqw, 14px);
-  font-weight: 400;
-  line-height: 1.15;
-  color: rgba(242, 240, 236, 0.52);
-  white-space: nowrap;
-}
-/* 2-line clamp with a real ellipsis (…) — never a third line */
-.mo-msg {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-family: var(--sans);
-  font-size: clamp(15px, 2.21cqw, 17px);
-  font-weight: 400;
-  line-height: 1.42;
-  color: rgba(245, 244, 240, 0.88);
-}
-.mo-tap-hint {
-  margin: clamp(14px, 3.65cqw, 28px) 0 0;
-  font-family: Inter, "Pretendard Variable", Pretendard, var(--sans);
-  font-size: clamp(9px, 1.5cqw, 11.5px);
-  font-weight: 400;
-  letter-spacing: 0.14em;
-  text-indent: 0.14em;
-  color: rgba(242, 240, 236, 0.34);
-}
-.mo-aug-chev { bottom: clamp(20px, 3.4cqw, 30px); opacity: 0.5; }
-.mo-aug-chev:hover { opacity: 0.85; }
-
-/* scroll-in motion: the awaited text arrives like an iPhone notification landing —
-   hidden at first, then exactly 1000ms later it pops in with a soft spring */
-.mo-aug .mo-aug-date,
-.mo-aug .mo-notif,
-.mo-aug .mo-tap-hint { opacity: 0; }
-.mo-aug.is-in .mo-aug-date { animation: moFadeUp 0.55s var(--ease) 0.12s both; }
-.mo-aug.is-in .mo-notif { animation: moNotifIn 0.72s cubic-bezier(0.34, 1.4, 0.45, 1) 1s both; }
-.mo-aug.is-in .mo-tap-hint { animation: moFadeUp 0.55s var(--ease) 1.55s both; }
-@keyframes moNotifIn {
-  0% { opacity: 0; transform: translateY(30px) scale(0.9); }
-  55% { opacity: 1; }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
-}
-@keyframes moFadeUp {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: none; }
-}
+.mo-chat-chev svg { width: clamp(15px, 2.2cqw, 19px); }
+.mo-chat-chev:hover { opacity: 1; }
 
 /* ---------- section 3: calendar (vertically centred) ---------- */
 .mo-cal {
@@ -1470,7 +1411,7 @@ button.cal-cell:active { transform: scale(0.965); }
 }
 
 /* =========================================================
-   V14: 8월 24일 첫 톡 — 아이폰 프레임 안의 카톡창
+   V15: Section 2 — 아이폰 프레임 안의 카톡창 (8월 24일 첫 톡 -> 8.29)
    Pixel-locked to the approved v7 mockups (v7.html / v7_chat.html):
    435x920 outer frame (radius 56) + 415x900 inner screen (radius 47),
    Dynamic Island only (112x32), liquid-glass header (56), white/grey bubbles,
@@ -1478,22 +1419,18 @@ button.cal-cell:active { transform: scale(0.965); }
    frame fits 390x844 edge-to-edge with zero overflow and keeps 100% scale on 768x1024.
    ========================================================= */
 .chat-room {
-  position: fixed;
+  position: absolute;
   inset: 0;
-  z-index: 95;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #0D0D0F;
+  background: transparent;
   overflow: hidden;
-  opacity: 0;
-  transition: opacity 0.24s var(--ease-soft);
   font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "SF Pro Text", sans-serif;
   color: #F5F5F7;
   -webkit-font-smoothing: antialiased;
-  --chat-scale: 1;
 }
-.chat-room.is-open { opacity: 1; }
 .chat-fit {
   width: calc(435px * var(--chat-scale));
   height: calc(920px * var(--chat-scale));
@@ -1610,7 +1547,9 @@ button.cal-cell:active { transform: scale(0.965); }
   padding: 8px 14px 10px;
   overflow-y: auto;
   overflow-x: hidden;
-  overscroll-behavior: contain;
+  /* V15: chain to #archiveScroll (Section 3 calendar) once the list is at its end */
+  overscroll-behavior-y: auto;
+  overscroll-behavior-x: none;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
   scroll-behavior: smooth;
@@ -1828,6 +1767,7 @@ button.cal-cell:active { transform: scale(0.965); }
 }
 .chat-room .k.active { background: #8e8e8e; }
 .chat-room .k.fn { flex: 1.35; background: #525252; }
+.chat-room .k.fn.active { background: #8e8e8e; }
 .chat-room .k.num { flex: 1.35; font-size: 14.5px; font-weight: 500; }
 .chat-room .k.emoji { flex: 1.05; }
 .chat-room .k.space {
@@ -1847,8 +1787,10 @@ button.cal-cell:active { transform: scale(0.965); }
   color: rgba(255, 255, 255, 0.85);
 }
 
-/* the chatroom owns the whole screen: tuck the pill player away while music keeps playing */
-body.chat-open .player-bar {
+/* V15: while Section 2 (the chatroom) is in view, tuck the pill player away so it never
+   collides with the Dynamic Island or glass header; music keeps playing uninterrupted.
+   Section 1 (hero) and Section 3 (calendar) bring it straight back. */
+body.is-in-chat .player-bar {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
