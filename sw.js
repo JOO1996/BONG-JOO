@@ -1,13 +1,18 @@
-/* 115万キロのフィルム service worker (V11)
-   App shell: network-first for page navigations, stale-while-revalidate for same-origin assets.
-   Range/media files (.mp3, .mp4) and cross-origin resources (Google Fonts, CDN) are not intercepted. */
+/* 115万キロのフィルム service worker (V12)
+   Shell files (index.html, app.js, styles.css, data.js, calendar-data.js) are
+   NETWORK-FIRST so a fresh deploy is picked up right away; they only fall back
+   to the cache when offline. Images/fonts and other static assets are served
+   cache-first with a background refresh. Range/media files (.mp3, .mp4) and
+   cross-origin resources (Google Fonts, CDN) are not intercepted. */
 
-const CACHE = "bong-film-v11";
+const CACHE = "bong-film-v12";
+const SHELL_RE = /\/(index\.html|app\.js|styles\.css|data\.js|calendar-data\.js)$/;
 const PRECACHE = [
   "./",
   "./index.html",
   "./styles.css",
   "./data.js",
+  "./calendar-data.js",
   "./app.js",
   "./manifest.json",
   "./assets/cassette-tape.png",
@@ -30,7 +35,7 @@ const PRECACHE = [
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE)
-      .then((cache) => Promise.all(PRECACHE.map((url) => cache.add(url).catch(() => null))))
+      .then((cache) => Promise.all(PRECACHE.map((url) => cache.add(new Request(url, { cache: "reload" })).catch(() => null))))
       .then(() => self.skipWaiting())
   );
 });
@@ -51,20 +56,28 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return; // fonts and CDN go straight to the network
   if (url.pathname.endsWith(".mp3") || url.pathname.endsWith(".mp4")) return; // keep audio and video range requests untouched
 
-  if (req.mode === "navigate") {
+  // ---- NETWORK-FIRST: page navigations + the app shell files (cache fallback offline)
+  if (req.mode === "navigate" || SHELL_RE.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       try {
-        const fresh = await fetch(req);
-        if (fresh && fresh.ok) cache.put("./index.html", fresh.clone());
+        const fresh = await fetch(req, { cache: "no-store" });
+        if (fresh && fresh.ok) {
+          if (req.mode === "navigate") cache.put("./index.html", fresh.clone());
+          else cache.put(req, fresh.clone());
+        }
         return fresh;
       } catch (err) {
-        return (await cache.match("./index.html")) || (await cache.match("./")) || Response.error();
+        if (req.mode === "navigate") {
+          return (await cache.match("./index.html")) || (await cache.match("./")) || Response.error();
+        }
+        return (await cache.match(req, { ignoreSearch: true })) || Response.error();
       }
     })());
     return;
   }
 
+  // ---- CACHE-FIRST with background refresh: images, fonts, calendar photos, etc.
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const cached = await cache.match(req, { ignoreSearch: true });

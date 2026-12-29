@@ -411,18 +411,20 @@ function resetArchiveScroll() {
 
 function enterMenu(fromCassette) {
   const vc = $("#view-cassette"), vm = $("#view-menu"), vs = $("#view-soon");
-  const va = $("#view-2026"), vsub = $("#view-sub");
+  const va = $("#view-2026"), vsub = $("#view-sub"), vcal = $("#view-calendar");
   state.view = "menu";
   state.cardBusy = true;
   clearTimeout(timers.ret);
   clearTimeout(timers.part);
   clearTimeout(timers.page);
   clearTimeout(timers.sub);
+  closeLightbox();
 
-  // Screen 3 off (V11: 2027 soon, the 2026 archive and any section sub-page)
+  // Screen 3 off (V11: 2027 soon, the 2026 archive and any section sub-page; V12: calendar)
   if (vs) vs.classList.remove("is-on", "is-leaving");
   if (va) va.classList.remove("is-on", "is-leaving", "is-sub-hidden");
   if (vsub) vsub.classList.remove("is-on", "is-leaving");
+  if (vcal) vcal.classList.remove("is-on", "is-leaving");
   setHeroPlaying(false);
 
   // Screen 2: cards are dealt up from below, one after the other.
@@ -460,13 +462,15 @@ function enterMenu(fromCassette) {
 /* V11: show the 2026 archive or the 2027 coming-soon page beneath the parting cards.
    fresh=true when opened from a card: restart the enter animation and reset the archive scroll. */
 function showMain(dest, fresh) {
-  const a = $("#view-2026"), s = $("#view-soon"), sub = $("#view-sub");
+  const a = $("#view-2026"), s = $("#view-soon"), sub = $("#view-sub"), cal = $("#view-calendar");
   const cur = state.view;
   clearTimeout(timers.page);
   clearTimeout(timers.sub);
+  closeLightbox();
 
-  // any section sub-page closes when the main page changes
+  // any section sub-page or the calendar closes when the main page changes
   if (sub) sub.classList.remove("is-on", "is-leaving");
+  if (cal) cal.classList.remove("is-on", "is-leaving");
   if (a) a.classList.remove("is-sub-hidden");
 
   const target = dest === "2026" ? a : s;
@@ -533,16 +537,17 @@ function openFromCard(dest) {
 /* V11: Home on the top icon bar -> fade the page away and glide the two cards back in */
 function closeToMenu() {
   const cur = state.view;
-  if (!(cur === "2026" || cur === "2027" || cur === "sub")) return;
+  if (!(cur === "2026" || cur === "2027" || cur === "sub" || cur === "calendar")) return;
   const vm = $("#view-menu");
-  const a = $("#view-2026"), s = $("#view-soon"), sub = $("#view-sub");
+  const a = $("#view-2026"), s = $("#view-soon"), sub = $("#view-sub"), cal = $("#view-calendar");
   state.view = "menu";
   state.cardBusy = true;
   clearTimeout(timers.page);
   clearTimeout(timers.sub);
+  closeLightbox();
 
-  const leaving = cur === "2026" ? a : (cur === "2027" ? s : sub);
-  [a, s, sub].forEach((el) => {
+  const leaving = cur === "2026" ? a : (cur === "2027" ? s : (cur === "calendar" ? cal : sub));
+  [a, s, sub, cal].forEach((el) => {
     if (!el) return;
     if (el === leaving) {
       el.classList.remove("is-leaving");
@@ -569,9 +574,11 @@ function closeToMenu() {
   }, T_RETURN_CLEANUP_MS);
 }
 
-/* V11: archive poster card -> temporary matte-black section sub-page */
+/* V11: archive poster card -> temporary matte-black section sub-page.
+   V12: the CALENDAR poster opens the real calendar page (#view-calendar) instead. */
 function openSub(section) {
   if (state.view !== "2026") return;
+  if (section === "CALENDAR") { openCalendar(); return; }
   const sub = $("#view-sub"), a = $("#view-2026");
   const title = $("#subTitle"), line = $("#subLine");
   if (title) title.textContent = section;
@@ -623,9 +630,10 @@ function initNavigation() {
         closeToMenu();
       } else if (go === "2026") {
         if (state.view === "sub") closeSub();               // heart on a sub-page -> back to the archive
+        else if (state.view === "calendar") closeCalendar();
         else if (state.view === "2027") showMain("2026", false);
       } else if (go === "2027") {
-        if (state.view === "2026" || state.view === "sub") showMain("2027", false);
+        if (state.view === "2026" || state.view === "sub" || state.view === "calendar") showMain("2027", false);
       }
     });
   }
@@ -638,6 +646,365 @@ function initNavigation() {
   });
 
   window.addEventListener("resize", () => { measureMarquee(); });
+}
+
+/* =========================================================
+   V12: CALENDAR (2026 SEP~DEC)
+   Rendered from window.CALENDAR_DATA. Horizontal snap carousel
+   (September -> December), insta-style dots + caption, and a
+   matte lightbox viewer (swipe, prev/next, dots, video controls).
+   ========================================================= */
+const CAL_DOW = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+const CAL_HEART_PATH = "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z";
+const SVG_NS = "http://www.w3.org/2000/svg";
+const calState = { built: false, index: 0, jumpTarget: null, jumpTimer: 0, scrollRaf: 0, lbOpen: false, lbMonth: null, lbDay: 0, lbItems: [], lbIndex: 0, lbVideo: null, lbSwipedAt: 0 };
+
+function calMonths() {
+  const d = window.CALENDAR_DATA || {};
+  return Array.isArray(d.months) ? d.months : [];
+}
+
+function calYear() {
+  return (window.CALENDAR_DATA && window.CALENDAR_DATA.year) || 2026;
+}
+
+function calBlankCell() {
+  const c = document.createElement("div");
+  c.className = "cal-cell is-empty";
+  c.setAttribute("aria-hidden", "true");
+  return c;
+}
+
+function calHeartSvg() {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", "cal-heart");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  const p = document.createElementNS(SVG_NS, "path");
+  p.setAttribute("d", CAL_HEART_PATH);
+  svg.appendChild(p);
+  return svg;
+}
+
+function calCell(m, d, heart, items) {
+  const hasMedia = items.length > 0;
+  const el = document.createElement(hasMedia ? "button" : "div");
+  el.className = "cal-cell" + (hasMedia ? " has-media" : "") + (heart ? " has-heart" : "");
+  el.dataset.day = String(d);
+  if (hasMedia) {
+    el.type = "button";
+    el.setAttribute("aria-label", m.month + "월 " + d + "일 사진 " + items.length + "장 보기");
+    const img = document.createElement("img");
+    img.className = "cal-thumb";
+    img.src = items[0].thumb;
+    img.alt = "";
+    img.draggable = false;
+    img.loading = "lazy";
+    img.decoding = "async";
+    el.appendChild(img);
+    el.addEventListener("click", () => openLightbox(m, d, 0));
+  }
+  const top = document.createElement("span");
+  top.className = "cal-top";
+  const num = document.createElement("span");
+  num.className = "cal-num";
+  num.textContent = String(d);
+  top.appendChild(num);
+  if (heart) top.appendChild(calHeartSvg());
+  el.appendChild(top);
+  if (items.length >= 2) {
+    const badge = document.createElement("span");
+    badge.className = "cal-badge";
+    badge.textContent = String(items.length);
+    el.appendChild(badge);
+  }
+  return el;
+}
+
+function buildCalendar() {
+  if (calState.built) return;
+  const car = $("#calCarousel"), dots = $("#calDots");
+  if (!car || !dots) return;
+  const months = calMonths();
+  const year = calYear();
+  car.innerHTML = "";
+  dots.innerHTML = "";
+  months.forEach((m, mi) => {
+    const slide = document.createElement("div");
+    slide.className = "cal-slide";
+    slide.dataset.index = String(mi);
+    slide.setAttribute("role", "group");
+    slide.setAttribute("aria-label", m.title);
+    const dow = document.createElement("div");
+    dow.className = "cal-dow";
+    dow.setAttribute("aria-hidden", "true");
+    CAL_DOW.forEach((w) => { const s = document.createElement("span"); s.textContent = w; dow.appendChild(s); });
+    const grid = document.createElement("div");
+    grid.className = "cal-grid";
+    const lead = (new Date(year, m.month - 1, 1).getDay() + 6) % 7; // Monday first
+    const total = new Date(year, m.month, 0).getDate();
+    const hearts = new Set(m.hearts || []);
+    const days = m.days || {};
+    for (let i = 0; i < lead; i++) grid.appendChild(calBlankCell());
+    for (let d = 1; d <= total; d++) grid.appendChild(calCell(m, d, hearts.has(d), days[d] || []));
+    const tail = (7 - ((lead + total) % 7)) % 7;
+    for (let i = 0; i < tail; i++) grid.appendChild(calBlankCell());
+    slide.appendChild(dow);
+    slide.appendChild(grid);
+    car.appendChild(slide);
+
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.className = "cal-dot";
+    dot.dataset.index = String(mi);
+    dot.setAttribute("aria-label", m.caption + " 보기");
+    dot.addEventListener("click", () => goMonth(mi));
+    dots.appendChild(dot);
+  });
+  calState.built = true;
+  setCalMonth(0, false);
+}
+
+function calSyncHeight() {
+  // Every month shares one carousel track (height = the tallest month, November with 6 rows).
+  // Pull the dots up by the difference so they sit right below the visible month's grid,
+  // exactly like the confirmed September design (5 rows).
+  const car = $("#calCarousel");
+  if (!car) return;
+  const slides = $$(".cal-slide", car);
+  if (!slides.length) return;
+  const hs = slides.map((s) => {
+    const g = s.querySelector(".cal-grid");
+    if (!g) return 0;
+    return Math.round(g.getBoundingClientRect().bottom - s.getBoundingClientRect().top);
+  });
+  const maxH = Math.max.apply(null, hs);
+  const extra = Math.max(0, maxH - hs[calState.index]);
+  car.style.marginBottom = extra ? (-extra) + "px" : "0px";
+}
+
+function setCalMonth(i, smooth) {
+  const months = calMonths();
+  if (!months.length) return;
+  i = Math.max(0, Math.min(months.length - 1, i));
+  calState.index = i;
+  const m = months[i];
+  const title = $("#calTitle"), cap = $("#calCaption");
+  if (title) title.textContent = m.title;
+  if (cap) cap.textContent = m.caption;
+  $$(".cal-dot", $("#calDots")).forEach((el, k) => {
+    const on = k === i;
+    el.classList.toggle("is-active", on);
+    el.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  calSyncHeight();
+  if (smooth) {
+    const car = $("#calCarousel");
+    if (car) car.scrollTo({ left: i * car.clientWidth, behavior: "smooth" });
+  }
+}
+
+function goMonth(i) {
+  const months = calMonths();
+  if (!months.length) return;
+  i = Math.max(0, Math.min(months.length - 1, i));
+  calState.jumpTarget = i;
+  clearTimeout(calState.jumpTimer);
+  calState.jumpTimer = setTimeout(() => { calState.jumpTarget = null; onCalScroll(); }, 900);
+  setCalMonth(i, true);
+}
+
+function onCalScroll() {
+  if (calState.scrollRaf) return;
+  calState.scrollRaf = requestAnimationFrame(() => {
+    calState.scrollRaf = 0;
+    const car = $("#calCarousel");
+    if (!car || !car.clientWidth) return;
+    const i = Math.round(car.scrollLeft / car.clientWidth);
+    if (calState.jumpTarget !== null) {
+      if (i === calState.jumpTarget) calState.jumpTarget = null;
+      return;
+    }
+    if (i !== calState.index) setCalMonth(i, false);
+  });
+}
+
+function openCalendar() {
+  if (state.view !== "2026") return;
+  const a = $("#view-2026"), cal = $("#view-calendar"), sub = $("#view-sub");
+  buildCalendar();
+  if (sub) sub.classList.remove("is-on", "is-leaving");
+  state.view = "calendar";
+  if (a) a.classList.add("is-sub-hidden");
+  if (cal) {
+    cal.classList.remove("is-leaving", "is-on");
+    void cal.offsetWidth;
+    cal.classList.add("is-on");
+  }
+  const car = $("#calCarousel");
+  if (car) car.scrollLeft = 0;
+  clearTimeout(calState.jumpTimer);
+  calState.jumpTarget = null;
+  setCalMonth(0, false);
+  setHeroPlaying(false);
+  syncChrome();
+}
+
+function closeCalendar() {
+  if (state.view !== "calendar") return;
+  const cal = $("#view-calendar"), a = $("#view-2026");
+  closeLightbox();
+  state.view = "2026";
+  if (cal) {
+    cal.classList.remove("is-leaving");
+    void cal.offsetWidth;
+    cal.classList.add("is-leaving");
+    clearTimeout(timers.sub);
+    timers.sub = setTimeout(() => { cal.classList.remove("is-on", "is-leaving"); }, 440);
+  }
+  if (a) a.classList.remove("is-sub-hidden");
+  setHeroPlaying(true);
+  syncChrome();
+}
+
+/* ---------- V12 lightbox ---------- */
+function openLightbox(m, day, idx) {
+  const items = (m.days || {})[day] || [];
+  if (!items.length) return;
+  const lb = $("#calLightbox");
+  if (!lb) return;
+  calState.lbOpen = true;
+  calState.lbMonth = m;
+  calState.lbDay = day;
+  calState.lbItems = items;
+  calState.lbIndex = Math.max(0, Math.min(items.length - 1, idx || 0));
+  lb.hidden = false;
+  requestAnimationFrame(() => { if (calState.lbOpen) lb.classList.add("is-open"); });
+  renderLightbox();
+}
+
+function stopLightboxVideo() {
+  const v = calState.lbVideo;
+  if (!v) return;
+  try { v.pause(); } catch (e) { /* ignore */ }
+  try { v.currentTime = 0; } catch (e) { /* ignore */ }
+  calState.lbVideo = null;
+}
+
+function renderLightbox() {
+  const stage = $("#calLbStage"), count = $("#calLbCount"), dots = $("#calLbDots");
+  const prev = $("#calLbPrev"), next = $("#calLbNext");
+  if (!stage) return;
+  stopLightboxVideo();
+  const items = calState.lbItems, i = calState.lbIndex, n = items.length;
+  const it = items[i];
+  stage.innerHTML = "";
+  if (it.type === "video") {
+    const v = document.createElement("video");
+    v.className = "cal-lb-video";
+    v.src = it.src;
+    if (it.poster) v.poster = it.poster;
+    v.controls = true;
+    v.playsInline = true;
+    v.setAttribute("playsinline", "");
+    v.setAttribute("webkit-playsinline", "");
+    v.preload = "metadata";
+    stage.appendChild(v);
+    calState.lbVideo = v;
+    try {
+      const p = v.play();
+      if (p && typeof p.then === "function") p.catch(() => {});
+    } catch (e) { /* ignore */ }
+  } else {
+    const img = document.createElement("img");
+    img.className = "cal-lb-img";
+    img.src = it.hi;
+    img.alt = "";
+    img.draggable = false;
+    stage.appendChild(img);
+  }
+  if (count) count.textContent = calState.lbMonth.month + "월 " + calState.lbDay + "일 " + (i + 1) + " / " + n;
+  if (dots) {
+    dots.innerHTML = "";
+    for (let k = 0; k < n; k++) {
+      const d = document.createElement("span");
+      d.className = "cal-lb-dot" + (k === i ? " is-active" : "");
+      dots.appendChild(d);
+    }
+  }
+  const multi = n > 1;
+  if (prev) { prev.hidden = !multi; prev.disabled = !multi || i === 0; }
+  if (next) { next.hidden = !multi; next.disabled = !multi || i === n - 1; }
+}
+
+function stepLightbox(delta) {
+  if (!calState.lbOpen) return;
+  const n = calState.lbItems.length;
+  const ni = calState.lbIndex + delta;
+  if (ni < 0 || ni >= n) return;
+  calState.lbIndex = ni;
+  renderLightbox();
+}
+
+function closeLightbox() {
+  const lb = $("#calLightbox");
+  if (!lb || lb.hidden) return;
+  stopLightboxVideo();
+  lb.classList.remove("is-open");
+  lb.hidden = true;
+  calState.lbOpen = false;
+  calState.lbMonth = null;
+  calState.lbItems = [];
+  calState.lbIndex = 0;
+  calState.lbDay = 0;
+  const stage = $("#calLbStage");
+  if (stage) stage.innerHTML = "";
+}
+
+function initCalendar() {
+  const car = $("#calCarousel"), lb = $("#calLightbox"), stage = $("#calLbStage");
+  const back = $("#calBack"), close = $("#calLbClose"), prev = $("#calLbPrev"), next = $("#calLbNext");
+  if (car) car.addEventListener("scroll", onCalScroll, { passive: true });
+  if (back) back.addEventListener("click", closeCalendar);
+  if (close) close.addEventListener("click", () => closeLightbox());
+  if (prev) prev.addEventListener("click", () => stepLightbox(-1));
+  if (next) next.addEventListener("click", () => stepLightbox(1));
+  if (lb) {
+    lb.addEventListener("click", (e) => {
+      // a swipe on the stage re-renders the media and ends with a click on the stage itself:
+      // that click must not close the lightbox
+      if (performance.now() - calState.lbSwipedAt < 420) return;
+      if (e.target === lb || e.target === stage) closeLightbox();
+    });
+  }
+  if (stage) {
+    let sx = 0, sy = 0, pid = null;
+    stage.addEventListener("pointerdown", (e) => {
+      if (!calState.lbOpen) return;
+      if (e.target && e.target.tagName === "VIDEO") return;
+      sx = e.clientX; sy = e.clientY; pid = e.pointerId;
+    });
+    stage.addEventListener("pointerup", (e) => {
+      if (!calState.lbOpen || pid === null) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      pid = null;
+      if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        calState.lbSwipedAt = performance.now();
+        stepLightbox(dx < 0 ? 1 : -1);
+      }
+    });
+    stage.addEventListener("pointercancel", () => { pid = null; });
+  }
+  window.addEventListener("keydown", (e) => {
+    if (!calState.lbOpen) return;
+    if (e.key === "Escape") { e.preventDefault(); closeLightbox(); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); stepLightbox(1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); stepLightbox(-1); }
+  });
+  window.addEventListener("resize", () => {
+    const c = $("#calCarousel");
+    if (c && calState.built) { c.scrollLeft = calState.index * c.clientWidth; calSyncHeight(); }
+  });
 }
 
 /* =========================================================
@@ -788,6 +1155,7 @@ function init() {
 
   initAudio();
   initNavigation();
+  initCalendar();
   initKmCounter();
   registerServiceWorker();
   startMarquee();

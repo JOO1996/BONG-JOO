@@ -150,6 +150,22 @@
       </div>
     </section>
 
+    <!-- ============ V12: CALENDAR (2026 SEP~DEC) — opened from the CALENDAR poster ============ -->
+    <section id="view-calendar" class="view cal-view" aria-label="CALENDAR">
+      <div class="cal-wrap" id="calWrap">
+        <header class="cal-head">
+          <button id="calBack" class="cal-back" type="button" aria-label="아카이브로 돌아가기">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12H4.5M10.8 6.2 5 12l5.8 5.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <h2 class="cal-title" id="calTitle">september recap</h2>
+          <span class="cal-spacer" aria-hidden="true"></span>
+        </header>
+        <div class="cal-carousel" id="calCarousel" role="group" aria-label="월별 달력"></div>
+        <div class="cal-dots" id="calDots" role="group" aria-label="월 선택"></div>
+        <div class="cal-caption" id="calCaption">2026 SEP</div>
+      </div>
+    </section>
+
     <!-- ============ SCREEN 2: TWO VINTAGE PLAYING CARDS ON MATTE BLACK ============ -->
     <section id="view-menu" class="view view-menu" aria-label="메뉴">
       <div class="cards-stage" id="cardsStage">
@@ -217,7 +233,26 @@
 
   </main>
 
+  <!-- ============ V12: CALENDAR LIGHTBOX (matte translucent viewer) ============ -->
+  <div id="calLightbox" class="cal-lightbox" role="dialog" aria-modal="true" aria-label="사진 크게 보기" hidden>
+    <button id="calLbClose" class="cal-lb-close" type="button" aria-label="닫기">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 6.2l11.6 11.6M17.8 6.2 6.2 17.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </button>
+    <div id="calLbStage" class="cal-lb-stage"></div>
+    <button id="calLbPrev" class="cal-lb-nav cal-lb-prev" type="button" aria-label="이전">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button id="calLbNext" class="cal-lb-nav cal-lb-next" type="button" aria-label="다음">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="cal-lb-foot">
+      <span class="cal-lb-count" id="calLbCount"></span>
+      <div class="cal-lb-dots" id="calLbDots" aria-hidden="true"></div>
+    </div>
+  </div>
+
   <script src="./data.js"></script>
+  <script src="./calendar-data.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
