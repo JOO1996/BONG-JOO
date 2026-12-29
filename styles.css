@@ -1,6 +1,6 @@
 /* =========================================================
    115万キロのフィルム
-   Final public 2-page build (V9):
+   Final public 2-page build (V10):
    ONE fixed matte-black backdrop behind every screen; all views are transparent.
    Screen 1: smoked-clear cassette (cutout) + curled torn-paper PIN opening
    Screen 2: two vintage playing cards (A♥ 2026 / A♣ 2027)
@@ -453,21 +453,29 @@ body.audio-playing .pbtn .ic-pause, body.audio-playing .mini-play .ic-pause { di
 .pin-input::selection { background: transparent; color: transparent; }
 .pin-input:focus, .pin-input:focus-visible { outline: none; }
 
+/* V10: the wrap now covers the whole torn-paper image box so its flex centre is
+   the image box centre. The flat white paper between the rolls has its own centre
+   measured in torn-paper.png (428x135): x 51..382 px = 50.58 %, y 9..126 px = 50.00 %,
+   i.e. +0.584 % of the window width (0.0688em) right of the box centre. */
 .writing-wrap {
   position: absolute;
-  left: 16.5%;
-  right: 18.5%;
-  top: 20.5%;
-  height: 60.5%;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   pointer-events: none;
 }
 
-/* V9: thin ballpoint-pen PIN digits in Homemade Apple (regular 400 only, no faux bold).
+/* V10: thin ballpoint-pen PIN digits in Homemade Apple (regular 400 only, no faux bold).
    4.2cqw = ~32px on the 768x1024 stage (sweet spot 30-34px), scales with the stage
-   width on phones / landscape. */
+   width on phones / landscape.
+   Optical centring (measured on the rendered ink bounding box, 768x1024, Homemade Apple
+   400 at 4.2cqw): the font's large descender puts the line-box centre about 5.3px above
+   the real ink centre, and letter-spacing leaves 0.17em after the last glyph (padding-left
+   0.17em balances that). The translate below shifts the ink centre onto the flat white
+   paper centre: x = +0.0688em (paper centre vs box centre) + ~0.00em residual,
+   y = +0.163em (ink sits high in the line box). Both values are in em / cqw space so
+   they scale with the stage at 390x844 and 1024x768. */
 .handwriting {
   display: block;
   font-family: var(--hand);
@@ -479,7 +487,7 @@ body.audio-playing .pbtn .ic-pause, body.audio-playing .mini-play .ic-pause { di
   padding-left: 0.17em; /* balance trailing tracking so the 4 digits stay optically centred */
   color: #23211e;
   opacity: 0.88;
-  transform: translateY(-1%) rotate(-1.2deg);
+  transform: translate(0.0703em, 0.1631em) rotate(-1.2deg);
   text-shadow: 0 0 0.2px rgba(20, 18, 15, 0.18);
   white-space: nowrap;
   -webkit-font-smoothing: antialiased;
