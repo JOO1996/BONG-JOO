@@ -16,6 +16,10 @@
    V16: the 2026 archive enter/leave fade on .archive-page is opacity-only
    (archiveFadeIn / archiveFadeOut) so scroll-snap never moves the hero; and the
    chat prefill breath after her reply / after the 8/29 pill is 1000ms.
+   V17: Section 4 2026 STATS (Sony BVM stack with live HTML numbers on clean
+   static glass + muted looping IMG_7732 on the bottom PVM + all-English IBM Plex
+   Mono column, all driven by window.STATS_DATA); one-sided torn paper; preloaded
+   profile-ha.jpg avatar; emoji red dot removed; calendar videos removed.
    ========================================================= */
 
 // true: "Good bye 2026" / "Hello 2027" copy for the inner pages
@@ -48,6 +52,98 @@ const T_PART_CLEANUP_MS = 1800;
 const T_RETURN_CLEANUP_MS = 1600;
 
 const SOON_LABEL = "준비 중";
+
+/* V17: 주현아's chat avatar is preloaded + decoded at script start so the very first
+   reply paints the photo instantly alongside the name (no one-frame gap). */
+const HA_AVATAR_SRC = "./assets/profile-ha.jpg";
+// A pool of decoded elements: every chat avatar (typing rows + her replies) is handed a
+// ready image so it paints on the very first frame with the name; a fresh element created
+// after the previous row was removed would start loading async even from memory cache.
+const haAvatarPool = [];
+for (let i = 0; i < 12; i++) {
+  const im = new Image();
+  im.src = HA_AVATAR_SRC;
+  if (im.decode) im.decode().catch(() => {});
+  haAvatarPool.push(im);
+}
+function makeHaAvatar(alt) {
+  let img = haAvatarPool.shift();
+  if (!img) { img = new Image(); img.src = HA_AVATAR_SRC; }
+  img.className = "avatar";
+  img.alt = alt || "";
+  img.draggable = false;
+  img.decoding = "sync";
+  return img;
+}
+
+/* =========================================================
+   V17: 2026 STATS DATA — the single place to update the Section 4 numbers.
+   Change any value here (e.g. on 12/30 night) and renderStats() refreshes both
+   the CRT glass overlays and the IBM Plex Mono column. ALL ENGLISH labels.
+   ========================================================= */
+window.STATS_DATA = {
+  period: "2026.08.24 - 12.28",
+  messagesBig: "19,135",        // top BVM CRT
+  messagesLabel: "MESSAGES",
+  callsBig: "79h 13m",           // middle BVM CRT
+  callsLabel: "133 CALLS",
+  talkTitle: "MONTHLY TALK",
+  talk: [
+    { month: "AUG", value: "1,760" },
+    { month: "SEP", value: "8,753", hot: true },
+    { month: "OCT", value: "3,601" },
+    { month: "NOV", value: "2,591" },
+    { month: "DEC", value: "2,430" },
+  ],
+  messages: { label: "MESSAGES", bong: "9,869", joo: "9,266" },
+  callTitle: "MONTHLY CALL",
+  calls: [
+    { month: "AUG", value: "3h 14m" },
+    { month: "SEP", value: "21h 01m" },
+    { month: "OCT", value: "22h 25m", hot: true },
+    { month: "NOV", value: "10h 31m" },
+    { month: "DEC", value: "22h 00m" },
+  ],
+  noteRow: [
+    { k: "PHONE", v: "80" },
+    { k: "VOICE TALK", v: "53" },
+  ],
+  longest: { k: "LONGEST", v: "08.29 (2h 46m)" },
+};
+
+function renderStats() {
+  const D = window.STATS_DATA;
+  if (!D) return;
+  const $t = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+  $t("crtMsgBig", D.messagesBig);
+  $t("crtMsgLabel", D.messagesLabel);
+  $t("crtCallBig", D.callsBig);
+  $t("crtCallLabel", D.callsLabel);
+  const side = document.getElementById("statsSide");
+  if (!side) return;
+  const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  const rows = (list) => list.map((r) =>
+    `<div class="st-row"><span class="st-k">${esc(r.month)}</span><span class="st-v${r.hot ? " is-hot" : ""}">${esc(r.value)}</span></div>`
+  ).join("");
+  const noteGap = ` <span class="st-gap"></span> `;
+  side.innerHTML =
+    `<div class="st-period">${esc(D.period)}</div>` +
+    `<div class="st-grp">` +
+      `<div class="st-gtitle">${esc(D.talkTitle)}</div>` +
+      rows(D.talk) +
+      `<div class="st-msgs"><span class="st-mk">${esc(D.messages.label)}</span>` +
+        `<span class="st-mv">BONG <b>${esc(D.messages.bong)}</b></span>` +
+        `<span class="st-mv">JOO <b>${esc(D.messages.joo)}</b></span></div>` +
+    `</div>` +
+    `<div class="st-grp">` +
+      `<div class="st-gtitle">${esc(D.callTitle)}</div>` +
+      rows(D.calls) +
+    `</div>` +
+    `<div class="st-note">` +
+      `<div>${D.noteRow.map((n) => `${esc(n.k)} <b>${esc(n.v)}</b>`).join(noteGap)}</div>` +
+      `<div>${esc(D.longest.k)} <b>${esc(D.longest.v)}</b></div>` +
+    `</div>`;
+}
 
 // PIN: 4 digits written on the torn paper. Stored only as a salted SHA-256 hash (never plaintext).
 const PIN_ENABLED = true;
@@ -416,6 +512,23 @@ function setHeroPlaying(on) {
   }
 }
 
+/* V17: the bottom PVM stats video (IMG_7732 loop) plays only while the 2026 archive is on
+   screen. muted + playsinline + no audio track keeps iOS audio session with the BGM. */
+function setStatsPlaying(on) {
+  const v = $("#crtBottomVideo");
+  if (!v) return;
+  if (on) {
+    v.muted = true;
+    v.defaultMuted = true;
+    try {
+      const p = v.play();
+      if (p && typeof p.then === "function") p.catch(() => {});
+    } catch (e) { /* ignore */ }
+  } else {
+    try { v.pause(); } catch (e) { /* ignore */ }
+  }
+}
+
 function resetArchiveScroll() {
   const sc = $("#archiveScroll");
   if (sc) sc.scrollTop = 0;
@@ -440,6 +553,7 @@ function enterMenu(fromCassette) {
   if (va) va.classList.remove("is-on", "is-leaving", "is-sub-hidden");
   if (vsub) vsub.classList.remove("is-on", "is-leaving");
   setHeroPlaying(false);
+  setStatsPlaying(false);
 
   // Screen 2: cards are dealt up from below, one after the other.
   // From the cassette the CSS deal delay waits for Screen 1's exit (1000ms) plus the
@@ -515,6 +629,7 @@ function showMain(dest, fresh) {
   if (dest === "2026" && fresh) resetArchiveScroll();
   state.view = dest;
   setHeroPlaying(dest === "2026");
+  setStatsPlaying(dest === "2026");
   syncChrome();
 }
 
@@ -574,6 +689,7 @@ function closeToMenu() {
   });
   if (a) a.classList.remove("is-sub-hidden");
   setHeroPlaying(false);
+  setStatsPlaying(false);
 
   clearTimeout(timers.part);
   vm.classList.remove("is-parting", "is-parted", "is-returning");
@@ -682,10 +798,24 @@ function updateMochungSections() {
   const sc = $("#archiveScroll");
   if (!sc) return;
   const h = sc.clientHeight || 1;
-  const idx = Math.max(0, Math.min(2, Math.round(sc.scrollTop / h)));
-  const chatSec = $("#moChat"), cal = $("#moCal");
+  // V17: 4 snap sections: 0 hero, 1 chat, 2 calendar, 3 stats
+  const idx = Math.max(0, Math.min(3, Math.round(sc.scrollTop / h)));
+  const chatSec = $("#moChat"), cal = $("#moCal"), stats = $("#moStats");
   if (chatSec) chatSec.classList.toggle("is-in", idx === 1);
   if (cal) cal.classList.toggle("is-in", idx === 2);
+  if (stats) {
+    const wasIn = stats.classList.contains("is-in");
+    const nowIn = idx === 3;
+    stats.classList.toggle("is-in", nowIn);
+    // V17 steering #40956: replay the subtle ~1.05s CRT power-on flicker on every entry
+    if (nowIn && !wasIn) {
+      stats.classList.remove("is-boot");
+      void stats.offsetWidth;
+      stats.classList.add("is-boot");
+    } else if (!nowIn && wasIn) {
+      stats.classList.remove("is-boot");
+    }
+  }
   // V15: the pill player tucks away while Section 2 (the chatroom) is on screen
   document.body.classList.toggle("is-in-chat", idx === 1 && state.view === "2026");
 }
@@ -693,7 +823,7 @@ function updateMochungSections() {
 function scrollToMoSection(idx) {
   const sc = $("#archiveScroll");
   if (!sc) return;
-  const target = Math.max(0, Math.min(2, idx)) * sc.clientHeight;
+  const target = Math.max(0, Math.min(3, idx)) * sc.clientHeight;
   try { sc.scrollTo({ top: target, behavior: "smooth" }); }
   catch (e) { sc.scrollTop = target; updateMochungSections(); }
 }
@@ -983,11 +1113,7 @@ function chatAddBubble(who, text, time, opts) {
   tm.className = "time";
   tm.textContent = time;
   if (who === "her") {
-    const img = document.createElement("img");
-    img.className = "avatar";
-    img.src = "./assets/profile-ha.jpg";
-    img.alt = "주현아";
-    img.draggable = false;
+    const img = makeHaAvatar("주현아");
     const col = document.createElement("div");
     col.className = "her-col";
     const sender = document.createElement("span");
@@ -1019,11 +1145,7 @@ function chatTypingRow(show) {
   const row = document.createElement("div");
   row.className = "row her chat-typing";
   row.id = "chatTyping";
-  const img = document.createElement("img");
-  img.className = "avatar";
-  img.src = "./assets/profile-ha.jpg";
-  img.alt = "";
-  img.draggable = false;
+  const img = makeHaAvatar("");
   const col = document.createElement("div");
   col.className = "her-col";
   const sender = document.createElement("span");
@@ -1696,11 +1818,13 @@ function init() {
   initNavigation();
   initChatRoom();
   initCalendar();
+  renderStats();
   initKmCounter();
   registerServiceWorker();
   startMarquee();
   // V11: the archive hero video plays only while the 2026 archive is on screen
   setHeroPlaying(false);
+  setStatsPlaying(false);
 
   syncChrome();
   updateMochungSections();

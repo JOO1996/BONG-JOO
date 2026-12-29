@@ -494,7 +494,14 @@ body.audio-playing .pbtn .ic-pause, body.audio-playing .mini-play .ic-pause { di
   padding-left: 0.17em; /* balance trailing tracking so the 4 digits stay optically centred */
   color: #23211e;
   opacity: 0.88;
-  transform: translate(0.0703em, 0.1631em) rotate(-1.2deg);
+  /* V17: torn-paper.png is the one-sided paper (left curl only, right edge a flat rip).
+     Flat writable face measured in the 912x288 source: x 118..896 (12.94%..98.25%),
+     y 16..271 (5.56%..94.10%) -> bbox centre cx 55.592% (was 50.58%), cy 49.826%.
+     Window box = 49.537% of the stage width = 11.794em, so the +5.592% shift right
+     is +0.6596em (+ residual 0.0015em from V10) and the -0.174% vertical shift is
+     -0.0065em off the V10 descender correction 0.1631em. Tuned to <= 1.5px on
+     390x844 / 768x1024 / 1024x768 with .inspect/measure_v17.py. */
+  transform: translate(0.661em, 0.1566em) rotate(-1.2deg);
   text-shadow: 0 0 0.2px rgba(20, 18, 15, 0.18);
   white-space: nowrap;
   -webkit-font-smoothing: antialiased;
@@ -1409,6 +1416,357 @@ button.cal-cell:active { transform: scale(0.965); }
   transform: scale(1.15);
 }
 
+/* =========================================================
+   V17 SECTION 4: 2026 STATS — Sony BVM stack + IBM Plex Mono column
+   Matches the approved mockup work/bong-event-design/stats/mockup-bvm_comp_photo.png.
+   The archive stage is 3:4 (768x1024 or 576x768), so every tablet dimension is in
+   cqw (1% of the stage width): 1cqw = 7.68px at 768. The BVM stage keeps the exact
+   source aspect (895:1120) so the % glass rectangles map onto bvm-stack.png pixels:
+     top    left 16.7598% top 12.2321% width 29.9441% height 17.4107%
+     middle left 24.3575% top 38.4821% width 29.6089% height 14.1071%
+     bottom left  8.1564% top 62.7679% width 45.6983% height 26.5179%
+   Top + middle glass is clean static (baked numbers inpainted out) and the live
+   HTML numbers sit on top from window.STATS_DATA. The bottom PVM plays the muted
+   looping IMG_7732 video (crt-bottom.mp4, no audio track) so iOS BGM never pauses.
+   On phone portrait (max-width 600px) the stack sits above the stats column.
+   ========================================================= */
+.mo-stats {
+  background: #0D0D0F;
+  --st-ink: #F4F2ED;
+  --st-pink: #F49BB4;
+  --st-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.stats-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.mo-stats.is-in .stats-wrap { animation: statsIn 0.45s var(--ease) both; }
+@keyframes statsIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.mo-stats .bvm-stage {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 100%;
+  aspect-ratio: 895 / 1120;
+  transform: translateX(-50%);
+  z-index: 1;
+}
+.mo-stats .bvm-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+/* ---------- CRT glass overlays (live HTML numbers on clean static glass) ---------- */
+.mo-stats .crt-screen {
+  position: absolute;
+  overflow: hidden;
+  container-type: size;
+  z-index: 1;
+}
+.mo-stats .crt-top {
+  left: 16.7598%;
+  top: 12.2321%;
+  width: 29.9441%;
+  height: 17.4107%;
+}
+.mo-stats .crt-mid {
+  left: 24.3575%;
+  top: 38.4821%;
+  width: 29.6089%;
+  height: 14.1071%;
+}
+/* faint scanlines + curved-glass vignette above the live numbers */
+.mo-stats .crt-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(180deg,
+      rgba(0, 0, 0, 0.07) 0, rgba(0, 0, 0, 0.07) 1px,
+      rgba(255, 255, 255, 0) 1px, rgba(255, 255, 255, 0) 3px),
+    radial-gradient(125% 125% at 50% 50%, rgba(20, 20, 22, 0) 56%, rgba(20, 20, 22, 0.30) 100%);
+}
+.mo-stats .crt-big,
+.mo-stats .crt-label {
+  position: absolute;
+  left: 50%;
+  color: #131315;
+  line-height: 1;
+  white-space: nowrap;
+  transform-origin: 50% 50%;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+  pointer-events: none;
+}
+/* Top BVM: heavy grotesque number + regular caps (mockup ink targets: cx 50.19%, cy 43.85%,
+   h 27.7% of glass, w 64.9%; label cx 50.37%, cy 66.92%, h 10.3%, w 50.4%). */
+.mo-stats .crt-big-top {
+  top: 41.1%;
+  font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+  font-weight: 800;
+  font-size: 21.47cqw;
+  letter-spacing: -0.025em;
+  color: #0F0F11;
+  transform: translate(-50%, -50%) scaleX(1.059);
+}
+.mo-stats .crt-label-top {
+  top: 66.83%;
+  font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+  font-weight: 600;
+  font-size: 9.55cqw;
+  letter-spacing: 0.005em;
+  color: #161618;
+  transform: translate(-50%, -50%) scaleX(0.9625);
+}
+/* Middle BVM: bold book serif line (Libre Baskerville 700, lining figures like the
+   mockup) + regular caps (ink targets: cx 50.38%, cy 39.87%, h 25.9% of glass,
+   w 69.4%; label cx 50.57%, cy 66.14%, h 11.4%, w 43.4%). */
+.mo-stats .crt-big-mid {
+  top: 42.03%;
+  font-family: "Libre Baskerville", "Times New Roman", Georgia, serif;
+  font-weight: 700;
+  font-size: 18.24cqw;
+  letter-spacing: -0.01em;
+  color: #101012;
+  transform: translate(-50%, -50%) scaleX(0.889);
+}
+.mo-stats .crt-label-mid {
+  top: 67.33%;
+  font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+  font-weight: 600;
+  font-size: 8.84cqw;
+  letter-spacing: 0.005em;
+  color: #161618;
+  transform: translate(-50%, -50%) scaleX(0.953);
+}
+
+/* ---------- bottom Sony PVM: muted looping IMG_7732 inside the exact glass rect ---------- */
+.mo-stats .crt-bottom {
+  position: absolute;
+  left: 8.1564%;
+  top: 62.7679%;
+  width: 45.6983%;
+  height: 26.5179%;
+  overflow: hidden;
+  border-radius: 1.4% / 1.9%;
+  background: #0B0B0D;
+  z-index: 1;
+  container-type: size;
+}
+.mo-stats .crt-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: grayscale(1) contrast(1.06) brightness(0.96);
+  pointer-events: none;
+}
+.mo-stats .crt-scan {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.6;
+  background: repeating-linear-gradient(180deg,
+    rgba(0, 0, 0, 0.20) 0, rgba(0, 0, 0, 0.20) 1px,
+    rgba(255, 255, 255, 0) 1px, rgba(255, 255, 255, 0) 3px);
+}
+.mo-stats .crt-vig {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(118% 118% at 50% 48%, rgba(0, 0, 0, 0) 56%, rgba(0, 0, 0, 0.42) 100%);
+  box-shadow: inset 0 0 2cqw rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  border-radius: 1.4% / 1.9%;
+}
+
+/* ---------- V17 steering #40956: subtle CRT power-on flicker on Section 4 entry ----------
+   JS toggles .is-boot when #moStats enters the viewport (and removes it on leave, so
+   every re-entry replays cleanly). A ~1.05s analog static/phosphor micro-flicker on the
+   CRT glass screens and the PVM video; after it settles only the calm steady scanlines
+   (.crt-screen::after and .crt-scan) remain. No endless strobe. */
+.mo-stats .crt-screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    var(--grain),
+    radial-gradient(120% 120% at 50% 46%, #F2F1ED 0%, #E6E5E1 62%, #D2D1CC 100%);
+  background-size: 130px 130px, cover;
+}
+.mo-stats.is-boot .crt-screen::before { animation: crtStaticFlash 1.05s linear both; }
+.mo-stats.is-boot .crt-big,
+.mo-stats.is-boot .crt-label { animation: crtInkBoot 1.05s steps(1, end) both; }
+.mo-stats.is-boot .crt-bottom { animation: crtBottomBoot 1.05s linear both; }
+@keyframes crtStaticFlash {
+  0% { opacity: 0.92; }
+  6% { opacity: 0.45; }
+  12% { opacity: 0.85; }
+  19% { opacity: 0.35; }
+  27% { opacity: 0.66; }
+  36% { opacity: 0.26; }
+  46% { opacity: 0.48; }
+  58% { opacity: 0.18; }
+  72% { opacity: 0.22; }
+  86% { opacity: 0.08; }
+  100% { opacity: 0; }
+}
+@keyframes crtInkBoot {
+  0% { opacity: 0; }
+  8% { opacity: 0.45; }
+  14% { opacity: 0.18; }
+  22% { opacity: 0.95; }
+  30% { opacity: 0.55; }
+  40% { opacity: 1; }
+  50% { opacity: 0.62; }
+  60% { opacity: 1; }
+  68% { opacity: 0.86; }
+  80% { opacity: 1; }
+  100% { opacity: 1; }
+}
+@keyframes crtBottomBoot {
+  0% { opacity: 0.3; filter: brightness(1.5) contrast(0.85); }
+  7% { opacity: 0.95; filter: brightness(1.08); }
+  13% { opacity: 0.45; filter: brightness(0.8); }
+  20% { opacity: 0.92; filter: brightness(1.22); }
+  28% { opacity: 0.62; filter: brightness(0.96); }
+  38% { opacity: 1; filter: brightness(1.12); }
+  50% { opacity: 0.86; filter: brightness(1); }
+  64% { opacity: 1; filter: brightness(1.06); }
+  100% { opacity: 1; filter: none; }
+}
+
+/* ---------- right-margin IBM Plex Mono stats column (ALL ENGLISH) ---------- */
+.mo-stats .stats-side {
+  position: absolute;
+  top: 11.979cqw;
+  right: 4.167cqw;
+  width: 35.677cqw;
+  z-index: 2;
+  color: var(--st-ink);
+  font-family: var(--st-mono);
+  font-variant-numeric: tabular-nums;
+}
+.mo-stats .st-period {
+  font-size: 1.302cqw;
+  letter-spacing: 0.22em;
+  line-height: 1.2;
+  color: rgba(244, 242, 237, 0.48);
+  padding-bottom: 1.823cqw;
+  border-bottom: 1px solid rgba(244, 242, 237, 0.18);
+  white-space: nowrap;
+}
+.mo-stats .st-grp { margin-top: 2.604cqw; }
+.mo-stats .st-gtitle {
+  font-size: 1.302cqw;
+  letter-spacing: 0.24em;
+  line-height: 1.2;
+  color: rgba(244, 242, 237, 0.42);
+  margin-bottom: 1.563cqw;
+  white-space: nowrap;
+}
+.mo-stats .st-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0.651cqw 0;
+  border-bottom: 1px dashed rgba(244, 242, 237, 0.12);
+  font-size: 1.563cqw;
+  line-height: 1.25;
+}
+.mo-stats .st-row:last-child { border-bottom: none; }
+.mo-stats .st-k {
+  color: rgba(244, 242, 237, 0.52);
+  letter-spacing: 0.1em;
+}
+.mo-stats .st-v { color: rgba(244, 242, 237, 0.92); }
+.mo-stats .st-v.is-hot { color: var(--st-pink); }
+.mo-stats .st-msgs {
+  margin-top: 0.781cqw;
+  padding-top: 0.911cqw;
+  border-top: 1px dashed rgba(244, 242, 237, 0.12);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 1.302cqw;
+  row-gap: 0.2cqw;
+  font-size: 1.302cqw;
+  line-height: 1.4;
+  color: rgba(244, 242, 237, 0.52);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.mo-stats .st-msgs .st-mk { letter-spacing: 0.16em; }
+.mo-stats .st-msgs .st-mv { color: rgba(244, 242, 237, 0.62); letter-spacing: 0.06em; }
+.mo-stats .st-msgs .st-mv b { font-weight: 500; color: var(--st-ink); }
+.mo-stats .st-note {
+  margin-top: 2.604cqw;
+  padding-top: 1.823cqw;
+  border-top: 1px solid rgba(244, 242, 237, 0.14);
+  font-size: 1.432cqw;
+  line-height: 1.75;
+  color: rgba(244, 242, 237, 0.54);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.mo-stats .st-note b { font-weight: 500; color: var(--st-ink); }
+.mo-stats .st-note .st-gap { display: inline-block; width: 0.9em; }
+
+/* phone portrait: stack the monitor above the monospace column so nothing clips */
+@media (max-width: 600px) {
+  .mo-stats .stats-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: calc(var(--mo-bar-h) + 4px) 16px 12px;
+  }
+  .mo-stats .bvm-stage {
+    position: relative;
+    left: auto;
+    top: auto;
+    transform: none;
+    /* height-capped so the whole stack + column still fits with a notch safe-area */
+    width: auto;
+    height: min(calc((100vw - 32px) * 1.2514), calc(100dvh - var(--mo-bar-h) - 351px), 428px);
+    max-width: 100%;
+    aspect-ratio: 895 / 1120;
+    flex: 0 0 auto;
+  }
+  .mo-stats .stats-side {
+    position: static;
+    width: min(100%, 342px);
+    flex: 0 0 auto;
+  }
+  .mo-stats .st-period { font-size: 8.6px; letter-spacing: 0.18em; padding-bottom: 7px; }
+  .mo-stats .st-grp { margin-top: 10px; }
+  .mo-stats .st-gtitle { font-size: 8.4px; letter-spacing: 0.2em; margin-bottom: 5px; }
+  .mo-stats .st-row { padding: 2.6px 0; font-size: 10px; }
+  .mo-stats .st-msgs { margin-top: 4px; padding-top: 5px; font-size: 8.8px; column-gap: 9px; }
+  .mo-stats .st-note { margin-top: 10px; padding-top: 7px; font-size: 9.2px; line-height: 1.65; }
+}
+
 /* ---------- archive section sub-page (temporary coming-soon) ---------- */
 .sub-view {
   z-index: 12;
@@ -1731,15 +2089,7 @@ button.cal-cell:active { transform: scale(0.965); }
   background: rgba(255, 255, 255, 0.12);
   position: relative;
 }
-.chat-room .smile-dot {
-  position: absolute;
-  top: 1px;
-  right: 0px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #FF453A;
-}
+/* V17: the red notification dot on the emoji button is removed (element + rule gone). */
 .chat-room .send-inner {
   padding: 0;
   background: rgba(255, 255, 255, 0.16);

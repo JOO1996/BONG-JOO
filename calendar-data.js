@@ -3,10 +3,12 @@
    - months: 달별 1개 블록. title(소문자 제목), month(1~12),
      hearts(같이 보낸 날), days(날짜 숫자 -> 그날의 미디어 배열; 첫 항목이 셀 썸네일이자 라이트박스 첫 장).
    - type "image": hi(라이트박스용, max 1280px, q85) + thumb(320x320, q84)
-   - type "video": src(mp4, max 720p, CRF 28, faststart) + poster + thumb
+   - V17: 영상 항목은 전부 삭제했습니다. days에 사진(image) 항목만 넣습니다.
    - 10월~12월은 아직 비어 있습니다. days에 9월과 같은 형식으로 항목을 넣기만 하면 됩니다.
    - 해(2026)의 요일 계산은 월요일 시작 그리드(mon..sun)입니다.
-   - V13: 9/28(IMG_8074) 사진 삭제, 중복 캡션(2026 SEP 등) 삭제, 월 이동은 9 10 11 12 버튼으로만. */
+   - V13: 9/28(IMG_8074) 사진 삭제, 중복 캡션(2026 SEP 등) 삭제, 월 이동은 9 10 11 12 버튼으로만.
+   - V17: 캘린더 영상 전부 삭제(9/19 IMG_3460, 9/26 SODA_812113627). 이제 모든 날짜는 사진만 있습니다.
+     9/19 = 1장(0919-01), 9/26 = 2장(0926-01, 0926-02). */
 window.CALENDAR_DATA = {
   year: 2026,
   months: [
@@ -33,7 +35,6 @@ window.CALENDAR_DATA = {
       ],
       19: [
         { type: "image", hi: "./assets/cal/2026-09/hi/0919-01.jpg", thumb: "./assets/cal/2026-09/th/0919-01.jpg" },
-        { type: "video", src: "./assets/cal/2026-09/v/0919-02.mp4", poster: "./assets/cal/2026-09/hi/0919-02.jpg", thumb: "./assets/cal/2026-09/th/0919-02.jpg" },
       ],
       20: [
         { type: "image", hi: "./assets/cal/2026-09/hi/0920-01.jpg", thumb: "./assets/cal/2026-09/th/0920-01.jpg" },
@@ -53,7 +54,6 @@ window.CALENDAR_DATA = {
       26: [
         { type: "image", hi: "./assets/cal/2026-09/hi/0926-01.jpg", thumb: "./assets/cal/2026-09/th/0926-01.jpg" },
         { type: "image", hi: "./assets/cal/2026-09/hi/0926-02.jpg", thumb: "./assets/cal/2026-09/th/0926-02.jpg" },
-        { type: "video", src: "./assets/cal/2026-09/v/0926-03.mp4", poster: "./assets/cal/2026-09/hi/0926-03.jpg", thumb: "./assets/cal/2026-09/th/0926-03.jpg" },
       ],
       27: [
         { type: "image", hi: "./assets/cal/2026-09/hi/0927-01.jpg", thumb: "./assets/cal/2026-09/th/0927-01.jpg" },
