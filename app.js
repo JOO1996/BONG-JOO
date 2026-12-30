@@ -251,7 +251,40 @@ function currentTot() {
   return (isFinite(audio.duration) && audio.duration > 0) ? audio.duration : duration;
 }
 
+/* V33: iOS/iPadOS Safari plays Web Audio and <audio> together cleanly (even with the
+   hardware silent switch ON) only when the page audio session is declared as "playback". */
+function setAudioSessionPlayback() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = "playback";
+  } catch (e) { /* ignore */ }
+}
+
+/* V33 BGM helpers: while a voice track is ducked on iOS (where audio.volume is read-only)
+   the main <audio> is paused and the pre-rendered low-volume BGM element takes over. */
+function bgmSwapActive() {
+  return !!(voiceState.ducked && voiceState.bgmMode === "swap" && !voiceState.swapFailed && voiceState.bgmLow);
+}
+
+function bgmIsPlaying() {
+  if (bgmSwapActive()) return !voiceState.bgmLow.paused && !voiceState.bgmLow.ended;
+  return !audio.paused && !audio.ended;
+}
+
+function bgmCurrentTime() {
+  if (bgmSwapActive()) return voiceState.bgmLow.currentTime || 0;
+  return audio.currentTime || 0;
+}
+
+function bgmSetTime(t) {
+  try { audio.currentTime = t; } catch (e) { /* ignore */ }
+  if (bgmSwapActive()) { try { voiceState.bgmLow.currentTime = t; } catch (e) { /* ignore */ } }
+}
+
 function initAudio() {
+  setAudioSessionPlayback();
+  ["pointerdown", "touchstart", "keydown", "click"].forEach((ev) => {
+    document.addEventListener(ev, setAudioSessionPlayback, { once: true, capture: true, passive: true });
+  });
   audio.src = (DATA.meta && DATA.meta.audioSrc) || "./assets/bgm-115.mp3";
   audio.loop = true;
   audio.preload = "auto";
@@ -293,6 +326,17 @@ function initAudio() {
 
 function tryPlayAudio() {
   if (!audioReady) return;
+  if (bgmSwapActive()) {
+    // iOS ducked handoff: the low-volume BGM element is the audible source right now
+    try {
+      const p = voiceState.bgmLow.play();
+      updateAudioUI();
+      if (p && typeof p.then === "function") p.then(updateAudioUI).catch(updateAudioUI);
+    } catch (e) {
+      updateAudioUI();
+    }
+    return;
+  }
   try {
     const p = audio.play();
     updateAudioUI();
@@ -305,13 +349,38 @@ function tryPlayAudio() {
 }
 
 function togglePlay() {
+  setAudioSessionPlayback();
+  if (bgmSwapActive()) {
+    // V33: the user taps play/pause while a voice track is ducking the BGM on iOS.
+    const low = voiceState.bgmLow;
+    if (!low.paused) {
+      // pause BOTH cleanly and remember that the user paused it on purpose
+      const t = low.currentTime || 0;
+      voiceState.bgmWasPlaying = false;
+      voiceState.userPausedBgm = true;
+      try { audio.currentTime = Math.min(t, Math.max(0, currentTot() - 0.05)); } catch (e) { /* ignore */ }
+      try { audio.pause(); } catch (e) { /* ignore */ }
+      try { low.pause(); } catch (e) { /* ignore */ }
+    } else {
+      // resume the quiet BGM under the voice
+      voiceState.userPausedBgm = false;
+      voiceState.bgmWasPlaying = true;
+      try {
+        const p = low.play();
+        if (p && typeof p.then === "function") p.catch(() => {});
+      } catch (e) { /* ignore */ }
+    }
+    updateAudioUI();
+    updateScrub();
+    return;
+  }
   if (audio.paused) tryPlayAudio();
   else audio.pause();
   updateAudioUI();
 }
 
 function updateAudioUI() {
-  const playing = !audio.paused && !audio.ended;
+  const playing = bgmIsPlaying();
   document.body.classList.toggle("audio-playing", playing);
   const playBtn = $("#playBtn"), miniPlay = $("#miniPlay");
   if (playBtn) playBtn.setAttribute("aria-label", playing ? "일시정지" : "재생");
@@ -323,10 +392,10 @@ function updateAudioUI() {
 
 function jumpBy(sec) {
   const tot = currentTot();
-  const target = Math.min(Math.max(0, (audio.currentTime || 0) + sec), Math.max(0, tot - 0.05));
+  const target = Math.min(Math.max(0, bgmCurrentTime() + sec), Math.max(0, tot - 0.05));
   pendingSeekPct = null;
   if (audio.readyState >= 1) {
-    try { audio.currentTime = target; } catch (e) { /* ignore */ }
+    bgmSetTime(target);
   }
   updateScrub();
 }
@@ -362,8 +431,7 @@ function paintScrub(cur, tot) {
 }
 
 function updateScrub() {
-  const cur = audio.currentTime || 0;
-  paintScrub(cur, currentTot());
+  paintScrub(bgmCurrentTime(), currentTot());
 }
 
 function seekToPct(pct) {
@@ -371,7 +439,7 @@ function seekToPct(pct) {
   const t = Math.max(0, Math.min(pct * tot, Math.max(0, tot - 0.05)));
   pendingSeekPct = pct;
   if (audio.readyState >= 1) {
-    try { audio.currentTime = t; pendingSeekPct = null; } catch (e) { /* ignore */ }
+    try { bgmSetTime(t); pendingSeekPct = null; } catch (e) { /* ignore */ }
   }
   lastScrubKey = "";
   paintScrub(t, tot);
@@ -884,11 +952,13 @@ function updateMochungSections() {
   if (cal) cal.classList.toggle("is-in", active === cal);
   if (movies) movies.classList.toggle("is-in", active === movies);
   // V32: #moVoice (Vinyl LP voice tracks) — a voice track stops and resets when the section leaves
+  // V33: entering the section warms the low-volume BGM element (iOS swap path) and decodes the 6 clips
   const voiceSec = $("#moVoice");
   if (voiceSec) {
     const wasVoice = voiceSec.classList.contains("is-in");
     const nowVoice = active === voiceSec;
     voiceSec.classList.toggle("is-in", nowVoice);
+    if (nowVoice) voiceOnSectionEnter();
     if (wasVoice && !nowVoice) voiceReset(true);
   }
   if (letter) {
@@ -3306,25 +3376,55 @@ function initHoldem() {
 }
 
 /* =========================================================
-   V32: Section 6 — VOICE TRACKS (Vinyl LP, 6 recorded voice clips)
-   One shared <audio id="voiceAudio"> plays track-1..6.m4a. The BGM (audio) keeps
-   playing; its volume ducks to 0.15 over 250ms while a voice track plays and ramps
-   back to 1.0 over 350ms on pause / ended / switch / leaving the section.
-   The LP spins with animation-play-state (paused <-> running), so pausing freezes it
-   in place with zero snap-back. iOS Safari keeps audio.volume read-only: when the
-   direct setter does not take effect we route the BGM through a Web Audio GainNode.
+   V33: Section 6 — VOICE TRACKS (Vinyl LP, 6 recorded voice clips)
+   iOS/iPadOS Safari fix (#43343: voice silent AND BGM never ducked).
+   - Voice clips play through Web Audio: AudioBufferSourceNode -> GainNode(1.25)
+     -> destination. The 6 tiny AAC clips (30-193 KB) are fetched + decoded once and
+     cached in memory. The shared AudioContext is created lazily and resume() is called
+     SYNCHRONOUSLY inside the row tap gesture. If Web Audio / decode fails, playback
+     falls back to <audio id="voiceAudio">.
+   - BGM ducking without touching the main audio element's Web Audio graph:
+     * desktop/Android: audio.volume is writable -> ramp 1.0 -> 0.18 (200ms) while the
+       voice plays, back 0.18 -> 1.0 (300ms) on pause / ended / leave.
+     * iOS/iPadOS Safari: audio.volume is read-only -> seamless handoff to the
+       pre-rendered <audio id="bgmLowAudio" src="./assets/bgm-115-low.mp3"> (same song,
+       -15 dB, 64k mp3, identical duration) starting at the exact same currentTime, and
+       the main audio is paused while ducked. The top player button / scrub stay tied to
+       the ducked source (never flicker to paused). On pause / ended / leave the main
+       audio resumes at the ducked position; a manual pause of the BGM while ducked
+       pauses both and is not undone on restore.
+   - The LP spins with animation-play-state (paused <-> running), zero snap-back.
    ========================================================= */
-const VOICE_BGM_DUCK = 0.15;
-const VOICE_DUCK_DOWN_MS = 250;
-const VOICE_DUCK_UP_MS = 350;
+const VOICE_BGM_DUCK = 0.18;
+const VOICE_DUCK_DOWN_MS = 200;
+const VOICE_DUCK_UP_MS = 300;
+const VOICE_GAIN = 1.25;
 const voiceState = {
-  audio: null,
+  audio: null,          // <audio id="voiceAudio"> fallback element
+  bgmLow: null,         // <audio id="bgmLowAudio"> pre-rendered ducked BGM (iOS swap path)
+  lowLoaded: false,
+  ctx: null,            // shared AudioContext (lazy)
+  gain: null,           // master GainNode (1.25)
+  buffers: {},          // src -> decoded AudioBuffer
+  loading: {},          // src -> Promise<AudioBuffer|null>
+  srcNode: null,        // active AudioBufferSourceNode
+  nodeOffset: 0,
+  nodeStartAt: 0,
+  bufDur: 0,
+  engine: "",           // "webaudio" | "element"
   currentRow: null,
+  currentSrc: "",
   playing: false,
-  bgmLevel: 1,
+  offset: 0,            // playback position (s) kept for pause/resume of the same row
+  token: 0,             // invalidates stale async starts
+  ducked: false,
+  bgmMode: "",          // "direct" | "swap"
+  bgmWasPlaying: false,
+  userPausedBgm: false,
+  swapFailed: false,
   duckRaf: 0,
-  volPath: "",          // "direct" | "webaudio" | "none"
-  wa: null,
+  duckTimer: 0,
+  errEl: null,
 };
 
 function voiceRows() {
@@ -3345,107 +3445,353 @@ function voicePaint() {
   if (lp) lp.classList.toggle("is-spinning", !!voiceState.playing);
 }
 
-function voiceInitVolPath() {
-  if (voiceState.volPath) return;
+/* Tiny inline hint, created only when a voice clip truly fails to load/decode. */
+function voiceHint(show) {
+  if (!show) {
+    if (voiceState.errEl) voiceState.errEl.hidden = true;
+    return;
+  }
+  if (!voiceState.errEl) {
+    const wrap = $("#moVoice .vc-wrap") || $("#moVoice");
+    if (!wrap) return;
+    const p = document.createElement("p");
+    p.id = "vcErr";
+    p.setAttribute("role", "status");
+    p.style.cssText = "margin:8px 0 0;text-align:center;font-size:11px;letter-spacing:0.08em;opacity:0.62;color:#efe6d5;";
+    p.textContent = "음원을 불러오지 못했어요. 다시 눌러 주세요.";
+    wrap.appendChild(p);
+    voiceState.errEl = p;
+  }
+  voiceState.errEl.hidden = false;
+}
+
+/* Which ducking path this browser supports? writable audio.volume -> "direct", else "swap". */
+function voiceDetectBgmMode() {
+  if (voiceState.bgmMode) return voiceState.bgmMode;
   let direct = false;
   try {
     const prev = audio.volume;
-    audio.volume = 0.99;
-    direct = Math.abs(audio.volume - 0.99) < 0.02;
+    audio.volume = 0.5;
+    direct = Math.abs(audio.volume - 0.5) < 0.02;
     audio.volume = prev;
   } catch (e) { direct = false; }
-  if (direct) { voiceState.volPath = "direct"; return; }
-  // iOS Safari: audio.volume is read-only -> route the BGM through a Web Audio GainNode
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) throw new Error("no AudioContext");
-    const ctx = new AC();
-    const src = ctx.createMediaElementSource(audio);
-    const gain = ctx.createGain();
-    gain.gain.value = voiceState.bgmLevel;
-    src.connect(gain);
-    gain.connect(ctx.destination);
-    try { ctx.resume(); } catch (e) { /* ignore */ }
-    voiceState.wa = { ctx: ctx, gain: gain };
-    voiceState.volPath = "webaudio";
-  } catch (e) {
-    voiceState.volPath = "none";
-  }
+  voiceState.bgmMode = direct ? "direct" : "swap";
+  return voiceState.bgmMode;
 }
 
-function voiceApplyBgmLevel(v) {
-  v = Math.max(0, Math.min(1, v));
-  voiceState.bgmLevel = v;
-  if (voiceState.volPath === "direct") {
-    try { audio.volume = v; } catch (e) { /* ignore */ }
-  } else if (voiceState.volPath === "webaudio" && voiceState.wa) {
-    try { voiceState.wa.gain.gain.value = v; } catch (e) { /* ignore */ }
-  }
+function voiceSetBgmVolume(v) {
+  try { audio.volume = Math.max(0, Math.min(1, v)); } catch (e) { /* ignore */ }
 }
 
-function voiceDuckBgm(duck) {
-  voiceInitVolPath();
-  if (voiceState.volPath === "none") return;
-  const target = duck ? VOICE_BGM_DUCK : 1;
-  const dur = duck ? VOICE_DUCK_DOWN_MS : VOICE_DUCK_UP_MS;
-  const from = voiceState.bgmLevel;
+function voiceRampBgm(target, dur) {
   if (voiceState.duckRaf) { cancelAnimationFrame(voiceState.duckRaf); voiceState.duckRaf = 0; }
+  if (voiceState.duckTimer) { clearTimeout(voiceState.duckTimer); voiceState.duckTimer = 0; }
+  let from = 1;
+  try { from = audio.volume; } catch (e) { from = 1; }
   const t0 = performance.now();
   const step = (now) => {
     const t = dur > 0 ? Math.min(1, (now - t0) / dur) : 1;
-    voiceApplyBgmLevel(from + (target - from) * t);
+    voiceSetBgmVolume(from + (target - from) * t);
     if (t < 1) voiceState.duckRaf = requestAnimationFrame(step);
     else voiceState.duckRaf = 0;
   };
   voiceState.duckRaf = requestAnimationFrame(step);
+  // rAF stops in a hidden tab; make sure the target level still lands.
+  voiceState.duckTimer = setTimeout(() => {
+    voiceState.duckTimer = 0;
+    if (voiceState.duckRaf) { cancelAnimationFrame(voiceState.duckRaf); voiceState.duckRaf = 0; }
+    voiceSetBgmVolume(target);
+  }, dur + 60);
+}
+
+/* Warm the low-volume BGM element (iOS swap path) and prefetch + decode the 6 clips. */
+function voiceOnSectionEnter() {
+  if (!voiceState.audio) return;
+  voiceDetectBgmMode();
+  if (voiceState.bgmMode === "swap") voiceEnsureLowLoaded();
+  if (!voiceEnsureCtx()) return;
+  voiceRows().forEach((row) => {
+    const src = row.dataset.src;
+    if (src) voiceLoadBuffer(src);
+  });
+}
+
+function voiceEnsureLowLoaded() {
+  const low = voiceState.bgmLow;
+  if (!low || voiceState.lowLoaded) return;
+  voiceState.lowLoaded = true;
+  try { low.preload = "auto"; low.load(); } catch (e) { /* ignore */ }
+}
+
+/* ---- Web Audio voice engine ---- */
+function voiceEnsureCtx() {
+  if (voiceState.ctx) return voiceState.ctx;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    const ctx = new AC();
+    const gain = ctx.createGain();
+    gain.gain.value = VOICE_GAIN;
+    gain.connect(ctx.destination);
+    voiceState.ctx = ctx;
+    voiceState.gain = gain;
+    return ctx;
+  } catch (e) {
+    voiceState.ctx = null;
+    return null;
+  }
+}
+
+function voiceDecode(ctx, ab) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const ok = (b) => { if (!settled) { settled = true; resolve(b); } };
+    const err = (e) => { if (!settled) { settled = true; reject(e || new Error("decode")); } };
+    try {
+      const p = ctx.decodeAudioData(ab, ok, err);
+      if (p && typeof p.then === "function") p.then(ok, err);
+    } catch (e) { err(e); }
+  });
+}
+
+function voiceLoadBuffer(src) {
+  if (!src) return Promise.resolve(null);
+  if (voiceState.buffers[src]) return Promise.resolve(voiceState.buffers[src]);
+  if (voiceState.loading[src]) return voiceState.loading[src];
+  const ctx = voiceEnsureCtx();
+  if (!ctx) return Promise.resolve(null);
+  const p = fetch(src)
+    .then((res) => {
+      if (!res.ok) throw new Error("voice http " + res.status);
+      return res.arrayBuffer();
+    })
+    .then((ab) => voiceDecode(ctx, ab))
+    .then((buf) => {
+      voiceState.buffers[src] = buf;
+      delete voiceState.loading[src];
+      return buf;
+    })
+    .catch(() => {
+      delete voiceState.loading[src];
+      return null;
+    });
+  voiceState.loading[src] = p;
+  return p;
+}
+
+function voiceStartBuffer(buf, offset) {
+  const ctx = voiceState.ctx;
+  if (!ctx || !buf) return false;
+  voiceState.engine = "webaudio";
+  const node = ctx.createBufferSource();
+  node.buffer = buf;
+  node.connect(voiceState.gain);
+  const dur = buf.duration || 0;
+  const start = Math.max(0, Math.min(offset || 0, Math.max(0, dur - 0.02)));
+  voiceState.srcNode = node;
+  voiceState.nodeOffset = start;
+  voiceState.nodeStartAt = ctx.currentTime;
+  voiceState.bufDur = dur;
+  node._voiceStop = false;
+  node.onended = () => {
+    if (node._voiceStop) return;
+    if (voiceState.srcNode !== node) return;
+    voiceState.srcNode = null;
+    voiceReset(true);
+  };
+  try {
+    node.start(0, start);
+  } catch (e) {
+    voiceState.srcNode = null;
+    try { node.disconnect(); } catch (e2) { /* ignore */ }
+    return false;
+  }
+  return true;
+}
+
+function voicePauseNode() {
+  const node = voiceState.srcNode;
+  if (!node) return;
+  try {
+    const now = voiceState.ctx ? voiceState.ctx.currentTime : voiceState.nodeStartAt;
+    const elapsed = Math.max(0, now - voiceState.nodeStartAt);
+    const raw = voiceState.nodeOffset + elapsed;
+    voiceState.offset = voiceState.bufDur > 0 ? Math.min(raw, voiceState.bufDur) : raw;
+  } catch (e) { /* ignore */ }
+  node._voiceStop = true;
+  voiceState.srcNode = null;
+  try { node.stop(); } catch (e) { /* ignore */ }
+  try { node.disconnect(); } catch (e) { /* ignore */ }
+}
+
+function voicePlayElement(row, token) {
+  const a = voiceState.audio;
+  if (!a) { voiceHint(true); voiceReset(true); return; }
+  voiceState.engine = "element";
+  const src = row.dataset.src || "";
+  a.playsInline = true;
+  a.setAttribute("playsinline", "");
+  if (a.getAttribute("src") !== src) a.setAttribute("src", src);
+  try { a.currentTime = voiceState.offset > 0 ? voiceState.offset : 0; } catch (e) { /* ignore */ }
+  let p = null;
+  try { p = a.play(); } catch (e) { voiceHint(true); voiceReset(true); return; }
+  if (p && typeof p.then === "function") {
+    p.then(() => { if (token === voiceState.token && voiceState.playing) voicePaint(); })
+     .catch(() => { if (token === voiceState.token) { voiceHint(true); voiceReset(true); } });
+  }
+}
+
+/* ---- BGM ducking: direct volume (desktop/Android) vs element swap (iOS Safari) ---- */
+function voiceDuckOn() {
+  if (voiceState.ducked) return;
+  voiceState.ducked = true;
+  voiceState.swapFailed = false;
+  voiceState.userPausedBgm = false;
+  const mode = voiceDetectBgmMode();
+  if (mode === "direct") {
+    voiceRampBgm(VOICE_BGM_DUCK, VOICE_DUCK_DOWN_MS);
+    return;
+  }
+  // iOS/iPadOS Safari: audio.volume is read-only -> hand the beat to bgmLowAudio.
+  const low = voiceState.bgmLow;
+  const wasPlaying = !audio.paused && !audio.ended;
+  voiceState.bgmWasPlaying = wasPlaying;
+  if (!low) return;
+  voiceEnsureLowLoaded();
+  try { low.currentTime = audio.currentTime || 0; } catch (e) { /* ignore */ }
+  if (!wasPlaying) return;
+  let p = null;
+  try { p = low.play(); } catch (e) { p = null; }
+  if (p && typeof p.then === "function") {
+    p.catch(() => {
+      // The handoff could not start: keep the main BGM audible rather than silent.
+      if (!voiceState.ducked || voiceState.bgmMode !== "swap") return;
+      voiceState.swapFailed = true;
+      try { audio.play(); } catch (e) { /* ignore */ }
+      updateAudioUI();
+    });
+  }
+  try { audio.pause(); } catch (e) { /* ignore */ }
+  updateAudioUI();
+}
+
+function voiceDuckOff() {
+  if (!voiceState.ducked) return;
+  voiceState.ducked = false;
+  const mode = voiceState.bgmMode || "direct";
+  if (mode === "direct") {
+    voiceRampBgm(1, VOICE_DUCK_UP_MS);
+    voiceState.bgmWasPlaying = false;
+    voiceState.userPausedBgm = false;
+    voiceState.swapFailed = false;
+    updateAudioUI();
+    return;
+  }
+  if (voiceState.swapFailed) {
+    voiceState.bgmWasPlaying = false;
+    voiceState.userPausedBgm = false;
+    voiceState.swapFailed = false;
+    updateAudioUI();
+    return;
+  }
+  const low = voiceState.bgmLow;
+  const wasPlaying = voiceState.bgmWasPlaying;
+  const userPaused = voiceState.userPausedBgm;
+  let t = 0;
+  if (low) t = low.currentTime || 0;
+  if (wasPlaying && !userPaused) {
+    try { audio.currentTime = Math.min(t, Math.max(0, currentTot() - 0.05)); } catch (e) { /* ignore */ }
+    tryPlayAudio();
+  }
+  if (low) { try { low.pause(); } catch (e) { /* ignore */ } }
+  voiceState.bgmWasPlaying = false;
+  voiceState.userPausedBgm = false;
+  updateAudioUI();
+  updateScrub();
 }
 
 function voiceToggleTrack(row) {
-  const a = voiceState.audio;
-  if (!a) return;
-  const wasSame = voiceState.currentRow === row;
-  if (wasSame && voiceState.playing) {
-    // tapping the active row pauses it (LP stops spinning in place)
-    try { a.pause(); } catch (e) { /* ignore */ }
+  setAudioSessionPlayback();
+  const src = row.dataset.src || "";
+  const sameRow = voiceState.currentRow === row;
+  if (!sameRow && !src) return;
+
+  // Unlock the shared AudioContext FIRST, synchronously inside the tap gesture (iOS).
+  const ctx = voiceEnsureCtx();
+  if (ctx) {
+    try {
+      const rp = ctx.resume();
+      if (rp && typeof rp.then === "function") rp.catch(() => {});
+    } catch (e) { /* ignore */ }
+  }
+
+  if (sameRow && voiceState.playing) {
+    // tapping the active row pauses it (LP stops spinning in place) and restores the BGM
+    voiceState.token++;
+    if (voiceState.engine === "element") {
+      const a = voiceState.audio;
+      try { voiceState.offset = a.currentTime || 0; } catch (e) { /* ignore */ }
+      try { a.pause(); } catch (e) { /* ignore */ }
+    } else {
+      voicePauseNode();
+    }
     voiceState.playing = false;
     voicePaint();
-    voiceDuckBgm(false);
+    voiceDuckOff();
     return;
   }
-  const src = row.dataset.src || "";
-  if (!wasSame) {
-    try { a.pause(); } catch (e) { /* ignore */ }
+
+  const token = ++voiceState.token;
+  // stop whatever was playing (previous row, paused node or fallback element)
+  if (voiceState.srcNode) voicePauseNode();
+  if (voiceState.audio && !voiceState.audio.paused) { try { voiceState.audio.pause(); } catch (e) { /* ignore */ } }
+
+  if (!sameRow) {
     voiceState.currentRow = row;
-    if (a.getAttribute("src") !== src) a.setAttribute("src", src);
-    else { try { a.currentTime = 0; } catch (e) { /* ignore */ } }
-  } else if (a.ended) {
-    try { a.currentTime = 0; } catch (e) { /* ignore */ }
+    voiceState.currentSrc = src;
+    voiceState.offset = 0;
+    voiceState.bufDur = 0;
   }
-  a.playsInline = true;
-  a.setAttribute("playsinline", "");
+  voiceHint(false);
   voiceState.playing = true;
   voicePaint();
-  voiceDuckBgm(true);
-  let p = null;
-  try { p = a.play(); } catch (e) { voiceReset(true); return; }
-  if (p && typeof p.then === "function") {
-    p.then(() => { if (voiceState.currentRow === row && voiceState.playing) voicePaint(); })
-     .catch(() => { if (voiceState.currentRow === row) voiceReset(true); });
+  voiceDuckOn();
+
+  if (ctx) {
+    const cached = voiceState.buffers[src];
+    if (cached) {
+      if (voiceStartBuffer(cached, voiceState.offset)) return;
+    } else {
+      voiceLoadBuffer(src).then((buf) => {
+        if (token !== voiceState.token || !voiceState.playing) return;
+        if (!buf) { voicePlayElement(row, token); return; }
+        if (!voiceStartBuffer(buf, voiceState.offset)) voicePlayElement(row, token);
+      });
+      return;
+    }
   }
+  voicePlayElement(row, token);
 }
 
 function voiceReset(resetCurrent) {
   if (!voiceState.audio) return;
-  const a = voiceState.audio;
-  const wasActive = voiceState.playing || !!voiceState.currentRow || voiceState.bgmLevel !== 1;
+  const wasActive = voiceState.playing || !!voiceState.currentRow || voiceState.ducked;
+  voiceState.token++;
   voiceState.playing = false;
+  if (voiceState.srcNode) voicePauseNode();
+  const a = voiceState.audio;
   try { a.pause(); } catch (e) { /* ignore */ }
   if (resetCurrent) {
     voiceState.currentRow = null;
+    voiceState.currentSrc = "";
+    voiceState.offset = 0;
+    voiceState.bufDur = 0;
     try { a.currentTime = 0; } catch (e) { /* ignore */ }
   }
+  voiceState.engine = "";
+  voiceHint(false);
   voicePaint();
-  if (wasActive) voiceDuckBgm(false);
+  if (wasActive) voiceDuckOff();
 }
 
 function initVoice() {
@@ -3453,14 +3799,22 @@ function initVoice() {
   const a = $("#voiceAudio");
   if (!sec || !a) return;
   voiceState.audio = a;
+  voiceState.bgmLow = $("#bgmLowAudio");
   a.preload = "none";
   a.playsInline = true;
   a.setAttribute("playsinline", "");
   a.addEventListener("ended", () => {
-    // reset row to ▶, stop LP spin smoothly, restore the BGM volume
+    // reset row to ▶, stop LP spin smoothly, restore the BGM
     voiceReset(true);
   });
-  a.addEventListener("error", () => { if (voiceState.currentRow) voiceReset(true); });
+  a.addEventListener("error", () => {
+    if (voiceState.currentRow) { voiceHint(true); voiceReset(true); }
+  });
+  const low = voiceState.bgmLow;
+  if (low) {
+    low.loop = true;
+    ["play", "pause", "ended"].forEach((ev) => low.addEventListener(ev, updateAudioUI));
+  }
   voiceRows().forEach((row) => {
     row.addEventListener("click", () => voiceToggleTrack(row));
   });

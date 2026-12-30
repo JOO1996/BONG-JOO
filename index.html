@@ -300,8 +300,9 @@
           <!-- V32 Section 6: VOICE TRACKS — Vinyl LP "RECORDED / Bonjour!". A square full-color
                album cover (cover.jpg, rainy alley umbrella photo) with a peeking spinning vinyl LP, vertical RECORDED serif title with the
                Bonjour! script, and a 6-row voice tracklist (TRACK 1~6, real runtime, play/pause).
-               Tap a row to play: BGM keeps playing but ducks to 0.15; leaving the section or
-               closing the archive resets the player. -->
+               V33: tap a row to play (Web Audio); the BGM ducks to 0.18 (desktop) or hands off to
+               bgm-115-low.mp3 at the same position (iOS Safari). Leaving the section or closing
+               the archive resets the player. -->
           <section class="mo-sec mo-voice" id="moVoice" aria-label="VOICE TRACKS">
             <div class="vc-wrap">
               <header class="vc-topbar">
@@ -654,6 +655,11 @@
       </aside>
     </div>
   </div>
+
+  <!-- V33: pre-rendered low-volume BGM (same song, -15 dB, identical duration) used ONLY on
+       iOS/iPadOS Safari where audio.volume is read-only: while a voice track plays the main
+       BGM audio pauses and this element continues from the exact same currentTime. -->
+  <audio id="bgmLowAudio" src="./assets/bgm-115-low.mp3" loop preload="metadata" playsinline></audio>
 
   <script src="./data.js"></script>
   <script src="./calendar-data.js"></script>
