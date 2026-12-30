@@ -239,36 +239,29 @@
             </div>
           </section>
 
-          <!-- V35 Section 4: 2026 STATS — Matte Black Pebbled Leather 6-Ring Archive Binder (5 tabs).
+          <!-- V36 Section 4: 2026 STATS — Matte Black Pebbled Leather 6-Ring Archive Binder (5 tabs).
                Base photo assets/binder/binder-black.jpg (matte black pebbled leather, brushed silver
                6-ring spine, NO baked-in tabs — pure leather behind the paper edge). Each chapter is a
-               real paper sheet carrying its OWN die-cut cream tab on both faces; the ordered stack is
+               real paper sheet carrying its OWN die-cut cream tab on its front face (all 5 the same
+               height, 577 / 5 = 115.4 design px, zero gap); the ordered stack is
                [cover, talk, call, games, table, stay]. Tapping a right-edge tab flips every earlier
-               sheet over the silver 6-ring spine onto the LEFT stack (rotateY(-180deg) about the
-               spine) where its tab now protrudes on the LEFT edge (page x 2..40) and the right edge
-               shows bare black leather; tapping a left tab, the left page stack (BACK) or an earlier
-               tab flips them back left-to-right. The TALK and CALL numbers are driven by
-               window.STATS_DATA (renderStats in app.js); GAMES, TABLE and STAY are static. All photos
-               carry the warm vintage film grade (.bd-vin), no B&W. -->
+               sheet over the silver 6-ring spine onto the LEFT page stack (rotateY(-180deg) about
+               the spine) — full-width paper at page x 0..172, NO left-edge tabs — and the right edge
+               shows bare black leather; tapping the left page stack (BACK), swiping left-to-right
+               across the binder, or tapping an earlier tab flips them back left-to-right. The TALK
+               and CALL numbers are driven by window.STATS_DATA (renderStats in app.js); GAMES, TABLE
+               and STAY are static. All photos carry the warm vintage film grade (.bd-vin), no B&W. -->
           <section class="mo-sec mo-stats" id="moStats" aria-label="2026 STATS">
             <div class="binder-wrap">
               <div class="binder-canvas" id="binderCanvas">
                 <img class="binder-bg" src="./assets/binder/binder-black.jpg" alt="" draggable="false" aria-hidden="true">
 
-                <!-- V35: LEFT-edge die-cut tabs. The visible tabs are glued to the back face of each
-                     flipped sheet (they ride with it over the spine); these transparent hit targets
-                     sit above #binderLeft (z 400) so tapping a left tab flips straight back to that
-                     chapter. The 5 right-edge tabs are real buttons attached to each sheet's front. -->
-                <div class="binder-tabs" id="binderTabs" aria-label="ARCHIVE BINDER LEFT TABS">
-                  <button class="bd-ltab bd-ltab-talk" type="button" data-to="1" data-ltab="talk" tabindex="-1" aria-label="TALK 탭으로 돌아가기"></button>
-                  <button class="bd-ltab bd-ltab-call" type="button" data-to="2" data-ltab="call" tabindex="-1" aria-label="CALL 탭으로 돌아가기"></button>
-                  <button class="bd-ltab bd-ltab-games" type="button" data-to="3" data-ltab="games" tabindex="-1" aria-label="GAMES 탭으로 돌아가기"></button>
-                  <button class="bd-ltab bd-ltab-table" type="button" data-to="4" data-ltab="table" tabindex="-1" aria-label="TABLE 탭으로 돌아가기"></button>
-                </div>
-
+                <!-- V35/V36: the 5 right-edge die-cut tabs are real buttons attached to each sheet's
+                     front. V36 (#43778): NO left-edge tabs — the flipped leaf's back face is plain
+                     paper, and a left-to-right swipe (or tapping the left page stack) flips back. -->
                 <div class="binder-sheets" id="binderSheets">
 
-                  <!-- SHEET 0 (COVER) — bare polaroid (no fastener). Good bye 2026 + vellum Bonjour! (2026.08.24 - 12.28) -->
+                  <!-- SHEET 0 (COVER) — bare polaroid (no fastener). Good bye 2026 + vellum Bonjour! (2026.08.24 - 12.31) -->
                   <article class="bd-sheet" data-sheet="cover" data-index="0" id="bdSheetCover">
                     <div class="bd-face bd-front">
                       <div class="bd-page bd-page-cover">
@@ -278,7 +271,7 @@
                             <div class="bd-polaroid"><img class="bd-vin" src="./assets/binder/cover-6434.jpg" alt="" draggable="false"></div>
                             <div class="bd-vellum">
                               <span class="bd-script">Bonjour!</span>
-                              <span class="bd-vsub" id="bdCoverPeriod">2026.08.24 - 12.28</span>
+                              <span class="bd-vsub" id="bdCoverPeriod">2026.08.24 - 12.31</span>
                             </div>
                           </div>
                           <div class="bd-cover-title">Good bye<br>2026</div>
@@ -296,25 +289,25 @@
                         <header class="bd-kicker"><span>01 / TALK</span><span id="bdTalkRange">2026.08 - 12</span></header>
                         <div class="bd-mid">
                           <div class="bd-head">
-                            <div class="bd-big" id="bdTalkBig">19,135</div>
+                            <div class="bd-big" id="bdTalkBig">29,939</div>
                             <div class="bd-sub" id="bdTalkSub">MESSAGES</div>
                           </div>
                           <div class="bd-barsblk">
                             <div class="bd-lbl" id="bdTalkLbl">MONTHLY TALK</div>
                             <div class="bd-bars" id="bdTalkBars">
-                              <div class="bd-brow"><span class="bd-bm">AUG</span><span class="bd-btrack"><i class="bd-bfill" style="width:20.1%"></i></span><span class="bd-bv">1,760</span></div>
-                              <div class="bd-brow"><span class="bd-bm">SEP</span><span class="bd-btrack"><i class="bd-bfill is-hot" style="width:100%"></i></span><span class="bd-bv is-hot">8,753</span></div>
-                              <div class="bd-brow"><span class="bd-bm">OCT</span><span class="bd-btrack"><i class="bd-bfill" style="width:41.1%"></i></span><span class="bd-bv">3,601</span></div>
-                              <div class="bd-brow"><span class="bd-bm">NOV</span><span class="bd-btrack"><i class="bd-bfill" style="width:29.6%"></i></span><span class="bd-bv">2,591</span></div>
-                              <div class="bd-brow"><span class="bd-bm">DEC</span><span class="bd-btrack"><i class="bd-bfill" style="width:27.8%"></i></span><span class="bd-bv">2,430</span></div>
+                              <div class="bd-brow"><span class="bd-bm">AUG</span><span class="bd-btrack"><i class="bd-bfill" style="width:17.8%"></i></span><span class="bd-bv">1,760</span></div>
+                              <div class="bd-brow"><span class="bd-bm">SEP</span><span class="bd-btrack"><i class="bd-bfill is-hot" style="width:100%"></i></span><span class="bd-bv is-hot">9,899</span></div>
+                              <div class="bd-brow"><span class="bd-bm">OCT</span><span class="bd-btrack"><i class="bd-bfill" style="width:67.8%"></i></span><span class="bd-bv">6,716</span></div>
+                              <div class="bd-brow"><span class="bd-bm">NOV</span><span class="bd-btrack"><i class="bd-bfill" style="width:62.9%"></i></span><span class="bd-bv">6,226</span></div>
+                              <div class="bd-brow"><span class="bd-bm">DEC</span><span class="bd-btrack"><i class="bd-bfill" style="width:53.9%"></i></span><span class="bd-bv">5,338</span></div>
                             </div>
                           </div>
                         </div>
-                        <footer class="bd-foot"><span class="bd-fpair"><span>BONG <b id="bdTalkBong">9,869</b></span><span>JOO <b id="bdTalkJoo">9,266</b></span></span><span class="bd-foot-r">01 / 05</span></footer>
+                        <footer class="bd-foot"><span class="bd-fpair"><span>BONG <b id="bdTalkBong">15,418</b></span><span>JOO <b id="bdTalkJoo">14,521</b></span></span><span class="bd-foot-r">01 / 05</span></footer>
                       </div>
                       <button class="bd-tab bd-tab-talk" type="button" role="tab" id="bdTabTalk" data-tab="talk" data-to="1" aria-controls="bdSheetTalk" aria-selected="false">TALK</button>
                     </div>
-                    <div class="bd-face bd-back" aria-hidden="true"><span class="bd-tab-back bd-tab-back-talk">TALK</span></div>
+                    <div class="bd-face bd-back" aria-hidden="true"></div>
                   </article>
 
                   <!-- SHEET 2 (CALL) — driven by window.STATS_DATA -->
@@ -324,31 +317,31 @@
                         <header class="bd-kicker"><span>02 / CALL</span><span id="bdCallRange">2026.08 - 12</span></header>
                         <div class="bd-mid">
                           <div class="bd-head">
-                            <div class="bd-big" id="bdCallBig">79h 13m</div>
-                            <div class="bd-sub" id="bdCallSub">133 CALLS RECORDED</div>
+                            <div class="bd-big" id="bdCallBig">111h 40m</div>
+                            <div class="bd-sub" id="bdCallSub">177 CALLS RECORDED</div>
                           </div>
                           <div class="bd-barsblk">
                             <div class="bd-lbl" id="bdCallLbl">MONTHLY CALL</div>
                             <div class="bd-bars" id="bdCallBars">
-                              <div class="bd-brow"><span class="bd-bm">AUG</span><span class="bd-btrack"><i class="bd-bfill" style="width:14.4%"></i></span><span class="bd-bv">3h 14m</span></div>
-                              <div class="bd-brow"><span class="bd-bm">SEP</span><span class="bd-btrack"><i class="bd-bfill" style="width:93.8%"></i></span><span class="bd-bv">21h 01m</span></div>
-                              <div class="bd-brow"><span class="bd-bm">OCT</span><span class="bd-btrack"><i class="bd-bfill is-hot" style="width:100%"></i></span><span class="bd-bv is-hot">22h 25m</span></div>
-                              <div class="bd-brow"><span class="bd-bm">NOV</span><span class="bd-btrack"><i class="bd-bfill" style="width:46.9%"></i></span><span class="bd-bv">10h 31m</span></div>
-                              <div class="bd-brow"><span class="bd-bm">DEC</span><span class="bd-btrack"><i class="bd-bfill" style="width:98.1%"></i></span><span class="bd-bv">22h 00m</span></div>
+                              <div class="bd-brow"><span class="bd-bm">AUG</span><span class="bd-btrack"><i class="bd-bfill" style="width:8.9%"></i></span><span class="bd-bv">3h 14m</span></div>
+                              <div class="bd-brow"><span class="bd-bm">SEP</span><span class="bd-btrack"><i class="bd-bfill" style="width:57.7%"></i></span><span class="bd-bv">21h 01m</span></div>
+                              <div class="bd-brow"><span class="bd-bm">OCT</span><span class="bd-btrack"><i class="bd-bfill" style="width:72.2%"></i></span><span class="bd-bv">26h 17m</span></div>
+                              <div class="bd-brow"><span class="bd-bm">NOV</span><span class="bd-btrack"><i class="bd-bfill" style="width:67.8%"></i></span><span class="bd-bv">24h 41m</span></div>
+                              <div class="bd-brow"><span class="bd-bm">DEC</span><span class="bd-btrack"><i class="bd-bfill is-hot" style="width:100%"></i></span><span class="bd-bv is-hot">36h 24m</span></div>
                             </div>
                           </div>
                         </div>
                         <footer class="bd-foot bd-foot-2">
-                          <div class="bd-frow"><span class="bd-fpair"><span id="bdCallPhone">PHONE <b>80</b></span><span id="bdCallVoice">VOICE <b>53</b></span></span><span class="bd-foot-r">02 / 05</span></div>
+                          <div class="bd-frow"><span class="bd-fpair"><span id="bdCallPhone">PHONE <b>80</b></span><span id="bdCallVoice">VOICE <b>97</b></span></span><span class="bd-foot-r">02 / 05</span></div>
                           <div class="bd-frow"><span id="bdCallLongest">LONGEST <b>08.29 (2h 46m)</b></span></div>
                         </footer>
                       </div>
                       <button class="bd-tab bd-tab-call" type="button" role="tab" id="bdTabCall" data-tab="call" data-to="2" aria-controls="bdSheetCall" aria-selected="false">CALL</button>
                     </div>
-                    <div class="bd-face bd-back" aria-hidden="true"><span class="bd-tab-back bd-tab-back-call">CALL</span></div>
+                    <div class="bd-face bd-back" aria-hidden="true"></div>
                   </article>
 
-                  <!-- SHEET 3 (GAMES) — 13 Games, top 4 (TEXAS HOLD'EM 4 + LEAGUE OF LEGENDS 4 hot), date-only captions -->
+                  <!-- SHEET 3 (GAMES) — 13 Games, top 4 (TEXAS HOLD'EM 4 + LEAGUE OF LEGENDS 4 hot), date-only captions; 1011-01 cropped to ONE cut (games-fourcut-one.jpg) -->
                   <article class="bd-sheet" data-sheet="games" data-index="3" id="bdSheetGames" role="tabpanel" aria-labelledby="bdTabGames">
                     <div class="bd-face bd-front">
                       <div class="bd-page">
@@ -369,24 +362,24 @@
                           </div>
                           <div class="bd-polrow bd-polrow-2">
                             <figure class="bd-pol bd-pol-ga"><span class="bd-pol-box"><img class="bd-vin" src="./assets/cal/2026-12/hi/1226-01.jpg" alt="" draggable="false"></span><figcaption class="bd-cap">2026.12.24</figcaption></figure>
-                            <figure class="bd-pol bd-pol-gb"><span class="bd-pol-box"><img class="bd-vin bd-pos-20" src="./assets/cal/2026-10/hi/1011-01.jpg" alt="" draggable="false"></span><figcaption class="bd-cap">2026.10.11</figcaption></figure>
+                            <figure class="bd-pol bd-pol-gb"><span class="bd-pol-box"><img class="bd-vin" src="./assets/binder/games-fourcut-one.jpg" alt="" draggable="false"></span><figcaption class="bd-cap">2026.10.11</figcaption></figure>
                           </div>
                         </div>
                         <footer class="bd-foot"><span>GAME NIGHT</span><span class="bd-foot-r">03 / 05</span></footer>
                       </div>
                       <button class="bd-tab bd-tab-games" type="button" role="tab" id="bdTabGames" data-tab="games" data-to="3" aria-controls="bdSheetGames" aria-selected="false">GAMES</button>
                     </div>
-                    <div class="bd-face bd-back" aria-hidden="true"><span class="bd-tab-back bd-tab-back-games">GAMES</span></div>
+                    <div class="bd-face bd-back" aria-hidden="true"></div>
                   </article>
 
-                  <!-- SHEET 4 (TABLE) — Home Table / CHEF BONG, no top-right kicker text, no bottom-left note -->
+                  <!-- SHEET 4 (TABLE) — 16 Dishes / CHEF BONG, no top-right kicker text, no bottom-left note -->
                   <article class="bd-sheet" data-sheet="table" data-index="4" id="bdSheetTable" role="tabpanel" aria-labelledby="bdTabTable">
                     <div class="bd-face bd-front">
                       <div class="bd-page">
                         <header class="bd-kicker"><span>04 / TABLE</span><span class="bd-kicker-r"></span></header>
                         <div class="bd-mid">
                           <div class="bd-head">
-                            <div class="bd-big">Home Table</div>
+                            <div class="bd-big">16 Dishes</div>
                             <div class="bd-sub">CHEF BONG</div>
                           </div>
                           <div class="bd-barsblk">
@@ -408,17 +401,17 @@
                       </div>
                       <button class="bd-tab bd-tab-table" type="button" role="tab" id="bdTabTable" data-tab="table" data-to="4" aria-controls="bdSheetTable" aria-selected="false">TABLE</button>
                     </div>
-                    <div class="bd-face bd-back" aria-hidden="true"><span class="bd-tab-back bd-tab-back-table">TABLE</span></div>
+                    <div class="bd-face bd-back" aria-hidden="true"></div>
                   </article>
 
-                  <!-- SHEET 5 (STAY) — 13+ nights together, 3 overlapping polaroids, date-only captions -->
+                  <!-- SHEET 5 (STAY) — 23 nights together, 3 overlapping polaroids, date-only captions -->
                   <article class="bd-sheet" data-sheet="stay" data-index="5" id="bdSheetStay" role="tabpanel" aria-labelledby="bdTabStay">
                     <div class="bd-face bd-front">
                       <div class="bd-page">
                         <header class="bd-kicker"><span>05 / STAY</span><span>SLEEPOVERS</span></header>
                         <div class="bd-mid bd-mid-stay">
                           <div class="bd-stay-head">
-                            <div class="bd-big bd-big-stay">13+</div>
+                            <div class="bd-big bd-big-stay">23</div>
                             <div class="bd-sub">NIGHTS TOGETHER</div>
                           </div>
                           <div class="bd-staypols">
@@ -427,11 +420,11 @@
                             <figure class="bd-pol bd-sp bd-sp3"><span class="bd-pol-box"><img class="bd-vin bd-pos-25" src="./assets/binder/stay-mirror.jpg" alt="" draggable="false"></span><figcaption class="bd-cap">2026.10.10</figcaption></figure>
                           </div>
                         </div>
-                        <footer class="bd-foot"><span>COUNT PENDING FINAL LOG</span><span class="bd-foot-r">05 / 05</span></footer>
+                        <footer class="bd-foot"><span class="bd-foot-l"></span><span class="bd-foot-r">05 / 05</span></footer>
                       </div>
                       <button class="bd-tab bd-tab-stay" type="button" role="tab" id="bdTabStay" data-tab="stay" data-to="5" aria-controls="bdSheetStay" aria-selected="false">STAY</button>
                     </div>
-                    <div class="bd-face bd-back" aria-hidden="true"><span class="bd-tab-back bd-tab-back-stay">STAY</span></div>
+                    <div class="bd-face bd-back" aria-hidden="true"></div>
                   </article>
 
                 </div>
@@ -544,7 +537,7 @@
 
               <div class="vc-botrule" aria-hidden="true"></div>
             </div>
-            <audio id="voiceAudio" preload="none" playsinline></audio>
+            <audio id="voiceAudio" preload="auto" playsinline></audio>
           </section>
 
           <!-- V24/V25 Section 7 (after the V32 VOICE TRACKS section): the last message (2026.12.31) — a Kakao-style notification banner

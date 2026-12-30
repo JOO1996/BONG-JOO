@@ -83,32 +83,35 @@ function makeHaAvatar(alt) {
    vellum date range. ALL ENGLISH labels.
    ========================================================= */
 window.STATS_DATA = {
-  period: "2026.08.24 - 12.28",  // cover vellum caption
+  period: "2026.08.24 - 12.31",  // cover vellum caption
   range: "2026.08 - 12",         // TALK / CALL kicker right label
-  messagesBig: "19,135",
+  messagesBig: "29,939",
   messagesLabel: "MESSAGES",
-  callsBig: "79h 13m",
-  callsLabel: "133 CALLS RECORDED",
+  callsBig: "111h 40m",
+  callsLabel: "177 CALLS RECORDED",
   talkTitle: "MONTHLY TALK",
+  // V36: final 2026-12-31 chat export (2026.08.24 - 12.31, 130 days, zero gaps)
   talk: [
     { month: "AUG", value: "1,760" },
-    { month: "SEP", value: "8,753", hot: true },
-    { month: "OCT", value: "3,601" },
-    { month: "NOV", value: "2,591" },
-    { month: "DEC", value: "2,430" },
+    { month: "SEP", value: "9,899", hot: true },
+    { month: "OCT", value: "6,716" },
+    { month: "NOV", value: "6,226" },
+    { month: "DEC", value: "5,338" },
   ],
-  messages: { label: "MESSAGES", bong: "9,869", joo: "9,266" },
+  messages: { label: "MESSAGES", bong: "15,418", joo: "14,521" },
   callTitle: "MONTHLY CALL",
+  // V36: phone (80 calls, 35h 40m 03s) + merged voice/facetalk (75h 59m 58s) = 111h 40m
+  // monthly = phone-only (old combined minus old voice) + new merged voice monthly
   calls: [
     { month: "AUG", value: "3h 14m" },
     { month: "SEP", value: "21h 01m" },
-    { month: "OCT", value: "22h 25m", hot: true },
-    { month: "NOV", value: "10h 31m" },
-    { month: "DEC", value: "22h 00m" },
+    { month: "OCT", value: "26h 17m" },
+    { month: "NOV", value: "24h 41m" },
+    { month: "DEC", value: "36h 24m", hot: true },
   ],
   noteRow: [
     { k: "PHONE", v: "80" },
-    { k: "VOICE", v: "53" },
+    { k: "VOICE", v: "97" },
   ],
   longest: { k: "LONGEST", v: "08.29 (2h 46m)" },
 };
@@ -162,27 +165,36 @@ function renderStats() {
    V34 Section 4 — Matte Black Pebbled Leather 6-Ring Archive Binder
    The ordered sheet stack is [cover, talk, call, games, table, stay]; the 5 right-edge
    die-cut tabs map to sheet index 1..5. Tapping tab k flips EVERY earlier sheet over the
-   silver 6-ring spine (rotateY(-180deg) about the sheet's left edge at x 244) and then
-   slides it 72 design px in its own flipped axis so it rests on the LEFT page (x 0..172),
-   clear of the silver spine. Deeper turned sheets drop 2.6 design px each so the paper
-   edges read as a stack. Tapping the left page stack flips one sheet back to the right;
-   tapping an earlier tab flips back to that tab. Entering #moStats resets to the cover and
-   plays the opening fan (binderOpen + bdFanIn).
-   V35: the 5 die-cut tabs are now REAL paper tabs glued to their own sheet (front face = right
-   edge tab, back face = the same tab mirrored onto the LEFT edge). A leaf that has flipped over
-   the spine rests at page x 40..172 on the LEFT stack with its tab protruding at page x 2..40,
-   so the right edge of a flipped chapter shows bare black leather where its tab used to be.
-   BINDER_TURN_SHIFT slides the flipped leaf right so its OUTER edge (p 346) lands at x 40:
-   page x = 244 - p - BINDER_TURN_SHIFT = 386 - p. The back face is clipped to that footprint.
+   silver 6-ring spine (rotateY(-180deg) about the sheet's left edge at x 244) and slides it
+   onto the LEFT page stack, clear of the silver spine. Deeper turned sheets drop 3 design
+   px each so the paper edges read as a stack. Tapping the left page stack (or swiping it
+   left-to-right) flips one sheet back to the right; tapping an earlier tab flips back to
+   that tab. Entering #moStats resets to the cover and plays the opening fan (binderOpen + bdFanIn).
+   V35: the 5 die-cut tabs are REAL paper tabs glued to their own sheet's front face, so a
+   leaf that has flipped over the spine shows bare black leather where its tab used to be.
+   V36: NO left-edge tabs anywhere — the flipped leaf rests at page x -174..172 (the visible
+   left page x 0..172 is the full V34 left stack): page x = 244 - p - BINDER_TURN_SHIFT = 172 - p.
+   V36: ALL 5 right-edge tabs are the same height (577 / 5 = 115.4 each, zero gap), and a
+   left-to-right swipe across the binder flips one leaf back (idx - 1).
    ========================================================= */
 const BINDER_DUR = 820;         // must match .bd-sheet transition-duration (0.82s)
 const BINDER_STAGGER = 55;      // ms between consecutive leaves in one multi-sheet flip
-const BINDER_TURN_SHIFT = -142; // design px: turned leaf outer edge (p 346) rests at page x 40
+const BINDER_TURN_SHIFT = 72;   // design px: 244 (sheet hinge) -> 172 (left edge of the spine) — V34 full-width left page
 const BINDER_DEPTH_DY = 3.0;    // design px each deeper turned leaf drops (paper thickness)
 const BINDER_OPEN_MS = 1300;    // opening fan length (5 x 55ms stagger + 900ms + margin)
-// tab slot per sheet index 1..5: top / height in design px relative to the sheet top (y 224)
-const BINDER_TAB_GEO = [null, { top: -2, h: 133 }, { top: 130.5, h: 109 }, { top: 239.5, h: 108 }, { top: 347.5, h: 108 }, { top: 455.5, h: 107 }];
-const binderState = { idx: 0, sheets: [], tabs: [], ltabs: [], timer: 0, openTimer: 0, ready: false };
+// V36: tab slot per sheet index 1..5: top / height in design px relative to the sheet top (y 224).
+// Equal 577 / 5 = 115.4 slots: TALK 0, CALL 115.4, GAMES 230.8, TABLE 346.2, STAY 461.6.
+const BINDER_TAB_H = 115.4;
+const BINDER_TAB_GEO = [
+  null,
+  { top: 0, h: 115.4 },
+  { top: 115.4, h: 115.4 },
+  { top: 230.8, h: 115.4 },
+  { top: 346.2, h: 115.4 },
+  { top: 461.6, h: 115.4 },
+];
+const BINDER_SWIPE_MIN = 40;    // CSS px: left-to-right swipe flips one sheet back
+const binderState = { idx: 0, sheets: [], tabs: [], timer: 0, openTimer: 0, ready: false, swipeBlock: 0 };
 
 function binderSheetZ(k, idx) {
   return k < idx ? 20 + k : 100 - k;
@@ -202,18 +214,6 @@ function binderPaint() {
     const on = parseInt(t.dataset.to, 10) === idx;
     t.classList.toggle("is-active", on);
     t.setAttribute("aria-selected", on ? "true" : "false");
-  });
-  // left-edge tabs: only the sheets already flipped onto the LEFT stack show theirs
-  binderState.ltabs.forEach((b) => {
-    const k = parseInt(b.dataset.to, 10);
-    const g = BINDER_TAB_GEO[k];
-    const on = k < idx && !!g;
-    b.classList.toggle("is-on", on);
-    if (on) {
-      const top = 224 + g.top + (idx - 1 - k) * BINDER_DEPTH_DY;
-      b.style.top = "calc(" + top.toFixed(1) + " * var(--u))";
-      b.style.height = "calc(" + g.h + " * var(--u))";
-    }
   });
   if (stats) stats.classList.toggle("has-left", idx > 0);
   binderState.sheets.forEach((sh, k) => sh.classList.toggle("is-turned", k < idx));
@@ -278,8 +278,7 @@ function initBinder() {
   if (!stats) return;
   binderState.sheets = Array.from(stats.querySelectorAll(".bd-sheet"));
   binderState.tabs = Array.from(stats.querySelectorAll(".bd-tab"));
-  binderState.ltabs = Array.from(stats.querySelectorAll(".bd-ltab"));
-  // V35: hand each tabbed sheet its die-cut tab slot (front tab + back tab use these vars)
+  // V36: hand each tabbed sheet its die-cut tab slot (equal height for all 5 tabs)
   binderState.sheets.forEach((sh, k) => {
     const g = BINDER_TAB_GEO[k];
     if (!g) return;
@@ -289,11 +288,37 @@ function initBinder() {
   binderState.tabs.forEach((tab) => {
     tab.addEventListener("click", () => binderSet(parseInt(tab.dataset.to, 10)));
   });
-  binderState.ltabs.forEach((tab) => {
-    tab.addEventListener("click", () => binderSet(parseInt(tab.dataset.to, 10)));
-  });
   const left = document.getElementById("binderLeft");
   if (left) left.addEventListener("click", () => binderSet(binderState.idx - 1));
+  // V36 (#43778): left-to-right swipe across the binder flips one leaf back (idx - 1)
+  let swipe = null;
+  stats.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) { swipe = null; return; }
+    swipe = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+  }, true);
+  stats.addEventListener("pointerup", (e) => {
+    if (!swipe || e.pointerId !== swipe.id) return;
+    const dx = e.clientX - swipe.x;
+    const dy = e.clientY - swipe.y;
+    const dt = performance.now() - swipe.t;
+    swipe = null;
+    if (dx > BINDER_SWIPE_MIN && Math.abs(dx) > Math.abs(dy) * 1.2 && dt < 900 && binderState.idx > 0) {
+      binderState.swipeBlock = performance.now();
+      binderSet(binderState.idx - 1);
+    } else if (Math.abs(dx) > 12 || Math.abs(dy) > 12) {
+      // a drag that was not a back-swipe (e.g. scrolling over the left page) must not count as a tap
+      binderState.swipeBlock = performance.now();
+    }
+  }, true);
+  stats.addEventListener("pointercancel", () => { swipe = null; }, true);
+  // a swipe that ends on a tab button (or #binderLeft) must not ALSO fire its click
+  stats.addEventListener("click", (e) => {
+    if (performance.now() - binderState.swipeBlock < 450) {
+      e.stopPropagation();
+      e.preventDefault();
+      binderState.swipeBlock = 0;
+    }
+  }, true);
   binderSet(0, true);
 }
 
@@ -3594,15 +3619,13 @@ function initHoldem() {
 }
 
 /* =========================================================
-   V33: Section 6 — VOICE TRACKS (Vinyl LP, 6 recorded voice clips)
-   iOS/iPadOS Safari fix (#43343: voice silent AND BGM never ducked).
-   - Voice clips play through Web Audio: AudioBufferSourceNode -> GainNode(1.2)
-     -> destination. The 6 tiny AAC clips (30-193 KB) are fetched + decoded once and
-     cached in memory. V34: the clips are re-normalised (mean -14.5..-15.7 dB, peaks
-     <= -1.7 dBFS) so 1.2 sits them at about -13 dB. The <audio id="voiceAudio">
-     fallback plays at volume 1. The shared AudioContext is created lazily and resume() is called
-     SYNCHRONOUSLY inside the row tap gesture. If Web Audio / decode fails, playback
-     falls back to <audio id="voiceAudio">.
+   V33/V36: Section 6 — VOICE TRACKS (Vinyl LP, 6 recorded voice clips)
+   V36 (#43712): on PC / Mac Safari AudioContext.decodeAudioData / AudioBufferSourceNode could
+   stay suspended or fail silently while the BGM ducking still ran ("the BGM ducks but the
+   voice is silent"). The engine is now the plain HTML5 <audio id="voiceAudio"> on EVERY
+   platform (PC, Mac Safari, iPhone, iPad): the 6 clips are already boosted (mean -12.9~-14.1 dB,
+   peaks <= -1.7 dBFS) and play at volume 1.0, playsinline, preload="auto". No Web Audio voice
+   graph, no decodeAudioData, no AudioBufferSourceNode, no GainNode.
    - BGM ducking without touching the main audio element's Web Audio graph:
      * desktop/Android: audio.volume is writable -> ramp 1.0 -> 0.06 (200ms) while the
        voice plays, back 0.06 -> 1.0 (300ms) on pause / ended / leave.
@@ -3614,25 +3637,19 @@ function initHoldem() {
        the ducked source (never flicker to paused). On pause / ended / leave the main
        audio resumes at the ducked position; a manual pause of the BGM while ducked
        pauses both and is not undone on restore.
+     * V35: unlockBgmLow() unlocks the second element inside the very first user gesture, and
+       the 200ms voiceSwapTick guard keeps the loud main BGM paused while a voice plays.
    - The LP spins with animation-play-state (paused <-> running), zero snap-back.
    ========================================================= */
 const VOICE_BGM_DUCK = 0.06;
 const VOICE_DUCK_DOWN_MS = 200;
 const VOICE_DUCK_UP_MS = 300;
-const VOICE_GAIN = 1.2;
 const voiceState = {
-  audio: null,          // <audio id="voiceAudio"> fallback element
+  audio: null,          // <audio id="voiceAudio"> — the ONE voice playback engine (all platforms)
   bgmLow: null,         // <audio id="bgmLowAudio"> pre-rendered ducked BGM (iOS swap path)
   lowLoaded: false,
-  ctx: null,            // shared AudioContext (lazy)
-  gain: null,           // master GainNode (1.25)
-  buffers: {},          // src -> decoded AudioBuffer
-  loading: {},          // src -> Promise<AudioBuffer|null>
-  srcNode: null,        // active AudioBufferSourceNode
-  nodeOffset: 0,
-  nodeStartAt: 0,
-  bufDur: 0,
-  engine: "",           // "webaudio" | "element"
+  warmed: {},           // src -> true once prefetched through a plain <audio> element
+  engine: "element",    // V36: HTML5 <audio> only — the Web Audio voice engine is gone
   currentRow: null,
   currentSrc: "",
   playing: false,
@@ -3727,15 +3744,23 @@ function voiceRampBgm(target, dur) {
   }, dur + 60);
 }
 
-/* Warm the low-volume BGM element (iOS swap path) and prefetch + decode the 6 clips. */
+/* Warm the low-volume BGM element (iOS swap path) and prefetch the 6 clips. */
 function voiceOnSectionEnter() {
   if (!voiceState.audio) return;
   voiceDetectBgmMode();
   if (voiceState.bgmMode === "swap") voiceEnsureLowLoaded();
-  if (!voiceEnsureCtx()) return;
+  voiceState.audio.preload = "auto";
+  // keep the 6 clips warm in the HTTP cache through plain HTML5 audio (no Web Audio)
   voiceRows().forEach((row) => {
     const src = row.dataset.src;
-    if (src) voiceLoadBuffer(src);
+    if (!src || voiceState.warmed[src]) return;
+    voiceState.warmed[src] = true;
+    try {
+      const pre = new Audio();
+      pre.preload = "auto";
+      pre.src = src;
+      pre.load();
+    } catch (e) { /* ignore */ }
   });
 }
 
@@ -3746,107 +3771,7 @@ function voiceEnsureLowLoaded() {
   try { low.preload = "auto"; low.load(); } catch (e) { /* ignore */ }
 }
 
-/* ---- Web Audio voice engine ---- */
-function voiceEnsureCtx() {
-  if (voiceState.ctx) return voiceState.ctx;
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return null;
-    const ctx = new AC();
-    const gain = ctx.createGain();
-    gain.gain.value = VOICE_GAIN;
-    gain.connect(ctx.destination);
-    voiceState.ctx = ctx;
-    voiceState.gain = gain;
-    return ctx;
-  } catch (e) {
-    voiceState.ctx = null;
-    return null;
-  }
-}
-
-function voiceDecode(ctx, ab) {
-  return new Promise((resolve, reject) => {
-    let settled = false;
-    const ok = (b) => { if (!settled) { settled = true; resolve(b); } };
-    const err = (e) => { if (!settled) { settled = true; reject(e || new Error("decode")); } };
-    try {
-      const p = ctx.decodeAudioData(ab, ok, err);
-      if (p && typeof p.then === "function") p.then(ok, err);
-    } catch (e) { err(e); }
-  });
-}
-
-function voiceLoadBuffer(src) {
-  if (!src) return Promise.resolve(null);
-  if (voiceState.buffers[src]) return Promise.resolve(voiceState.buffers[src]);
-  if (voiceState.loading[src]) return voiceState.loading[src];
-  const ctx = voiceEnsureCtx();
-  if (!ctx) return Promise.resolve(null);
-  const p = fetch(src)
-    .then((res) => {
-      if (!res.ok) throw new Error("voice http " + res.status);
-      return res.arrayBuffer();
-    })
-    .then((ab) => voiceDecode(ctx, ab))
-    .then((buf) => {
-      voiceState.buffers[src] = buf;
-      delete voiceState.loading[src];
-      return buf;
-    })
-    .catch(() => {
-      delete voiceState.loading[src];
-      return null;
-    });
-  voiceState.loading[src] = p;
-  return p;
-}
-
-function voiceStartBuffer(buf, offset) {
-  const ctx = voiceState.ctx;
-  if (!ctx || !buf) return false;
-  voiceState.engine = "webaudio";
-  const node = ctx.createBufferSource();
-  node.buffer = buf;
-  node.connect(voiceState.gain);
-  const dur = buf.duration || 0;
-  const start = Math.max(0, Math.min(offset || 0, Math.max(0, dur - 0.02)));
-  voiceState.srcNode = node;
-  voiceState.nodeOffset = start;
-  voiceState.nodeStartAt = ctx.currentTime;
-  voiceState.bufDur = dur;
-  node._voiceStop = false;
-  node.onended = () => {
-    if (node._voiceStop) return;
-    if (voiceState.srcNode !== node) return;
-    voiceState.srcNode = null;
-    voiceReset(true);
-  };
-  try {
-    node.start(0, start);
-  } catch (e) {
-    voiceState.srcNode = null;
-    try { node.disconnect(); } catch (e2) { /* ignore */ }
-    return false;
-  }
-  return true;
-}
-
-function voicePauseNode() {
-  const node = voiceState.srcNode;
-  if (!node) return;
-  try {
-    const now = voiceState.ctx ? voiceState.ctx.currentTime : voiceState.nodeStartAt;
-    const elapsed = Math.max(0, now - voiceState.nodeStartAt);
-    const raw = voiceState.nodeOffset + elapsed;
-    voiceState.offset = voiceState.bufDur > 0 ? Math.min(raw, voiceState.bufDur) : raw;
-  } catch (e) { /* ignore */ }
-  node._voiceStop = true;
-  voiceState.srcNode = null;
-  try { node.stop(); } catch (e) { /* ignore */ }
-  try { node.disconnect(); } catch (e) { /* ignore */ }
-}
-
+/* ---- V36 voice engine: the plain HTML5 <audio id="voiceAudio"> element on ALL platforms ---- */
 function voicePlayElement(row, token) {
   const a = voiceState.audio;
   if (!a) { voiceHint(true); voiceReset(true); return; }
@@ -3854,9 +3779,13 @@ function voicePlayElement(row, token) {
   const src = row.dataset.src || "";
   a.playsInline = true;
   a.setAttribute("playsinline", "");
-  // V34: the fallback element plays at full volume (1.0) — the loudness lives in the files
+  a.preload = "auto";
+  // the clips are already boosted — play at full volume (1.0)
   try { a.volume = 1; } catch (e) { /* ignore */ }
-  if (a.getAttribute("src") !== src) a.setAttribute("src", src);
+  if (a.getAttribute("src") !== src) {
+    a.setAttribute("src", src);
+    try { a.load(); } catch (e) { /* ignore */ }
+  }
   try { a.currentTime = voiceState.offset > 0 ? voiceState.offset : 0; } catch (e) { /* ignore */ }
   let p = null;
   try { p = a.play(); } catch (e) { voiceHint(true); voiceReset(true); return; }
@@ -3960,25 +3889,12 @@ function voiceToggleTrack(row) {
   const sameRow = voiceState.currentRow === row;
   if (!sameRow && !src) return;
 
-  // Unlock the shared AudioContext FIRST, synchronously inside the tap gesture (iOS).
-  const ctx = voiceEnsureCtx();
-  if (ctx) {
-    try {
-      const rp = ctx.resume();
-      if (rp && typeof rp.then === "function") rp.catch(() => {});
-    } catch (e) { /* ignore */ }
-  }
-
   if (sameRow && voiceState.playing) {
     // tapping the active row pauses it (LP stops spinning in place) and restores the BGM
     voiceState.token++;
-    if (voiceState.engine === "element") {
-      const a = voiceState.audio;
-      try { voiceState.offset = a.currentTime || 0; } catch (e) { /* ignore */ }
-      try { a.pause(); } catch (e) { /* ignore */ }
-    } else {
-      voicePauseNode();
-    }
+    const a = voiceState.audio;
+    try { voiceState.offset = a.currentTime || 0; } catch (e) { /* ignore */ }
+    try { a.pause(); } catch (e) { /* ignore */ }
     voiceState.playing = false;
     voicePaint();
     voiceDuckOff();
@@ -3986,34 +3902,20 @@ function voiceToggleTrack(row) {
   }
 
   const token = ++voiceState.token;
-  // stop whatever was playing (previous row, paused node or fallback element)
-  if (voiceState.srcNode) voicePauseNode();
+  // stop whatever was playing (previous row or paused element)
   if (voiceState.audio && !voiceState.audio.paused) { try { voiceState.audio.pause(); } catch (e) { /* ignore */ } }
 
   if (!sameRow) {
     voiceState.currentRow = row;
     voiceState.currentSrc = src;
     voiceState.offset = 0;
-    voiceState.bufDur = 0;
   }
   voiceHint(false);
   voiceState.playing = true;
   voicePaint();
   voiceDuckOn();
 
-  if (ctx) {
-    const cached = voiceState.buffers[src];
-    if (cached) {
-      if (voiceStartBuffer(cached, voiceState.offset)) return;
-    } else {
-      voiceLoadBuffer(src).then((buf) => {
-        if (token !== voiceState.token || !voiceState.playing) return;
-        if (!buf) { voicePlayElement(row, token); return; }
-        if (!voiceStartBuffer(buf, voiceState.offset)) voicePlayElement(row, token);
-      });
-      return;
-    }
-  }
+  // V36: always the plain HTML5 <audio> element — works on PC, Mac Safari, iPhone, iPad
   voicePlayElement(row, token);
 }
 
@@ -4022,17 +3924,15 @@ function voiceReset(resetCurrent) {
   const wasActive = voiceState.playing || !!voiceState.currentRow || voiceState.ducked;
   voiceState.token++;
   voiceState.playing = false;
-  if (voiceState.srcNode) voicePauseNode();
   const a = voiceState.audio;
   try { a.pause(); } catch (e) { /* ignore */ }
   if (resetCurrent) {
     voiceState.currentRow = null;
     voiceState.currentSrc = "";
     voiceState.offset = 0;
-    voiceState.bufDur = 0;
     try { a.currentTime = 0; } catch (e) { /* ignore */ }
   }
-  voiceState.engine = "";
+  voiceState.engine = "element";
   voiceHint(false);
   voicePaint();
   if (wasActive) voiceDuckOff();
@@ -4044,7 +3944,9 @@ function initVoice() {
   if (!sec || !a) return;
   voiceState.audio = a;
   voiceState.bgmLow = $("#bgmLowAudio");
-  a.preload = "none";
+  // V36: preload="auto", volume 1.0, playsinline — the one playback engine on every platform
+  a.preload = "auto";
+  try { a.volume = 1; } catch (e) { /* ignore */ }
   a.playsInline = true;
   a.setAttribute("playsinline", "");
   a.addEventListener("ended", () => {

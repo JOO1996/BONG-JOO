@@ -1,11 +1,11 @@
-/* Bonjour! service worker (V35)
+/* Bonjour! service worker (V36)
    Shell files (index.html, app.js, styles.css, data.js, calendar-data.js) are
    NETWORK-FIRST so a fresh deploy is picked up right away; they only fall back
    to the cache when offline. Images/fonts and other static assets are served
    cache-first with a background refresh. Range/media files (.mp3, .mp4) and
    cross-origin resources (Google Fonts, CDN) are not intercepted. */
 
-const CACHE = "bong-film-v35";
+const CACHE = "bong-film-v36";
 const SHELL_RE = /\/(index\.html|app\.js|styles\.css|data\.js|calendar-data\.js)$/;
 const PRECACHE = [
   "./",
@@ -44,6 +44,7 @@ const PRECACHE = [
   "./assets/binder/stay-cats.jpg",
   "./assets/binder/stay-pc.jpg",
   "./assets/binder/stay-mirror.jpg",
+  "./assets/binder/games-fourcut-one.jpg",
 ];
 
 self.addEventListener("install", (event) => {

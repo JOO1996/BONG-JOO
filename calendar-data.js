@@ -26,7 +26,8 @@ window.CALENDAR_DATA = {
       key: "2026-09",
       month: 9,
       title: "september recap",
-      hearts: [4, 12, 13, 19, 20, 21, 26, 27],
+      // V36 (#43700): final confirmed hearts (added 5, 11, 24)
+      hearts: [4, 5, 11, 12, 13, 19, 20, 21, 24, 26, 27],
       days: {
       4: [
         { type: "image", hi: "./assets/cal/2026-09/hi/0904-01.jpg", thumb: "./assets/cal/2026-09/th/0904-01.jpg" },
@@ -77,7 +78,8 @@ window.CALENDAR_DATA = {
       key: "2026-10",
       month: 10,
       title: "october recap",
-      hearts: [2, 3, 4, 5, 9, 10, 15, 17, 18, 24, 25],
+      // V36 (#43700): final confirmed hearts (added 29, 30, 31)
+      hearts: [2, 3, 4, 5, 9, 10, 15, 17, 18, 24, 25, 29, 30, 31],
       days: {
       2: [
         { type: "image", hi: "./assets/cal/2026-10/hi/1002-01.jpg", thumb: "./assets/cal/2026-10/th/1002-01.jpg" },
@@ -164,7 +166,8 @@ window.CALENDAR_DATA = {
       key: "2026-11",
       month: 11,
       title: "november recap",
-      hearts: [7, 8, 15, 18, 19, 20, 21, 22, 27, 28, 29],
+      // V36 (#43700): final confirmed hearts (added 1)
+      hearts: [1, 7, 8, 15, 18, 19, 20, 21, 22, 27, 28, 29],
       days: {
       7: [
         { type: "image", hi: "./assets/cal/2026-11/hi/1107-01.jpg", thumb: "./assets/cal/2026-11/th/1107-01.jpg" },
@@ -228,7 +231,8 @@ window.CALENDAR_DATA = {
       key: "2026-12",
       month: 12,
       title: "december recap",
-      hearts: [5, 6, 11, 12, 13, 18, 19, 24, 25, 26, 27],
+      // V36 (#43700): final confirmed hearts (added 2)
+      hearts: [2, 5, 6, 11, 12, 13, 18, 19, 24, 25, 26, 27],
       days: {
       5: [
         { type: "image", hi: "./assets/cal/2026-12/hi/1205-01.jpg", thumb: "./assets/cal/2026-12/th/1205-01.jpg" },
