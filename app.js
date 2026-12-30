@@ -2838,22 +2838,26 @@ function initLetter() {
    deeper vintage oxblood burgundy #6E1B22). V29 (#42765): burgundy row icon only on
    COUPLE ♥; JOO ♦ row icon back to cream #efe6d5 (BONG ♣ cream as before).
    V28: header = "2027 BUCKET LIST"; chip-bar centre = "EACH +5 / COUPLE +10";
-   BONG ♣ / JOO ♦ / COUPLE ♥ (#42710); dealer-throw deal motion from one top-centre
-   shoe with spinning burn cards (180ms stagger, 540ms flight); J/Q rank glyphs shortened
-   so they clear the suit pip (#42651).
+   BONG ♣ / JOO ♦ / COUPLE ♥ (#42710); J/Q rank glyphs shortened so they clear the
+   suit pip (#42651).
+   V29 (#42779): (1) every entry deals all 15 cards face-down — completed flags and
+   chips persist in localStorage bong-joo-2027-holdem, the face-up flipped state does not;
+   (4) silky 60fps GPU dealer throw — every card and burn card starts completely
+   off-screen above the stage, animating only translate3d + rotate (no box-shadow
+   keyframes), 120ms stagger, 660ms cubic-bezier(0.16, 1, 0.3, 1).
    - 15 cards: 3 rows (BONG club / JOO diamond / COUPLE heart) x 5 ranks 10 J Q K A.
    - Sequential deal whenever #view2027 opens: row 1 -> row 2 -> row 3, each row in
      authentic Texas Hold'em order: burn 1 -> flop 3 -> burn 1 -> turn -> burn 1 -> river.
-   - 1st tap flips a card (3D rotateY 180deg); flipped states persist in localStorage
-     bong-joo-2027-holdem. 2nd tap on a flipped card opens the zoomed modal.
+   - 1st tap flips a card (3D rotateY 180deg); 2nd tap on a flipped card opens the zoomed modal.
    - 완료 marks the card done: BONG row +5 BONG, JOO row +5 JOO, COUPLE row +10 BOTH.
    - 취소 unmarks a completed card (chips deducted) or simply closes the modal.
    ========================================================= */
 const HOLDEM_LS_KEY = "bong-joo-2027-holdem";
-// V28: slower, readable dealer pitch — 180ms stagger, 540ms flight per card
-// (total 480 + 23*180 + 540 = 5160ms from the 2027 card; 4680ms of dealing)
-const HOLDEM_DEAL_STAGGER_MS = 180;
-const HOLDEM_DEAL_ANIM_MS = 540;
+// V29 (#42779): overlapping 120ms stagger + 660ms flight; the card animation itself is
+// transform-only (translate3d + rotate, cubic-bezier(0.16, 1, 0.3, 1)) in styles.css.
+// Fresh entry from the 2027 card: 480 + 23*120 + 660 = 3900ms; replay: 3420ms.
+const HOLDEM_DEAL_STAGGER_MS = 120;
+const HOLDEM_DEAL_ANIM_MS = 660;
 const HOLDEM_DEAL_OPEN_DELAY_MS = 480;
 const HOLDEM_DEAL_NAV_DELAY_MS = 280;
 // V28 (#42699): #moLetter resets to the notification banner only after the archive has faded out
@@ -2976,8 +2980,9 @@ function holdemLoad() {
     const raw = localStorage.getItem(HOLDEM_LS_KEY);
     if (!raw) return;
     const j = JSON.parse(raw);
-    if (j && Array.isArray(j.flipped)) j.flipped.forEach((id) => { if (holdemValidId(id)) holdem.flipped.add(id); });
-    if (j && Array.isArray(j.done)) j.done.forEach((id) => { if (holdemValidId(id)) { holdem.flipped.add(id); holdem.done.add(id); } });
+    // V29 (#42779): completed cards (and the chips they earned) persist, but the face-up
+    // flipped state is never restored — the table always opens with all 15 cards face-down.
+    if (j && Array.isArray(j.done)) j.done.forEach((id) => { if (holdemValidId(id)) holdem.done.add(id); });
   } catch (e) { /* missing, blocked or corrupt storage: start clean */ }
 }
 
@@ -3093,22 +3098,34 @@ function holdemResetDeal() {
   holdemSync();
 }
 
-/* V28: dealer-throw motion. Every card / burn card flies out of one common dealer shoe at the
-   top-centre of the felt: its start offset (--hem-dx / --hem-dy) is the vector from the shoe
-   point to the card's resting centre, measured fresh before each deal (final layout). */
+/* V29 (#42779): silky off-screen dealer throw. Every card / burn card starts completely
+   off-screen above the stage, centred on the table's vertical axis (its bottom edge sits
+   above the viewport top edge), and glides in to its resting slot. --hem-dx / --hem-dy are
+   the vector from that off-screen start centre to the card's resting centre, measured fresh
+   before each deal (final layout). --hem-rot is a slight angular spread: cards left of the
+   axis enter tilted counter-clockwise, cards right of it clockwise, settling to 0deg. */
 function holdemSetFlightVars() {
   const rows = $("#hemRows"), stage = $("#hemStage");
   if (!rows || !stage) return;
-  const rr = rows.getBoundingClientRect();
   const sr = stage.getBoundingClientRect();
-  const originX = rr.left + rr.width * 0.5;
-  const originY = rr.top - rr.width * 0.028;   // just inside the top rail of the felt, centred
-  window.__holdemDealerOrigin = { x: +(originX - sr.left).toFixed(1), y: +(originY - sr.top).toFixed(1) };
+  const originX = sr.left + sr.width * 0.5;
+  const firstCard = $("#hemRows .hem-card");
+  const cardH = firstCard ? firstCard.getBoundingClientRect().height : sr.height * 0.16;
+  // card centre 0.72*cardH above the stage top => the card's bottom edge is 0.22*cardH
+  // above the viewport edge: fully off-screen
+  const originY = sr.top - cardH * 0.72;
+  window.__holdemDealerOrigin = { x: +(originX - sr.left).toFixed(1), y: +(originY - sr.top).toFixed(1), offscreen: true };
   $$("#hemRows .hem-card, #hemRows .hem-bc").forEach((el) => {
     const r = el.getBoundingClientRect();
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     el.style.setProperty("--hem-dx", (originX - cx).toFixed(1) + "px");
     el.style.setProperty("--hem-dy", (originY - cy).toFixed(1) + "px");
+    const spread = (cx - originX) / (sr.width * 0.5);   // -1 far left .. +1 far right
+    if (el.classList.contains("hem-bc")) {
+      el.style.setProperty("--hem-rot", "-34deg");
+    } else {
+      el.style.setProperty("--hem-rot", (spread * 13).toFixed(1) + "deg");
+    }
   });
 }
 
@@ -3152,6 +3169,13 @@ function holdemStartDeal(delay) {
 
 function holdemEnter(fresh) {
   if (!holdem.built) return;
+  // V29 (#42779): every entry starts with all 15 cards face-down again (flips from the
+  // previous visit are not restored); completed flags + chips stay saved.
+  if (holdem.flipped.size) {
+    holdem.flipped.clear();
+    holdemSave();
+    $$("#hemRows .hem-card").forEach((el) => holdemPaintCard(el.dataset.id));
+  }
   holdemStartDeal(fresh ? HOLDEM_DEAL_OPEN_DELAY_MS : HOLDEM_DEAL_NAV_DELAY_MS);
 }
 

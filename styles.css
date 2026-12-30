@@ -3834,42 +3834,22 @@ body.is-2027 .player-bar { opacity: 0; visibility: hidden; pointer-events: none;
   box-shadow: 0 0.781cqw 1.823cqw rgba(0, 0, 0, 0.65);
   opacity: 0;
   transform: rotate(var(--rot));
+  will-change: transform;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
 }
 .hem-bc img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .hem-bc-1 { top: 5.729cqw; left: 0; --rot: -15deg; --op: 0.85; }
 .hem-bc-2 { top: 6.51cqw; left: 0.781cqw; --rot: -4deg; --op: 0.92; }
 .hem-bc-3 { top: 7.292cqw; left: 1.432cqw; --rot: 9deg; --op: 1; }
-/* V28: burn cards are pitched from the dealer shoe (--hem-dx / --hem-dy) to the BURN pile,
-   slipping on top of each other face-down with a spin and a small settle onto the pile.
+/* V29 (#42779): burn cards ride the same silky GPU throw — they start completely
+   off-screen above the stage (--hem-dx / --hem-dy from the off-screen start centre) and
+   glide into the left BURN pile with a spin. Transform-only keyframes (translate3d +
+   rotate, no box-shadow) so iOS Safari keeps the flight on the compositor without repaints.
    fill-mode backwards: the static fan rotation / opacity above return after the flight. */
-.hem-bc.is-burned { opacity: var(--op); animation: hemBurnIn 540ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.hem-bc.is-burned { opacity: var(--op); animation: hemBurnIn 660ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
 @keyframes hemBurnIn {
-  0% {
-    opacity: 0;
-    transform: translate3d(var(--hem-dx, 0px), var(--hem-dy, 0px), 0) rotate(calc(var(--rot) - 36deg)) scale(0.84);
-    box-shadow: 0 3cqw 5.6cqw rgba(0, 0, 0, 0.26);
-    animation-timing-function: cubic-bezier(0.16, 0.78, 0.3, 1);
-  }
-  10% { opacity: var(--op); }
-  38% {
-    transform: translate3d(calc(var(--hem-dx, 0px) * 0.56), calc(var(--hem-dy, 0px) * 0.56 - 2.2cqw), 0) rotate(calc(var(--rot) + 16deg)) scale(0.92);
-    box-shadow: 0 2.5cqw 4.8cqw rgba(0, 0, 0, 0.42);
-    animation-timing-function: cubic-bezier(0.3, 0.4, 0.5, 1);
-  }
-  72% {
-    transform: translate3d(calc(var(--hem-dx, 0px) * 0.05), calc(var(--hem-dy, 0px) * 0.05 - 0.5cqw), 0) rotate(calc(var(--rot) - 5deg)) scale(0.985);
-    box-shadow: 0 1.4cqw 3.1cqw rgba(0, 0, 0, 0.56);
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  86% {
-    transform: translate3d(0.42cqw, 0.5cqw, 0) rotate(calc(var(--rot) + 3deg)) scale(0.988);
-    box-shadow: 0 0.98cqw 2.2cqw rgba(0, 0, 0, 0.62);
-  }
-  100% {
-    opacity: var(--op);
-    transform: translate3d(0, 0, 0) rotate(var(--rot)) scale(1);
-    box-shadow: 0 0.781cqw 1.823cqw rgba(0, 0, 0, 0.65);
-  }
+  0% { transform: translate3d(var(--hem-dx, 0px), var(--hem-dy, 0px), 0) rotate(var(--hem-rot, -34deg)); }
+  100% { transform: translate3d(0, 0, 0) rotate(var(--rot)); }
 }
 .hem-cards {
   flex: 1 1 auto; min-width: 0;
@@ -3885,39 +3865,20 @@ body.is-2027 .player-bar { opacity: 0; visibility: hidden; pointer-events: none;
   opacity: 0; pointer-events: none;
   cursor: pointer;
   transition: box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
 }
-.hem-card.is-dealt { opacity: 1; pointer-events: auto; animation: hemDealCard 540ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-/* V28: authentic dealer-throw — each card leaves the dealer shoe (--hem-dx / --hem-dy from the
-   top-centre of the felt), flies a slightly lifted arc with a -18deg -> 0deg spin and lands
-   with a crisp tactile settle + micro shadow drop. fill-mode backwards: after the flight the
-   resting box-shadow (incl. the .is-done ring) and transform return from the base rules. */
+.hem-card.is-dealt { opacity: 1; pointer-events: auto; animation: hemDealCard 660ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+/* V29 (#42779): silky off-screen dealer throw — every card starts completely off-screen above
+   the stage (--hem-dx / --hem-dy from the off-screen start centre on the table axis) with a
+   slight angular spread (--hem-rot) and glides to its resting slot. ONLY transform is
+   animated (translate3d + rotate, GPU composited); no box-shadow / layout keyframes, so there
+   are no repaints mid-flight (fixes the 틱틱틱 stutter on iOS Safari). fill-mode backwards:
+   after the glide the resting box-shadow (incl. the .is-done ring) and transform return from
+   the base rules. */
 @keyframes hemDealCard {
-  0% {
-    opacity: 0;
-    transform: translate3d(var(--hem-dx, 0px), var(--hem-dy, 0px), 0) rotate(-18deg) scale(0.84);
-    box-shadow: 0 3.4cqw 6.4cqw rgba(0, 0, 0, 0.26), 0 0.13cqw 0 rgba(255, 248, 235, 0.1);
-    animation-timing-function: cubic-bezier(0.16, 0.78, 0.3, 1);
-  }
-  9% { opacity: 1; }
-  36% {
-    transform: translate3d(calc(var(--hem-dx, 0px) * 0.56), calc(var(--hem-dy, 0px) * 0.56 - 2.4cqw), 0) rotate(-7deg) scale(0.92);
-    box-shadow: 0 2.8cqw 5.4cqw rgba(0, 0, 0, 0.42), 0 0.13cqw 0 rgba(255, 248, 235, 0.14);
-    animation-timing-function: cubic-bezier(0.3, 0.4, 0.5, 1);
-  }
-  72% {
-    transform: translate3d(calc(var(--hem-dx, 0px) * 0.05), calc(var(--hem-dy, 0px) * 0.05 - 0.6cqw), 0) rotate(4deg) scale(0.985);
-    box-shadow: 0 2.1cqw 4.4cqw rgba(0, 0, 0, 0.55), 0 0.13cqw 0 rgba(255, 248, 235, 0.2);
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  86% {
-    transform: translate3d(0, 0.7cqw, 0) rotate(-1.6deg) scale(0.988);
-    box-shadow: 0 1.85cqw 3.9cqw rgba(0, 0, 0, 0.64), 0 0.13cqw 0 rgba(255, 248, 235, 0.22);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
-    box-shadow: 0 1.562cqw 3.385cqw rgba(0, 0, 0, 0.68), 0 0.13cqw 0 rgba(255, 248, 235, 0.22);
-  }
+  0% { transform: translate3d(var(--hem-dx, 0px), var(--hem-dy, 0px), 0) rotate(var(--hem-rot, -12deg)); }
+  100% { transform: translate3d(0, 0, 0) rotate(0deg); }
 }
 .hem-card-in {
   position: absolute; inset: 0; display: block;
@@ -4126,9 +4087,11 @@ body.is-2027 .player-bar { opacity: 0; visibility: hidden; pointer-events: none;
   .hem-home svg { width: 3.846cqw; height: 3.846cqw; }
   .hem-home:active { transform: scale(0.92); }
   .hem-sub { display: block; margin-top: 1.026cqw; font-size: 2.103cqw; letter-spacing: 0.2em; }
-  .hem-felt { left: 2.051cqw; right: 2.051cqw; top: 17.436cqw; bottom: 19.487cqw; border-radius: 5.128cqw; box-shadow: inset 0 0 10.256cqw rgba(0, 0, 0, 0.65); }
-  .hem-burnlbl { top: 20cqw; left: 4.615cqw; font-size: 1.795cqw; }
-  .hem-rows { top: 23.59cqw; left: 3.59cqw; right: 3.59cqw; bottom: 23.59cqw; }
+  /* V29 (#42779): felt starts below BUCKET LIST with clean breathing room (was 17.436cqw,
+     which sat 8px above the BUCKET LIST baseline and touched the text) */
+  .hem-felt { left: 2.051cqw; right: 2.051cqw; top: 24.1cqw; bottom: 19.487cqw; border-radius: 5.128cqw; box-shadow: inset 0 0 10.256cqw rgba(0, 0, 0, 0.65); }
+  .hem-burnlbl { top: 26.4cqw; left: 4.615cqw; font-size: 1.795cqw; }
+  .hem-rows { top: 29.5cqw; left: 3.59cqw; right: 3.59cqw; bottom: 23.59cqw; }
   .hem-row-hd { margin-bottom: 1.795cqw; padding: 0 0.513cqw; }
   .hem-row-l { gap: 1.282cqw; }
   .hem-rsuit { width: 3.59cqw; height: 3.59cqw; }
@@ -4150,7 +4113,9 @@ body.is-2027 .player-bar { opacity: 0; visibility: hidden; pointer-events: none;
   .hem-pn { font-size: 2.205cqw; }
   .hem-pv { font-size: 4.103cqw; }
   .hem-pu { font-size: 1.923cqw; margin-left: 0.769cqw; }
-  .hem-mid { display: none; }
+  /* V29 (#42779): EACH +5 / COUPLE +10 stays visible on the phone chip bar as a compact
+     crisp mono label between BONG and JOO (was hidden on mobile) */
+  .hem-mid { display: block; flex: 0 0 auto; font-size: 8px; letter-spacing: 0.08em; white-space: nowrap; padding: 0 1.026cqw; color: rgba(239, 230, 213, 0.5); }
   .hem-modal-wrap { flex-direction: column; gap: calc(3.59 * var(--u)); }
   .hem-bigcard { width: calc(50.256 * var(--u)); height: calc(72.051 * var(--u)); border-radius: calc(3.59 * var(--u)); }
   .hem-side { width: calc(62.564 * var(--u)); gap: calc(2.564 * var(--u)); }
