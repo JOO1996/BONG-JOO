@@ -239,25 +239,28 @@
             </div>
           </section>
 
-          <!-- V36 Section 4: 2026 STATS — Matte Black Pebbled Leather 6-Ring Archive Binder (5 tabs).
+          <!-- V37 Section 4: 2026 STATS — Matte Black Pebbled Leather 6-Ring Archive Binder (6 tabs).
                Base photo assets/binder/binder-black.jpg (matte black pebbled leather, brushed silver
                6-ring spine, NO baked-in tabs — pure leather behind the paper edge). Each chapter is a
-               real paper sheet carrying its OWN die-cut cream tab on its front face (all 5 the same
-               height, 577 / 5 = 115.4 design px, zero gap); the ordered stack is
-               [cover, talk, call, games, table, stay]. Tapping a right-edge tab flips every earlier
-               sheet over the silver 6-ring spine onto the LEFT page stack (rotateY(-180deg) about
-               the spine) — full-width paper at page x 0..172, NO left-edge tabs — and the right edge
-               shows bare black leather; tapping the left page stack (BACK), swiping left-to-right
-               across the binder, or tapping an earlier tab flips them back left-to-right. The TALK
-               and CALL numbers are driven by window.STATS_DATA (renderStats in app.js); GAMES, TABLE
-               and STAY are static. All photos carry the warm vintage film grade (.bd-vin), no B&W. -->
+               real paper sheet carrying its OWN die-cut cream tab on its front face (all 6 the same
+               height, 577 / 6 = 96.17 design px, zero gap); the ordered stack is
+               [cover, talk, words, call, games, table, meet]. Tapping a right-edge tab flips every
+               earlier sheet over the silver 6-ring spine onto the LEFT page stack (rotateY(-180deg)
+               about the spine) — full-width paper at page x 0..172, NO left-edge tabs — and the right
+               edge shows bare black leather; tapping the left page stack (BACK), swiping
+               left-to-right across the binder, or tapping an earlier tab flips them back
+               left-to-right. The TALK and CALL numbers are driven by window.STATS_DATA (renderStats
+               in app.js); WORDS, GAMES, TABLE and MEET are static. All photos carry the warm vintage
+               film grade (.bd-vin), no B&W. V37 (#43955): decorative left-footer labels removed
+               (decorative left-footer labels removed); only real data rows stay in the footer. -->
           <section class="mo-sec mo-stats" id="moStats" aria-label="2026 STATS">
             <div class="binder-wrap">
               <div class="binder-canvas" id="binderCanvas">
                 <img class="binder-bg" src="./assets/binder/binder-black.jpg" alt="" draggable="false" aria-hidden="true">
 
-                <!-- V35/V36: the 5 right-edge die-cut tabs are real buttons attached to each sheet's
-                     front. V36 (#43778): NO left-edge tabs — the flipped leaf's back face is plain
+                <!-- V35/V36/V37: the 6 right-edge die-cut tabs are real buttons attached to each
+                     sheet's front (577 / 6 = 96.17 design px each). V36 (#43778): NO left-edge
+                     tabs — the flipped leaf's back face is plain
                      paper, and a left-to-right swipe (or tapping the left page stack) flips back. -->
                 <div class="binder-sheets" id="binderSheets">
 
@@ -276,7 +279,7 @@
                           </div>
                           <div class="bd-cover-title">Good bye<br>2026</div>
                         </div>
-                        <footer class="bd-foot"><span>5 CHAPTERS</span><span class="bd-foot-r">TAP A TAB <span class="bd-arrow" aria-hidden="true">→</span></span></footer>
+                        <footer class="bd-foot"><span>6 CHAPTERS</span><span class="bd-foot-r">TAP A TAB <span class="bd-arrow" aria-hidden="true">→</span></span></footer>
                       </div>
                     </div>
                     <div class="bd-face bd-back" aria-hidden="true"></div>
@@ -303,18 +306,63 @@
                             </div>
                           </div>
                         </div>
-                        <footer class="bd-foot"><span class="bd-fpair"><span>BONG <b id="bdTalkBong">15,418</b></span><span>JOO <b id="bdTalkJoo">14,521</b></span></span><span class="bd-foot-r">01 / 05</span></footer>
+                        <footer class="bd-foot"><span class="bd-fpair"><span>BONG <b id="bdTalkBong">15,418</b></span><span>JOO <b id="bdTalkJoo">14,521</b></span></span><span class="bd-foot-r">01 / 06</span></footer>
                       </div>
                       <button class="bd-tab bd-tab-talk" type="button" role="tab" id="bdTabTalk" data-tab="talk" data-to="1" aria-controls="bdSheetTalk" aria-selected="false">TALK</button>
                     </div>
                     <div class="bd-face bd-back" aria-hidden="true"></div>
                   </article>
 
-                  <!-- SHEET 2 (CALL) — driven by window.STATS_DATA -->
-                  <article class="bd-sheet" data-sheet="call" data-index="2" id="bdSheetCall" role="tabpanel" aria-labelledby="bdTabCall">
+                  <!-- SHEET 2 (WORDS) — V37 (#43936/#43950/#43955): Korean keyword comparison, static.
+                       Counts counted per message from the 2026-12-31 chat export (same method as
+                       STATS_DATA); BONG bars #1c1917, JOO bars #6e1b22. No decorative left footer. -->
+                  <article class="bd-sheet" data-sheet="words" data-index="2" id="bdSheetWords" role="tabpanel" aria-labelledby="bdTabWords">
                     <div class="bd-face bd-front">
                       <div class="bd-page">
-                        <header class="bd-kicker"><span>02 / CALL</span><span id="bdCallRange">2026.08 - 12</span></header>
+                        <header class="bd-kicker"><span>02 / WORDS</span><span>2026.08 - 12</span></header>
+                        <div class="bd-mid bd-mid-words">
+                          <div class="bd-head">
+                            <div class="bd-big">Keywords</div>
+                            <div class="bd-sub">SIGNATURE WORDS</div>
+                          </div>
+                          <div class="bd-words">
+                            <div class="bd-wlegend">
+                              <span><i class="bd-wdot is-bong"></i>BONG</span>
+                              <span><i class="bd-wdot is-joo"></i>JOO</span>
+                            </div>
+                            <div class="bd-wrows">
+                              <div class="bd-wrow"><span class="bd-wlbl">ㅋㅋㅋ</span><span class="bd-wbars"><span class="bd-wtrack"><i class="bd-wfill is-bong" style="width:100%"></i></span><span class="bd-wtrack"><i class="bd-wfill is-joo" style="width:64%"></i></span></span><span class="bd-wnums"><b class="bd-wnb">4,195</b><b class="bd-wnj">2,697</b></span></div>
+                              <div class="bd-wrow"><span class="bd-wlbl">사랑해</span><span class="bd-wbars"><span class="bd-wtrack"><i class="bd-wfill is-bong" style="width:43%"></i></span><span class="bd-wtrack"><i class="bd-wfill is-joo" style="width:65%"></i></span></span><span class="bd-wnums"><b class="bd-wnb">43</b><b class="bd-wnj">65</b></span></div>
+                              <div class="bd-wrow"><span class="bd-wlbl">보고싶어</span><span class="bd-wbars"><span class="bd-wtrack"><i class="bd-wfill is-bong" style="width:31%"></i></span><span class="bd-wtrack"><i class="bd-wfill is-joo" style="width:72%"></i></span></span><span class="bd-wnums"><b class="bd-wnb">31</b><b class="bd-wnj">72</b></span></div>
+                              <div class="bd-wrow"><span class="bd-wlbl">귀여워</span><span class="bd-wbars"><span class="bd-wtrack"><i class="bd-wfill is-bong" style="width:51%"></i></span><span class="bd-wtrack"><i class="bd-wfill is-joo" style="width:47%"></i></span></span><span class="bd-wnums"><b class="bd-wnb">51</b><b class="bd-wnj">47</b></span></div>
+                              <div class="bd-wrow"><span class="bd-wlbl">고마워</span><span class="bd-wbars"><span class="bd-wtrack"><i class="bd-wfill is-bong" style="width:23%"></i></span><span class="bd-wtrack"><i class="bd-wfill is-joo" style="width:84%"></i></span></span><span class="bd-wnums"><b class="bd-wnb">23</b><b class="bd-wnj">84</b></span></div>
+                              <div class="bd-wrow"><span class="bd-wlbl">좋아해</span><span class="bd-wbars"><span class="bd-wtrack"><i class="bd-wfill is-bong" style="width:70%"></i></span><span class="bd-wtrack"><i class="bd-wfill is-joo" style="width:93%"></i></span></span><span class="bd-wnums"><b class="bd-wnb">182</b><b class="bd-wnj">241</b></span></div>
+                              <div class="bd-wrow"><span class="bd-wlbl">ㅠㅠ</span><span class="bd-wbars"><span class="bd-wtrack"><i class="bd-wfill is-bong" style="width:50%"></i></span><span class="bd-wtrack"><i class="bd-wfill is-joo" style="width:96%"></i></span></span><span class="bd-wnums"><b class="bd-wnb">301</b><b class="bd-wnj">575</b></span></div>
+                            </div>
+                            <div class="bd-wsigs">
+                              <div class="bd-wsig">
+                                <div class="bd-wsig-h">BONG ONLY</div>
+                                <div class="bd-wsig-v">오홍  ㅋ.ㅋ  ㄷㄷ</div>
+                              </div>
+                              <div class="bd-wsig is-right">
+                                <div class="bd-wsig-h">JOO ONLY</div>
+                                <div class="bd-wsig-v is-joo">ㅋㅎㅋㅎ  오빠 462</div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <footer class="bd-foot"><span class="bd-foot-l"></span><span class="bd-foot-r">02 / 06</span></footer>
+                      </div>
+                      <button class="bd-tab bd-tab-words" type="button" role="tab" id="bdTabWords" data-tab="words" data-to="2" aria-controls="bdSheetWords" aria-selected="false">WORDS</button>
+                    </div>
+                    <div class="bd-face bd-back" aria-hidden="true"></div>
+                  </article>
+
+                  <!-- SHEET 3 (CALL) — driven by window.STATS_DATA -->
+                  <article class="bd-sheet" data-sheet="call" data-index="3" id="bdSheetCall" role="tabpanel" aria-labelledby="bdTabCall">
+                    <div class="bd-face bd-front">
+                      <div class="bd-page">
+                        <header class="bd-kicker"><span>03 / CALL</span><span id="bdCallRange">2026.08 - 12</span></header>
                         <div class="bd-mid">
                           <div class="bd-head">
                             <div class="bd-big" id="bdCallBig">111h 40m</div>
@@ -329,23 +377,30 @@
                               <div class="bd-brow"><span class="bd-bm">NOV</span><span class="bd-btrack"><i class="bd-bfill" style="width:67.8%"></i></span><span class="bd-bv">24h 41m</span></div>
                               <div class="bd-brow"><span class="bd-bm">DEC</span><span class="bd-btrack"><i class="bd-bfill is-hot" style="width:100%"></i></span><span class="bd-bv is-hot">36h 24m</span></div>
                             </div>
+                            <!-- V37 (#43991): the old bottom-left footer stats (PHONE / VOICE / LONGEST) moved up into the body as a calm bordered readout below the bars -->
+                            <div class="bd-callsum">
+                              <div class="bd-callsum-row">
+                                <span class="bd-callsum-kv" id="bdCallPhone">PHONE <b>80</b></span>
+                                <span class="bd-callsum-kv" id="bdCallVoice">VOICE <b>97</b></span>
+                              </div>
+                              <div class="bd-callsum-row">
+                                <span class="bd-callsum-kv" id="bdCallLongest">LONGEST <b>08.29 (2h 46m)</b></span>
+                              </div>
+                            </div>
                           </div>
                         </div>
-                        <footer class="bd-foot bd-foot-2">
-                          <div class="bd-frow"><span class="bd-fpair"><span id="bdCallPhone">PHONE <b>80</b></span><span id="bdCallVoice">VOICE <b>97</b></span></span><span class="bd-foot-r">02 / 05</span></div>
-                          <div class="bd-frow"><span id="bdCallLongest">LONGEST <b>08.29 (2h 46m)</b></span></div>
-                        </footer>
+                        <footer class="bd-foot"><span class="bd-foot-l"></span><span class="bd-foot-r">03 / 06</span></footer>
                       </div>
-                      <button class="bd-tab bd-tab-call" type="button" role="tab" id="bdTabCall" data-tab="call" data-to="2" aria-controls="bdSheetCall" aria-selected="false">CALL</button>
+                      <button class="bd-tab bd-tab-call" type="button" role="tab" id="bdTabCall" data-tab="call" data-to="3" aria-controls="bdSheetCall" aria-selected="false">CALL</button>
                     </div>
                     <div class="bd-face bd-back" aria-hidden="true"></div>
                   </article>
 
-                  <!-- SHEET 3 (GAMES) — 13 Games, top 4 (TEXAS HOLD'EM 4 + LEAGUE OF LEGENDS 4 hot), date-only captions; 1011-01 cropped to ONE cut (games-fourcut-one.jpg) -->
-                  <article class="bd-sheet" data-sheet="games" data-index="3" id="bdSheetGames" role="tabpanel" aria-labelledby="bdTabGames">
+                  <!-- SHEET 4 (GAMES) — 13 Games, top 4 (TEXAS HOLD'EM 4 + LEAGUE OF LEGENDS 4 hot), date-only captions; 1011-01 cropped to ONE cut (games-fourcut-one.jpg); V37: decorative left footer label removed -->
+                  <article class="bd-sheet" data-sheet="games" data-index="4" id="bdSheetGames" role="tabpanel" aria-labelledby="bdTabGames">
                     <div class="bd-face bd-front">
                       <div class="bd-page">
-                        <header class="bd-kicker"><span>03 / GAMES</span><span>2026.08 - 12</span></header>
+                        <header class="bd-kicker"><span>04 / GAMES</span><span>2026.08 - 12</span></header>
                         <div class="bd-mid">
                           <div class="bd-head">
                             <div class="bd-big">13 Games</div>
@@ -365,18 +420,18 @@
                             <figure class="bd-pol bd-pol-gb"><span class="bd-pol-box"><img class="bd-vin" src="./assets/binder/games-fourcut-one.jpg" alt="" draggable="false"></span><figcaption class="bd-cap">2026.10.11</figcaption></figure>
                           </div>
                         </div>
-                        <footer class="bd-foot"><span>GAME NIGHT</span><span class="bd-foot-r">03 / 05</span></footer>
+                        <footer class="bd-foot"><span class="bd-foot-l"></span><span class="bd-foot-r">04 / 06</span></footer>
                       </div>
-                      <button class="bd-tab bd-tab-games" type="button" role="tab" id="bdTabGames" data-tab="games" data-to="3" aria-controls="bdSheetGames" aria-selected="false">GAMES</button>
+                      <button class="bd-tab bd-tab-games" type="button" role="tab" id="bdTabGames" data-tab="games" data-to="4" aria-controls="bdSheetGames" aria-selected="false">GAMES</button>
                     </div>
                     <div class="bd-face bd-back" aria-hidden="true"></div>
                   </article>
 
-                  <!-- SHEET 4 (TABLE) — 16 Dishes / CHEF BONG, no top-right kicker text, no bottom-left note -->
-                  <article class="bd-sheet" data-sheet="table" data-index="4" id="bdSheetTable" role="tabpanel" aria-labelledby="bdTabTable">
+                  <!-- SHEET 5 (TABLE) — 16 Dishes / CHEF BONG, no top-right kicker text, no bottom-left note -->
+                  <article class="bd-sheet" data-sheet="table" data-index="5" id="bdSheetTable" role="tabpanel" aria-labelledby="bdTabTable">
                     <div class="bd-face bd-front">
                       <div class="bd-page">
-                        <header class="bd-kicker"><span>04 / TABLE</span><span class="bd-kicker-r"></span></header>
+                        <header class="bd-kicker"><span>05 / TABLE</span><span class="bd-kicker-r"></span></header>
                         <div class="bd-mid">
                           <div class="bd-head">
                             <div class="bd-big">16 Dishes</div>
@@ -397,22 +452,28 @@
                             <figure class="bd-pol bd-pol-tc"><span class="bd-pol-box"><img class="bd-vin" src="./assets/cal/2026-10/hi/1017-03.jpg" alt="" draggable="false"></span><figcaption class="bd-cap">2026.10.17</figcaption></figure>
                           </div>
                         </div>
-                        <footer class="bd-foot"><span class="bd-foot-l"></span><span class="bd-foot-r">04 / 05</span></footer>
+                        <footer class="bd-foot"><span class="bd-foot-l"></span><span class="bd-foot-r">05 / 06</span></footer>
                       </div>
-                      <button class="bd-tab bd-tab-table" type="button" role="tab" id="bdTabTable" data-tab="table" data-to="4" aria-controls="bdSheetTable" aria-selected="false">TABLE</button>
+                      <button class="bd-tab bd-tab-table" type="button" role="tab" id="bdTabTable" data-tab="table" data-to="5" aria-controls="bdSheetTable" aria-selected="false">TABLE</button>
                     </div>
                     <div class="bd-face bd-back" aria-hidden="true"></div>
                   </article>
 
-                  <!-- SHEET 5 (STAY) — 23 nights together, 3 overlapping polaroids, date-only captions -->
-                  <article class="bd-sheet" data-sheet="stay" data-index="5" id="bdSheetStay" role="tabpanel" aria-labelledby="bdTabStay">
+                  <!-- SHEET 6 (MEET) — V37 (#43991): the sleepover chapter renamed MEET. Two side-by-side hero stats (48 DAYS TOGETHER from the calendar hearts, 23 NIGHTS TOGETHER) above the 3 vintage polaroids; date-only captions; empty left footer / 06 / 06 -->
+                  <article class="bd-sheet" data-sheet="meet" data-index="6" id="bdSheetMeet" role="tabpanel" aria-labelledby="bdTabMeet">
                     <div class="bd-face bd-front">
                       <div class="bd-page">
-                        <header class="bd-kicker"><span>05 / STAY</span><span>SLEEPOVERS</span></header>
+                        <header class="bd-kicker"><span>06 / MEET</span><span>2026.08 - 12</span></header>
                         <div class="bd-mid bd-mid-stay">
-                          <div class="bd-stay-head">
-                            <div class="bd-big bd-big-stay">23</div>
-                            <div class="bd-sub">NIGHTS TOGETHER</div>
+                          <div class="bd-head bd-meet-head">
+                            <div class="bd-meet-stat">
+                              <div class="bd-big" id="bdMeetDays">48</div>
+                              <div class="bd-sub">DAYS TOGETHER</div>
+                            </div>
+                            <div class="bd-meet-stat">
+                              <div class="bd-big">23</div>
+                              <div class="bd-sub">NIGHTS TOGETHER</div>
+                            </div>
                           </div>
                           <div class="bd-staypols">
                             <figure class="bd-pol bd-sp bd-sp1"><span class="bd-pol-box"><img class="bd-vin bd-pos-45" src="./assets/binder/stay-cats.jpg" alt="" draggable="false"></span><figcaption class="bd-cap">2026.10.03</figcaption></figure>
@@ -420,9 +481,9 @@
                             <figure class="bd-pol bd-sp bd-sp3"><span class="bd-pol-box"><img class="bd-vin bd-pos-25" src="./assets/binder/stay-mirror.jpg" alt="" draggable="false"></span><figcaption class="bd-cap">2026.10.10</figcaption></figure>
                           </div>
                         </div>
-                        <footer class="bd-foot"><span class="bd-foot-l"></span><span class="bd-foot-r">05 / 05</span></footer>
+                        <footer class="bd-foot"><span class="bd-foot-l"></span><span class="bd-foot-r">06 / 06</span></footer>
                       </div>
-                      <button class="bd-tab bd-tab-stay" type="button" role="tab" id="bdTabStay" data-tab="stay" data-to="5" aria-controls="bdSheetStay" aria-selected="false">STAY</button>
+                      <button class="bd-tab bd-tab-meet" type="button" role="tab" id="bdTabMeet" data-tab="meet" data-to="6" aria-controls="bdSheetMeet" aria-selected="false">MEET</button>
                     </div>
                     <div class="bd-face bd-back" aria-hidden="true"></div>
                   </article>

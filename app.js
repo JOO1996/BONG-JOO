@@ -159,12 +159,18 @@ function renderStats() {
   pair("bdCallPhone", nr[0]);
   pair("bdCallVoice", nr[1]);
   pair("bdCallLongest", D.longest);
+  // V37 (#43991): MEET tab DAYS TOGETHER = total calendar hearts across the 4 months (10+14+12+12 = 48)
+  const C = window.CALENDAR_DATA;
+  if (C && Array.isArray(C.months)) {
+    const totalDays = C.months.reduce((n, m) => n + ((m.hearts && m.hearts.length) || 0), 0);
+    $t("bdMeetDays", String(totalDays));
+  }
 }
 
 /* =========================================================
    V34 Section 4 — Matte Black Pebbled Leather 6-Ring Archive Binder
-   The ordered sheet stack is [cover, talk, call, games, table, stay]; the 5 right-edge
-   die-cut tabs map to sheet index 1..5. Tapping tab k flips EVERY earlier sheet over the
+   The ordered sheet stack is [cover, talk, words, call, games, table, meet]; the 6 right-edge
+   die-cut tabs map to sheet index 1..6. Tapping tab k flips EVERY earlier sheet over the
    silver 6-ring spine (rotateY(-180deg) about the sheet's left edge at x 244) and slides it
    onto the LEFT page stack, clear of the silver spine. Deeper turned sheets drop 3 design
    px each so the paper edges read as a stack. Tapping the left page stack (or swiping it
@@ -174,24 +180,29 @@ function renderStats() {
    leaf that has flipped over the spine shows bare black leather where its tab used to be.
    V36: NO left-edge tabs anywhere — the flipped leaf rests at page x -174..172 (the visible
    left page x 0..172 is the full V34 left stack): page x = 244 - p - BINDER_TURN_SHIFT = 172 - p.
-   V36: ALL 5 right-edge tabs are the same height (577 / 5 = 115.4 each, zero gap), and a
-   left-to-right swipe across the binder flips one leaf back (idx - 1).
+   V36: ALL right-edge tabs are the same height (zero gap), and a left-to-right swipe across
+   the binder flips one leaf back (idx - 1).
+   V37 (#43936): the 6-tab stack is [cover, talk, words, call, games, table, meet] — 577 / 6
+   = 96.1667 design px slots: TALK 0, WORDS 96.17, CALL 192.33, GAMES 288.5, TABLE 384.67,
+   MEET 480.83. When flipped to WORDS the TALK tab (now on the turned leaf) is hidden and
+   bare leather shows where it used to be; there are still ZERO left-edge tabs.
    ========================================================= */
 const BINDER_DUR = 820;         // must match .bd-sheet transition-duration (0.82s)
 const BINDER_STAGGER = 55;      // ms between consecutive leaves in one multi-sheet flip
 const BINDER_TURN_SHIFT = 72;   // design px: 244 (sheet hinge) -> 172 (left edge of the spine) — V34 full-width left page
 const BINDER_DEPTH_DY = 3.0;    // design px each deeper turned leaf drops (paper thickness)
-const BINDER_OPEN_MS = 1300;    // opening fan length (5 x 55ms stagger + 900ms + margin)
-// V36: tab slot per sheet index 1..5: top / height in design px relative to the sheet top (y 224).
-// Equal 577 / 5 = 115.4 slots: TALK 0, CALL 115.4, GAMES 230.8, TABLE 346.2, STAY 461.6.
-const BINDER_TAB_H = 115.4;
+const BINDER_OPEN_MS = 1300;    // opening fan length (6 x 55ms stagger + 900ms + margin)
+// V37: tab slot per sheet index 1..6: top / height in design px relative to the sheet top (y 224).
+// Equal 577 / 6 = 96.1667 slots: TALK 0, WORDS 96.17, CALL 192.33, GAMES 288.5, TABLE 384.67, MEET 480.83.
+const BINDER_TAB_H = 96.17;
 const BINDER_TAB_GEO = [
   null,
-  { top: 0, h: 115.4 },
-  { top: 115.4, h: 115.4 },
-  { top: 230.8, h: 115.4 },
-  { top: 346.2, h: 115.4 },
-  { top: 461.6, h: 115.4 },
+  { top: 0, h: 96.17 },
+  { top: 96.17, h: 96.17 },
+  { top: 192.33, h: 96.17 },
+  { top: 288.5, h: 96.17 },
+  { top: 384.67, h: 96.17 },
+  { top: 480.83, h: 96.17 },
 ];
 const BINDER_SWIPE_MIN = 40;    // CSS px: left-to-right swipe flips one sheet back
 const binderState = { idx: 0, sheets: [], tabs: [], timer: 0, openTimer: 0, ready: false, swipeBlock: 0 };
@@ -278,7 +289,7 @@ function initBinder() {
   if (!stats) return;
   binderState.sheets = Array.from(stats.querySelectorAll(".bd-sheet"));
   binderState.tabs = Array.from(stats.querySelectorAll(".bd-tab"));
-  // V36: hand each tabbed sheet its die-cut tab slot (equal height for all 5 tabs)
+  // V37: hand each tabbed sheet its die-cut tab slot (6 equal-height tabs)
   binderState.sheets.forEach((sh, k) => {
     const g = BINDER_TAB_GEO[k];
     if (!g) return;

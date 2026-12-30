@@ -26,8 +26,8 @@ window.CALENDAR_DATA = {
       key: "2026-09",
       month: 9,
       title: "september recap",
-      // V36 (#43700): final confirmed hearts (added 5, 11, 24)
-      hearts: [4, 5, 11, 12, 13, 19, 20, 21, 24, 26, 27],
+      // V37 (#43991): 9/24 was NOT a day together — removed 24 (10 days: 4, 5, 11, 12, 13, 19, 20, 21, 26, 27)
+      hearts: [4, 5, 11, 12, 13, 19, 20, 21, 26, 27],
       days: {
       4: [
         { type: "image", hi: "./assets/cal/2026-09/hi/0904-01.jpg", thumb: "./assets/cal/2026-09/th/0904-01.jpg" },
