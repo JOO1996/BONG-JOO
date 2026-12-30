@@ -1,11 +1,11 @@
-/* 115万キロのフィルム service worker (V23)
+/* 115万キロのフィルム service worker (V24)
    Shell files (index.html, app.js, styles.css, data.js, calendar-data.js) are
    NETWORK-FIRST so a fresh deploy is picked up right away; they only fall back
    to the cache when offline. Images/fonts and other static assets are served
    cache-first with a background refresh. Range/media files (.mp3, .mp4) and
    cross-origin resources (Google Fonts, CDN) are not intercepted. */
 
-const CACHE = "bong-film-v23";
+const CACHE = "bong-film-v24";
 const SHELL_RE = /\/(index\.html|app\.js|styles\.css|data\.js|calendar-data\.js)$/;
 const PRECACHE = [
   "./",
@@ -24,6 +24,7 @@ const PRECACHE = [
   "./assets/card-2027.png",
   "./assets/opening-poster.jpg",
   "./assets/profile-ha.jpg",
+  "./assets/profile-ha-end.jpg",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
   "./assets/icon-maskable-512.png",

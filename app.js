@@ -595,6 +595,7 @@ function enterMenu(fromCassette) {
   if (vsub) vsub.classList.remove("is-on", "is-leaving");
   setHeroPlaying(false);
   setStatsPlaying(false);
+  setLetterOpen(false);
 
   // Screen 2: cards are dealt up from below, one after the other.
   // From the cassette the CSS deal delay waits for Screen 1's exit (1000ms) plus the
@@ -638,6 +639,7 @@ function showMain(dest, fresh) {
   closeLightbox();
   closeMovieModal();
   stopChatRoom();
+  setLetterOpen(false);
 
   // any section sub-page closes when the main page changes
   if (sub) sub.classList.remove("is-on", "is-leaving");
@@ -736,6 +738,7 @@ function closeToMenu() {
   if (a) a.classList.remove("is-sub-hidden");
   setHeroPlaying(false);
   setStatsPlaying(false);
+  setLetterOpen(false);
 
   clearTimeout(timers.part);
   vm.classList.remove("is-parting", "is-parted", "is-returning");
@@ -844,9 +847,9 @@ function updateMochungSections() {
   const sc = $("#archiveScroll");
   if (!sc) return;
   const h = sc.clientHeight || 1;
-  // V22: 5 sections — 0 hero, 1 chat, 2 calendar, 3 stats, 4 movies. The movies section can
-  // be taller than the viewport on phones, so the active section is the last one whose top
-  // passed the viewport midpoint probe instead of a fixed scrollTop / height index.
+  // V22: 5 sections -> V24: 6 sections — 0 hero, 1 chat, 2 calendar, 3 stats, 4 movies, 5 letter.
+  // The movies section can be taller than the viewport on phones, so the active section is the
+  // last one whose top passed the viewport midpoint probe instead of a fixed scrollTop / height index.
   const page = $("#archivePage");
   const secs = page ? Array.from(page.children).filter((el) => el.classList && el.classList.contains("mo-sec")) : [];
   let active = secs[0] || null;
@@ -854,10 +857,17 @@ function updateMochungSections() {
   for (let i = 0; i < secs.length; i++) {
     if (secs[i].offsetTop <= probe + 1) active = secs[i];
   }
-  const chatSec = $("#moChat"), cal = $("#moCal"), stats = $("#moStats"), movies = $("#moMovies");
+  const chatSec = $("#moChat"), cal = $("#moCal"), stats = $("#moStats"), movies = $("#moMovies"), letter = $("#moLetter");
   if (chatSec) chatSec.classList.toggle("is-in", active === chatSec);
   if (cal) cal.classList.toggle("is-in", active === cal);
   if (movies) movies.classList.toggle("is-in", active === movies);
+  if (letter) {
+    const wasLetter = letter.classList.contains("is-in");
+    const nowLetter = active === letter;
+    letter.classList.toggle("is-in", nowLetter);
+    // V24: leaving Section 6 resets it to the notification banner for the next visit
+    if (!nowLetter && wasLetter) setLetterOpen(false);
+  }
   if (stats) {
     const wasIn = stats.classList.contains("is-in");
     const nowIn = active === stats;
@@ -2658,6 +2668,48 @@ function initMovies() {
 }
 
 /* =========================================================
+   V24: Section 6 — the last message (2026.12.31)
+   Default state: Kakao-style notification banner (#ltNotif) on matte black.
+   Tapping it adds .is-letter on #moLetter -> the Digital Dark letter card (NOT a chatroom).
+   #ltBack returns to the notification state; NEXT : 2027 → cross-fades to the 2027 page
+   (the same showMain("2027") path the clover nav button uses).
+   ========================================================= */
+const letterState = { open: false };
+
+function setLetterOpen(open) {
+  const sec = $("#moLetter");
+  if (!sec) return;
+  letterState.open = !!open;
+  sec.classList.toggle("is-letter", letterState.open);
+  const notifView = $("#ltNotifView"), letView = $("#ltLetterView");
+  if (notifView) notifView.setAttribute("aria-hidden", letterState.open ? "true" : "false");
+  if (letView) letView.setAttribute("aria-hidden", letterState.open ? "false" : "true");
+  const notifBtn = $("#ltNotif"), backBtn = $("#ltBack"), nextBtn = $("#ltNext");
+  if (notifBtn) notifBtn.tabIndex = letterState.open ? -1 : 0;
+  if (backBtn) backBtn.tabIndex = letterState.open ? 0 : -1;
+  if (nextBtn) nextBtn.tabIndex = letterState.open ? 0 : -1;
+}
+
+function initLetter() {
+  const sec = $("#moLetter");
+  if (!sec) return;
+  const notif = $("#ltNotif"), back = $("#ltBack"), next = $("#ltNext");
+  if (notif) notif.addEventListener("click", () => setLetterOpen(true));
+  if (back) back.addEventListener("click", () => setLetterOpen(false));
+  if (next) next.addEventListener("click", () => {
+    setLetterOpen(false);
+    showMain("2027", false);
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && letterState.open && state.view === "2026") {
+      e.preventDefault();
+      setLetterOpen(false);
+    }
+  });
+  setLetterOpen(false);
+}
+
+/* =========================================================
    BOOT
    ========================================================= */
 let booted = false;
@@ -2673,6 +2725,7 @@ function init() {
   renderStats();
   initCrtVideo();
   initMovies();
+  initLetter();
   initKmCounter();
   registerServiceWorker();
   startMarquee();
