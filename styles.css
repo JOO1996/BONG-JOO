@@ -1566,25 +1566,56 @@ button.cal-cell:active { transform: scale(0.965); }
   user-select: none;
 }
 
-/* ---------- right-edge die-cut tabs (buttons over the photo's 5 cream tabs) ---------- */
+/* ---------- V35 die-cut index tabs: each tab is glued to its OWN sheet face ----------
+   Measured from the tab-less binder photo: the tabs stick out 38 design px right of the
+   paper edge (x 590 -> 628) in 5 slots whose tops (relative to the sheet top, y 224) are
+   -2 / 130.5 / 239.5 / 347.5 / 455.5. A tab is a cream cardstock die-cut with rounded outer
+   corners (radius 12), the same warm paper grain as the page and a soft shadow on the
+   leather. Front face = right-edge tab (a real button); back face = the same tab mirrored
+   onto the LEFT edge, so it rides with the sheet when the leaf flips over the spine. */
 .binder-tabs {
   position: absolute;
   inset: 0;
   z-index: 400;
   pointer-events: none;
 }
+/* transparent hit targets sitting on the LEFT-edge tabs (only while their sheet is flipped) */
+.bd-ltab {
+  position: absolute;
+  left: calc(-2 * var(--u));
+  width: calc(48 * var(--u));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.bd-ltab.is-on { pointer-events: auto; }
+.bd-ltab:focus-visible { outline: 1px solid rgba(110, 27, 34, 0.65); outline-offset: calc(-4 * var(--u)); border-radius: calc(6 * var(--u)); }
 .bd-tab {
   position: absolute;
-  left: calc(588 * var(--u));
-  width: calc(42 * var(--u));
-  height: calc(108 * var(--u));
+  /* V35 (#43652): overlap the sheet edge by 2px and paint the SAME paper.jpg with the sheet's
+     own 346x577 stretch, aligned to the sheet origin -> one seamless piece of cotton paper,
+     zero seam / inner shadow. Only the outer curved edge casts a soft drop shadow. */
+  left: calc(100% - 2 * var(--u));
+  top: calc(var(--tab-top, 0) * var(--u));
+  width: calc(40 * var(--u));
+  height: calc(var(--tab-h, 108) * var(--u));
   display: flex;
   align-items: center;
   justify-content: center;
   margin: 0;
   padding: 0;
   border: 0;
-  background: none;
+  border-radius: 0 calc(12 * var(--u)) calc(12 * var(--u)) 0;
+  background-color: #e7e1d3;
+  background-image: url("./assets/binder/paper.jpg");
+  background-repeat: no-repeat;
+  background-size: calc(346 * var(--u)) calc(577 * var(--u));
+  background-position: calc(-344 * var(--u)) calc(-1 * var(--tab-top, 0) * var(--u));
+  filter: drop-shadow(calc(2.2 * var(--u)) calc(1.4 * var(--u)) calc(2.4 * var(--u)) rgba(0, 0, 0, 0.42));
   pointer-events: auto;
   cursor: pointer;
   writing-mode: vertical-rl;
@@ -1598,13 +1629,37 @@ button.cal-cell:active { transform: scale(0.965); }
   -webkit-tap-highlight-color: transparent;
   transition: color 0.28s var(--ease);
 }
-.bd-tab-talk { top: calc(242 * var(--u)); }
-.bd-tab-call { top: calc(353 * var(--u)); }
-.bd-tab-games { top: calc(462 * var(--u)); }
-.bd-tab-table { top: calc(569.5 * var(--u)); }
-.bd-tab-stay { top: calc(677.5 * var(--u)); }
 .bd-tab.is-active { color: var(--bd-hot); font-weight: 600; }
-.bd-tab:focus-visible { outline: 1px solid rgba(110, 27, 34, 0.65); outline-offset: calc(-4 * var(--u)); border-radius: calc(4 * var(--u)); }
+.bd-tab:focus-visible { outline: 1px solid rgba(110, 27, 34, 0.65); outline-offset: calc(-4 * var(--u)); border-radius: calc(6 * var(--u)); }
+/* the same cream die-cut tab on the sheet's BACK face: after the flip it protrudes on the
+   LEFT edge of the flipped stack (page x 2..40) — upright and readable, not mirrored. Same
+   2px overlap + aligned paper.jpg texture as the front tab -> no seam on this side either. */
+.bd-tab-back {
+  position: absolute;
+  left: calc(-38 * var(--u));
+  top: calc(var(--tab-top, 0) * var(--u));
+  width: calc(40 * var(--u));
+  height: calc(var(--tab-h, 108) * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: calc(12 * var(--u)) 0 0 calc(12 * var(--u));
+  background-color: #e3ddcf;
+  background-image: url("./assets/binder/paper.jpg");
+  background-repeat: no-repeat;
+  background-size: calc(346 * var(--u)) calc(577 * var(--u));
+  background-position: calc(38 * var(--u)) calc(-1 * var(--tab-top, 0) * var(--u));
+  filter: drop-shadow(calc(-2.2 * var(--u)) calc(1.4 * var(--u)) calc(2.4 * var(--u)) rgba(0, 0, 0, 0.42));
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-family: var(--bd-mono);
+  font-size: calc(8.5 * var(--u));
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  color: rgba(42, 32, 24, 0.66);
+  pointer-events: none;
+}
 
 /* ---------- double-spread sheets ---------- */
 .binder-sheets {
@@ -1637,7 +1692,7 @@ button.cal-cell:active { transform: scale(0.965); }
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   border-radius: calc(2 * var(--u));
-  overflow: hidden;
+  overflow: visible; /* V35: the die-cut tab protrudes beyond the paper face */
 }
 .bd-front {
   background: #e7e1d3 url("./assets/binder/paper.jpg") center / 100% 100% no-repeat;
@@ -1645,6 +1700,13 @@ button.cal-cell:active { transform: scale(0.965); }
 .bd-back {
   transform: rotateY(180deg);
   background: #e3ddcf url("./assets/binder/paper.jpg") center / 100% 100% no-repeat;
+  /* V35: a flipped leaf rests on the LEFT stack at page x 40..172 (sheet-local p 212..346), its
+     die-cut tab protrudes at page x 2..40 (back-local q -38..0). Clip the back face to exactly
+     that footprint (+ 6px for the tab's shadow) so nothing paints over the silver spine. The
+     back face is hidden while its sheet is on the right (backface-visibility), so this crop
+     only ever shows once the sheet has flipped over the spine. */
+  clip-path: inset(0 calc(214 * var(--u)) 0 calc(-44 * var(--u)));
+  -webkit-clip-path: inset(0 calc(214 * var(--u)) 0 calc(-44 * var(--u)));
 }
 /* turned-page back: paper edge shadow + spine shadow (symmetric box-shadow so the 180deg
    rotation never flips the light direction) */
@@ -1657,8 +1719,9 @@ button.cal-cell:active { transform: scale(0.965); }
     linear-gradient(to right, rgba(46, 30, 20, 0.30) 0%, rgba(46, 30, 20, 0.10) 5%, rgba(46, 30, 20, 0) 15%),
     linear-gradient(to bottom, rgba(46, 30, 20, 0.05) 0%, rgba(46, 30, 20, 0) 6%, rgba(46, 30, 20, 0) 96%, rgba(46, 30, 20, 0.26) 100%);
 }
-/* the turned top leaf: soft halo shadow so the stack of paper edges under it reads */
-.bd-sheet.is-turned .bd-back { box-shadow: 0 0 calc(6 * var(--u)) rgba(18, 12, 8, 0.36); }
+/* the turned top leaf: soft drop shadow around the cropped paper + its tab so the stack of
+   paper edges under it reads */
+.bd-sheet.is-turned .bd-back { filter: drop-shadow(calc(-1 * var(--u)) calc(1.2 * var(--u)) calc(2.4 * var(--u)) rgba(8, 6, 4, 0.5)); }
 
 /* V34 open animation: the whole stack fans down from the spine as the binder opens */
 .mo-stats.is-opening .bd-sheet {
@@ -1703,7 +1766,9 @@ button.cal-cell:active { transform: scale(0.965); }
 .binder-left:focus-visible { outline: 1px solid rgba(110, 27, 34, 0.55); outline-offset: calc(-6 * var(--u)); }
 .binder-left-lbl {
   position: absolute;
-  left: calc(26 * var(--u));
+  /* V35: the flipped stack now ends at page x 40 (its die-cut tab sticks out at 2..40), so the
+     BACK label sits inside the visible left page (x 40..172) */
+  left: calc(62 * var(--u));
   bottom: calc(36 * var(--u));
   font-family: var(--bd-mono);
   font-size: calc(8 * var(--u));
@@ -1961,7 +2026,7 @@ button.cal-cell:active { transform: scale(0.965); }
   .bd-fpair { gap: 7px; }
   .bd-cap { font-size: 5.6px; }
   .bd-vsub { font-size: 5.8px; letter-spacing: 0.1em; }
-  .bd-tab { font-size: 7px; letter-spacing: 0.08em; }
+  .bd-tab, .bd-tab-back { font-size: 7px; letter-spacing: 0.08em; }
   .binder-left-lbl { font-size: 6px; }
   /* phone: the three STAY polaroids step down one row so every date caption stays clear
      (the floored caption type is wider than its 768 design width) */

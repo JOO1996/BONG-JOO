@@ -168,13 +168,21 @@ function renderStats() {
    edges read as a stack. Tapping the left page stack flips one sheet back to the right;
    tapping an earlier tab flips back to that tab. Entering #moStats resets to the cover and
    plays the opening fan (binderOpen + bdFanIn).
+   V35: the 5 die-cut tabs are now REAL paper tabs glued to their own sheet (front face = right
+   edge tab, back face = the same tab mirrored onto the LEFT edge). A leaf that has flipped over
+   the spine rests at page x 40..172 on the LEFT stack with its tab protruding at page x 2..40,
+   so the right edge of a flipped chapter shows bare black leather where its tab used to be.
+   BINDER_TURN_SHIFT slides the flipped leaf right so its OUTER edge (p 346) lands at x 40:
+   page x = 244 - p - BINDER_TURN_SHIFT = 386 - p. The back face is clipped to that footprint.
    ========================================================= */
 const BINDER_DUR = 820;         // must match .bd-sheet transition-duration (0.82s)
 const BINDER_STAGGER = 55;      // ms between consecutive leaves in one multi-sheet flip
-const BINDER_HINGE_SHIFT = 72;  // design px: 244 (sheet hinge) -> 172 (left edge of the spine)
+const BINDER_TURN_SHIFT = -142; // design px: turned leaf outer edge (p 346) rests at page x 40
 const BINDER_DEPTH_DY = 3.0;    // design px each deeper turned leaf drops (paper thickness)
 const BINDER_OPEN_MS = 1300;    // opening fan length (5 x 55ms stagger + 900ms + margin)
-const binderState = { idx: 0, sheets: [], tabs: [], timer: 0, openTimer: 0, ready: false };
+// tab slot per sheet index 1..5: top / height in design px relative to the sheet top (y 224)
+const BINDER_TAB_GEO = [null, { top: -2, h: 133 }, { top: 130.5, h: 109 }, { top: 239.5, h: 108 }, { top: 347.5, h: 108 }, { top: 455.5, h: 107 }];
+const binderState = { idx: 0, sheets: [], tabs: [], ltabs: [], timer: 0, openTimer: 0, ready: false };
 
 function binderSheetZ(k, idx) {
   return k < idx ? 20 + k : 100 - k;
@@ -184,16 +192,28 @@ function binderTransform(k, idx) {
   if (k >= idx) return "rotateY(0deg) translateX(0px) translateY(0px)";
   const depth = idx - 1 - k;
   const dy = (depth * BINDER_DEPTH_DY).toFixed(2);
-  return "rotateY(-180deg) translateX(calc(" + BINDER_HINGE_SHIFT + " * var(--u))) translateY(calc(" + dy + " * var(--u)))";
+  return "rotateY(-180deg) translateX(calc(" + BINDER_TURN_SHIFT + " * var(--u))) translateY(calc(" + dy + " * var(--u)))";
 }
 
 function binderPaint() {
   const idx = binderState.idx;
   const stats = document.getElementById("moStats");
-  binderState.tabs.forEach((t, i) => {
-    const on = (i + 1) === idx;
+  binderState.tabs.forEach((t) => {
+    const on = parseInt(t.dataset.to, 10) === idx;
     t.classList.toggle("is-active", on);
     t.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  // left-edge tabs: only the sheets already flipped onto the LEFT stack show theirs
+  binderState.ltabs.forEach((b) => {
+    const k = parseInt(b.dataset.to, 10);
+    const g = BINDER_TAB_GEO[k];
+    const on = k < idx && !!g;
+    b.classList.toggle("is-on", on);
+    if (on) {
+      const top = 224 + g.top + (idx - 1 - k) * BINDER_DEPTH_DY;
+      b.style.top = "calc(" + top.toFixed(1) + " * var(--u))";
+      b.style.height = "calc(" + g.h + " * var(--u))";
+    }
   });
   if (stats) stats.classList.toggle("has-left", idx > 0);
   binderState.sheets.forEach((sh, k) => sh.classList.toggle("is-turned", k < idx));
@@ -258,8 +278,19 @@ function initBinder() {
   if (!stats) return;
   binderState.sheets = Array.from(stats.querySelectorAll(".bd-sheet"));
   binderState.tabs = Array.from(stats.querySelectorAll(".bd-tab"));
-  binderState.tabs.forEach((tab, i) => {
-    tab.addEventListener("click", () => binderSet(i + 1));
+  binderState.ltabs = Array.from(stats.querySelectorAll(".bd-ltab"));
+  // V35: hand each tabbed sheet its die-cut tab slot (front tab + back tab use these vars)
+  binderState.sheets.forEach((sh, k) => {
+    const g = BINDER_TAB_GEO[k];
+    if (!g) return;
+    sh.style.setProperty("--tab-top", g.top);
+    sh.style.setProperty("--tab-h", g.h);
+  });
+  binderState.tabs.forEach((tab) => {
+    tab.addEventListener("click", () => binderSet(parseInt(tab.dataset.to, 10)));
+  });
+  binderState.ltabs.forEach((tab) => {
+    tab.addEventListener("click", () => binderSet(parseInt(tab.dataset.to, 10)));
   });
   const left = document.getElementById("binderLeft");
   if (left) left.addEventListener("click", () => binderSet(binderState.idx - 1));
@@ -386,6 +417,37 @@ function bgmSwapActive() {
   return !!(voiceState.ducked && voiceState.bgmMode === "swap" && !voiceState.swapFailed && voiceState.bgmLow);
 }
 
+/* V35 (real-device iOS Safari fix, #43641): iOS only lets an <audio> element start from a
+   user gesture it was unlocked in. bgmLowAudio is a SECOND element, so it must be unlocked
+   (play muted + pause) inside the very first gesture (PIN unlock / play button / first tap),
+   otherwise its play() is rejected later and the ducked handoff never happens. */
+function unlockBgmLow() {
+  const low = voiceState.bgmLow;
+  if (!low || voiceState.lowUnlocked) return;
+  try {
+    low.muted = true;
+    const p = low.play();
+    if (p && typeof p.then === "function") {
+      p.then(() => {
+        voiceState.lowUnlocked = true;
+        if (!voiceState.ducked) {
+          try { low.pause(); } catch (e) { /* ignore */ }
+          try { low.currentTime = 0; } catch (e) { /* ignore */ }
+        }
+        try { low.muted = false; } catch (e) { /* ignore */ }
+      }).catch(() => {
+        try { low.muted = false; } catch (e) { /* ignore */ }
+      });
+    } else {
+      voiceState.lowUnlocked = true;
+      if (!voiceState.ducked) { try { low.pause(); } catch (e) { /* ignore */ } }
+      low.muted = false;
+    }
+  } catch (e) {
+    try { low.muted = false; } catch (e2) { /* ignore */ }
+  }
+}
+
 function bgmIsPlaying() {
   if (bgmSwapActive()) return !voiceState.bgmLow.paused && !voiceState.bgmLow.ended;
   return !audio.paused && !audio.ended;
@@ -405,6 +467,10 @@ function initAudio() {
   setAudioSessionPlayback();
   ["pointerdown", "touchstart", "keydown", "click"].forEach((ev) => {
     document.addEventListener(ev, setAudioSessionPlayback, { once: true, capture: true, passive: true });
+  });
+  // V35: unlock the second <audio> (bgmLowAudio) in the very first user gesture too.
+  ["pointerdown", "touchstart", "click"].forEach((ev) => {
+    document.addEventListener(ev, unlockBgmLow, { once: true, capture: true, passive: true });
   });
   audio.src = (DATA.meta && DATA.meta.audioSrc) || "./assets/bgm-115.mp3";
   audio.loop = true;
@@ -447,6 +513,31 @@ function initAudio() {
 
 function tryPlayAudio() {
   if (!audioReady) return;
+  // V35: while a voice clip is playing in iOS swap mode the LOUD main audio must never start:
+  // only the quiet bgmLowAudio may play (and if it fails, the voice plays over silence).
+  if (voiceState.ducked && voiceState.bgmMode === "swap") {
+    const low = voiceState.bgmLow;
+    if (low && !voiceState.swapFailed) {
+      try {
+        low.muted = false;
+        const p = low.play();
+        updateAudioUI();
+        if (p && typeof p.then === "function") p.then(updateAudioUI).catch(() => { voiceState.swapFailed = true; updateAudioUI(); });
+      } catch (e) {
+        voiceState.swapFailed = true;
+        updateAudioUI();
+      }
+    } else if (low && voiceState.swapFailed && !low.ended) {
+      // retry the quiet element only — never the loud one
+      try {
+        low.muted = false;
+        const p = low.play();
+        if (p && typeof p.then === "function") p.then(() => { voiceState.swapFailed = false; updateAudioUI(); }).catch(updateAudioUI);
+      } catch (e) { /* ignore */ }
+    }
+    updateAudioUI();
+    return;
+  }
   if (bgmSwapActive()) {
     // iOS ducked handoff: the low-volume BGM element is the audible source right now
     try {
@@ -471,10 +562,13 @@ function tryPlayAudio() {
 
 function togglePlay() {
   setAudioSessionPlayback();
-  if (bgmSwapActive()) {
-    // V33: the user taps play/pause while a voice track is ducking the BGM on iOS.
+  unlockBgmLow();
+  if (voiceState.ducked && voiceState.bgmMode === "swap") {
+    // V35: the user taps play/pause while a voice track is ducking the BGM on iOS.
+    // ONLY the quiet bgmLowAudio is toggled here — the loud main audio stays paused.
     const low = voiceState.bgmLow;
-    if (!low.paused) {
+    const lowPlaying = !!(low && !low.paused && !low.ended);
+    if (lowPlaying) {
       // pause BOTH cleanly and remember that the user paused it on purpose
       const t = low.currentTime || 0;
       voiceState.bgmWasPlaying = false;
@@ -486,10 +580,13 @@ function togglePlay() {
       // resume the quiet BGM under the voice
       voiceState.userPausedBgm = false;
       voiceState.bgmWasPlaying = true;
-      try {
-        const p = low.play();
-        if (p && typeof p.then === "function") p.catch(() => {});
-      } catch (e) { /* ignore */ }
+      if (low) {
+        try {
+          low.muted = false;
+          const p = low.play();
+          if (p && typeof p.then === "function") p.then(() => { voiceState.swapFailed = false; updateAudioUI(); }).catch(() => { voiceState.swapFailed = true; updateAudioUI(); });
+        } catch (e) { /* ignore */ }
+      }
     }
     updateAudioUI();
     updateScrub();
@@ -2574,6 +2671,7 @@ function setupPinWindow() {
 
     // MUST stay synchronous inside the input gesture for iOS/iPadOS audio autoplay.
     tryPlayAudio();
+    unlockBgmLow();
     updateAudioUI();
 
     // Stay on the cassette for 6.0 seconds with reels spinning and music flowing.
@@ -3545,6 +3643,8 @@ const voiceState = {
   bgmWasPlaying: false,
   userPausedBgm: false,
   swapFailed: false,
+  lowUnlocked: false,   // V35: bgmLowAudio was unlocked inside the first user gesture (iOS Safari)
+  swapTick: 0,          // V35: guard tick that keeps the loud main BGM paused while a voice plays
   duckRaf: 0,
   duckTimer: 0,
   errEl: null,
@@ -3767,6 +3867,16 @@ function voicePlayElement(row, token) {
 }
 
 /* ---- BGM ducking: direct volume (desktop/Android) vs element swap (iOS Safari) ---- */
+/* V35 guard tick: while a voice clip plays in iOS swap mode the loud main audio must stay
+   paused no matter what else tries to resume it. */
+function voiceSwapTick() {
+  if (!voiceState.ducked || voiceState.bgmMode !== "swap") return;
+  if (voiceState.playing && !audio.paused) {
+    try { audio.pause(); } catch (e) { /* ignore */ }
+    updateAudioUI();
+  }
+}
+
 function voiceDuckOn() {
   if (voiceState.ducked) return;
   voiceState.ducked = true;
@@ -3780,29 +3890,40 @@ function voiceDuckOn() {
   // iOS/iPadOS Safari: audio.volume is read-only -> hand the beat to bgmLowAudio.
   const low = voiceState.bgmLow;
   const wasPlaying = !audio.paused && !audio.ended;
+  const at = audio.currentTime || 0;
   voiceState.bgmWasPlaying = wasPlaying;
-  if (!low) return;
-  voiceEnsureLowLoaded();
-  try { low.currentTime = audio.currentTime || 0; } catch (e) { /* ignore */ }
-  if (!wasPlaying) return;
-  let p = null;
-  try { p = low.play(); } catch (e) { p = null; }
-  if (p && typeof p.then === "function") {
-    p.catch(() => {
-      // The handoff could not start: keep the main BGM audible rather than silent.
-      if (!voiceState.ducked || voiceState.bgmMode !== "swap") return;
-      voiceState.swapFailed = true;
-      try { audio.play(); } catch (e) { /* ignore */ }
-      updateAudioUI();
-    });
-  }
+  // V35 (#43641): ALWAYS pause the full-volume main BGM immediately — even if bgmLowAudio
+  // cannot start (e.g. iOS refused the second element). The voice then plays over silence
+  // instead of the loud main track blasting over it; the handoff resumes it on pause/end.
   try { audio.pause(); } catch (e) { /* ignore */ }
+  if (low) {
+    voiceEnsureLowLoaded();
+    try { low.muted = false; } catch (e) { /* ignore */ }
+    try { low.currentTime = at; } catch (e) { /* ignore */ }
+    if (wasPlaying) {
+      let p = null;
+      try { p = low.play(); } catch (e) { p = null; }
+      if (p && typeof p.then === "function") {
+        p.catch(() => {
+          // The handoff could not start: NEVER restart the loud main audio while the voice plays.
+          if (!voiceState.ducked || voiceState.bgmMode !== "swap") return;
+          voiceState.swapFailed = true;
+          updateAudioUI();
+        });
+      }
+    }
+  } else {
+    voiceState.swapFailed = true;
+  }
+  if (voiceState.swapTick) clearInterval(voiceState.swapTick);
+  voiceState.swapTick = setInterval(voiceSwapTick, 200);
   updateAudioUI();
 }
 
 function voiceDuckOff() {
   if (!voiceState.ducked) return;
   voiceState.ducked = false;
+  if (voiceState.swapTick) { clearInterval(voiceState.swapTick); voiceState.swapTick = 0; }
   const mode = voiceState.bgmMode || "direct";
   if (mode === "direct") {
     voiceRampBgm(1, VOICE_DUCK_UP_MS);
@@ -3812,23 +3933,20 @@ function voiceDuckOff() {
     updateAudioUI();
     return;
   }
-  if (voiceState.swapFailed) {
-    voiceState.bgmWasPlaying = false;
-    voiceState.userPausedBgm = false;
-    voiceState.swapFailed = false;
-    updateAudioUI();
-    return;
-  }
   const low = voiceState.bgmLow;
   const wasPlaying = voiceState.bgmWasPlaying;
   const userPaused = voiceState.userPausedBgm;
-  let t = 0;
-  if (low) t = low.currentTime || 0;
+  const failed = voiceState.swapFailed;
+  voiceState.swapFailed = false;
+  // where to resume the main audio: the quiet element's position when it really took over,
+  // otherwise the main audio never moved (it was paused in place while the voice played)
+  let t = audio.currentTime || 0;
+  if (low && !failed) t = low.currentTime || 0;
+  if (low) { try { low.pause(); } catch (e) { /* ignore */ } }
   if (wasPlaying && !userPaused) {
     try { audio.currentTime = Math.min(t, Math.max(0, currentTot() - 0.05)); } catch (e) { /* ignore */ }
     tryPlayAudio();
   }
-  if (low) { try { low.pause(); } catch (e) { /* ignore */ } }
   voiceState.bgmWasPlaying = false;
   voiceState.userPausedBgm = false;
   updateAudioUI();
@@ -3837,6 +3955,7 @@ function voiceDuckOff() {
 
 function voiceToggleTrack(row) {
   setAudioSessionPlayback();
+  unlockBgmLow();
   const src = row.dataset.src || "";
   const sameRow = voiceState.currentRow === row;
   if (!sameRow && !src) return;

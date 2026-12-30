@@ -239,25 +239,31 @@
             </div>
           </section>
 
-          <!-- V34 Section 4: 2026 STATS — Matte Black Pebbled Leather 6-Ring Archive Binder (5 tabs).
+          <!-- V35 Section 4: 2026 STATS — Matte Black Pebbled Leather 6-Ring Archive Binder (5 tabs).
                Base photo assets/binder/binder-black.jpg (matte black pebbled leather, brushed silver
-               6-ring spine, 5 die-cut ivory right-edge tabs). Each tab is a real paper sheet; the
-               ordered stack is [cover, talk, call, games, table, stay]. Tapping a right-edge tab flips
-               every earlier sheet over the silver 6-ring spine onto the LEFT page stack (rotateY(-180deg)
-               about the spine); tapping the left page stack or an earlier tab flips them back left-to-right.
-               The TALK and CALL numbers are driven by window.STATS_DATA (renderStats in app.js); GAMES,
-               TABLE and STAY are static. All photos carry the warm vintage film grade (.bd-vin), no B&W. -->
+               6-ring spine, NO baked-in tabs — pure leather behind the paper edge). Each chapter is a
+               real paper sheet carrying its OWN die-cut cream tab on both faces; the ordered stack is
+               [cover, talk, call, games, table, stay]. Tapping a right-edge tab flips every earlier
+               sheet over the silver 6-ring spine onto the LEFT stack (rotateY(-180deg) about the
+               spine) where its tab now protrudes on the LEFT edge (page x 2..40) and the right edge
+               shows bare black leather; tapping a left tab, the left page stack (BACK) or an earlier
+               tab flips them back left-to-right. The TALK and CALL numbers are driven by
+               window.STATS_DATA (renderStats in app.js); GAMES, TABLE and STAY are static. All photos
+               carry the warm vintage film grade (.bd-vin), no B&W. -->
           <section class="mo-sec mo-stats" id="moStats" aria-label="2026 STATS">
             <div class="binder-wrap">
               <div class="binder-canvas" id="binderCanvas">
                 <img class="binder-bg" src="./assets/binder/binder-black.jpg" alt="" draggable="false" aria-hidden="true">
 
-                <div class="binder-tabs" id="binderTabs" role="tablist" aria-label="ARCHIVE BINDER TABS">
-                  <button class="bd-tab bd-tab-talk" type="button" role="tab" id="bdTabTalk" data-tab="talk" aria-controls="bdSheetTalk" aria-selected="false">TALK</button>
-                  <button class="bd-tab bd-tab-call" type="button" role="tab" id="bdTabCall" data-tab="call" aria-controls="bdSheetCall" aria-selected="false">CALL</button>
-                  <button class="bd-tab bd-tab-games" type="button" role="tab" id="bdTabGames" data-tab="games" aria-controls="bdSheetGames" aria-selected="false">GAMES</button>
-                  <button class="bd-tab bd-tab-table" type="button" role="tab" id="bdTabTable" data-tab="table" aria-controls="bdSheetTable" aria-selected="false">TABLE</button>
-                  <button class="bd-tab bd-tab-stay" type="button" role="tab" id="bdTabStay" data-tab="stay" aria-controls="bdSheetStay" aria-selected="false">STAY</button>
+                <!-- V35: LEFT-edge die-cut tabs. The visible tabs are glued to the back face of each
+                     flipped sheet (they ride with it over the spine); these transparent hit targets
+                     sit above #binderLeft (z 400) so tapping a left tab flips straight back to that
+                     chapter. The 5 right-edge tabs are real buttons attached to each sheet's front. -->
+                <div class="binder-tabs" id="binderTabs" aria-label="ARCHIVE BINDER LEFT TABS">
+                  <button class="bd-ltab bd-ltab-talk" type="button" data-to="1" data-ltab="talk" tabindex="-1" aria-label="TALK 탭으로 돌아가기"></button>
+                  <button class="bd-ltab bd-ltab-call" type="button" data-to="2" data-ltab="call" tabindex="-1" aria-label="CALL 탭으로 돌아가기"></button>
+                  <button class="bd-ltab bd-ltab-games" type="button" data-to="3" data-ltab="games" tabindex="-1" aria-label="GAMES 탭으로 돌아가기"></button>
+                  <button class="bd-ltab bd-ltab-table" type="button" data-to="4" data-ltab="table" tabindex="-1" aria-label="TABLE 탭으로 돌아가기"></button>
                 </div>
 
                 <div class="binder-sheets" id="binderSheets">
@@ -306,8 +312,9 @@
                         </div>
                         <footer class="bd-foot"><span class="bd-fpair"><span>BONG <b id="bdTalkBong">9,869</b></span><span>JOO <b id="bdTalkJoo">9,266</b></span></span><span class="bd-foot-r">01 / 05</span></footer>
                       </div>
+                      <button class="bd-tab bd-tab-talk" type="button" role="tab" id="bdTabTalk" data-tab="talk" data-to="1" aria-controls="bdSheetTalk" aria-selected="false">TALK</button>
                     </div>
-                    <div class="bd-face bd-back" aria-hidden="true"></div>
+                    <div class="bd-face bd-back" aria-hidden="true"><span class="bd-tab-back bd-tab-back-talk">TALK</span></div>
                   </article>
 
                   <!-- SHEET 2 (CALL) — driven by window.STATS_DATA -->
@@ -336,8 +343,9 @@
                           <div class="bd-frow"><span id="bdCallLongest">LONGEST <b>08.29 (2h 46m)</b></span></div>
                         </footer>
                       </div>
+                      <button class="bd-tab bd-tab-call" type="button" role="tab" id="bdTabCall" data-tab="call" data-to="2" aria-controls="bdSheetCall" aria-selected="false">CALL</button>
                     </div>
-                    <div class="bd-face bd-back" aria-hidden="true"></div>
+                    <div class="bd-face bd-back" aria-hidden="true"><span class="bd-tab-back bd-tab-back-call">CALL</span></div>
                   </article>
 
                   <!-- SHEET 3 (GAMES) — 13 Games, top 4 (TEXAS HOLD'EM 4 + LEAGUE OF LEGENDS 4 hot), date-only captions -->
@@ -366,8 +374,9 @@
                         </div>
                         <footer class="bd-foot"><span>GAME NIGHT</span><span class="bd-foot-r">03 / 05</span></footer>
                       </div>
+                      <button class="bd-tab bd-tab-games" type="button" role="tab" id="bdTabGames" data-tab="games" data-to="3" aria-controls="bdSheetGames" aria-selected="false">GAMES</button>
                     </div>
-                    <div class="bd-face bd-back" aria-hidden="true"></div>
+                    <div class="bd-face bd-back" aria-hidden="true"><span class="bd-tab-back bd-tab-back-games">GAMES</span></div>
                   </article>
 
                   <!-- SHEET 4 (TABLE) — Home Table / CHEF BONG, no top-right kicker text, no bottom-left note -->
@@ -397,8 +406,9 @@
                         </div>
                         <footer class="bd-foot"><span class="bd-foot-l"></span><span class="bd-foot-r">04 / 05</span></footer>
                       </div>
+                      <button class="bd-tab bd-tab-table" type="button" role="tab" id="bdTabTable" data-tab="table" data-to="4" aria-controls="bdSheetTable" aria-selected="false">TABLE</button>
                     </div>
-                    <div class="bd-face bd-back" aria-hidden="true"></div>
+                    <div class="bd-face bd-back" aria-hidden="true"><span class="bd-tab-back bd-tab-back-table">TABLE</span></div>
                   </article>
 
                   <!-- SHEET 5 (STAY) — 13+ nights together, 3 overlapping polaroids, date-only captions -->
@@ -419,8 +429,9 @@
                         </div>
                         <footer class="bd-foot"><span>COUNT PENDING FINAL LOG</span><span class="bd-foot-r">05 / 05</span></footer>
                       </div>
+                      <button class="bd-tab bd-tab-stay" type="button" role="tab" id="bdTabStay" data-tab="stay" data-to="5" aria-controls="bdSheetStay" aria-selected="false">STAY</button>
                     </div>
-                    <div class="bd-face bd-back" aria-hidden="true"></div>
+                    <div class="bd-face bd-back" aria-hidden="true"><span class="bd-tab-back bd-tab-back-stay">STAY</span></div>
                   </article>
 
                 </div>
