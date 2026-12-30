@@ -3717,8 +3717,9 @@ body.is-in-chat .player-bar {
 /* =========================================================
    V27: 2027 — AMERICAN VINTAGE HOLD'EM BUCKET TABLE
    Approved mockups: work/bong-event-design/holdem2027/mockup-final-table-v3.png
-   and mockup-final-10c-open-v2.png. #42570 color update: the JOO heart icon and the
-   bottom J chip are deeper vintage oxblood burgundy #6E1B22 (chip border
+   and mockup-final-10c-open-v2.png. #42570 color update: the bottom J chip is deeper
+   vintage oxblood burgundy #6E1B22; V29 (#42765) keeps burgundy only on the COUPLE ♥
+   row icon (JOO ♦ row icon back to cream #efe6d5) (chip border
    rgba(246,239,228,0.45), matching the card-back checkerboard burgundy).
    Layout: .hem-stage is a size container (the app stage box) so every size below is
    in cqw and scales with --stage-w; the phone layout (<= 600px) is its own 390 design.

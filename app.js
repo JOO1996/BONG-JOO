@@ -2834,8 +2834,9 @@ function initLetter() {
 /* =========================================================
    V27/V28: 2027 BUCKET LIST — VINTAGE HOLD'EM TABLE
    Approved mockups: work/bong-event-design/holdem2027/mockup-final-table-v3.png
-   and mockup-final-10c-open-v2.png, with the #42570 color update (JOO row icon and
-   bottom J chip = deeper vintage oxblood burgundy #6E1B22).
+   and mockup-final-10c-open-v2.png, with the #42570 color update (bottom J chip =
+   deeper vintage oxblood burgundy #6E1B22). V29 (#42765): burgundy row icon only on
+   COUPLE ♥; JOO ♦ row icon back to cream #efe6d5 (BONG ♣ cream as before).
    V28: header = "2027 BUCKET LIST"; chip-bar centre = "EACH +5 / COUPLE +10";
    BONG ♣ / JOO ♦ / COUPLE ♥ (#42710); dealer-throw deal motion from one top-centre
    shoe with spinning burn cards (180ms stagger, 540ms flight); J/Q rank glyphs shortened
@@ -2864,12 +2865,13 @@ const HOLDEM_SUIT_SVG = {
   diamond: '<svg class="hem-suit hc-suit" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8 21 12l-9 10.2L3 12Z"/></svg>',
 };
 
-// V28 (#42710): JOO and COUPLE swap suits — BONG ♣ (charcoal indices), JOO ♦ (burgundy
-// row icon + burgundy indices), COUPLE ♥ (cream row icon + burgundy indices).
+// V29 (#42765 "아니 버건디하트는 커플에만"): burgundy is only for the COUPLE row —
+// BONG ♣ cream row icon + charcoal indices, JOO ♦ cream row icon + burgundy indices,
+// COUPLE ♥ burgundy row icon + burgundy indices; bottom J chip stays #6E1B22.
 const HOLDEM_ROWS = [
   { key: "bong", name: "BONG", suit: "club", glyph: "♣", header: "#efe6d5", ink: "#3d2e22", pts: 5, reward: { bong: 5, joo: 0 } },
-  { key: "joo", name: "JOO", suit: "diamond", glyph: "♦", header: "#6E1B22", ink: "#6E1B22", pts: 5, reward: { bong: 0, joo: 5 } },
-  { key: "couple", name: "COUPLE", suit: "heart", glyph: "♥", header: "#efe6d5", ink: "#6E1B22", pts: 10, reward: { bong: 10, joo: 10 } },
+  { key: "joo", name: "JOO", suit: "diamond", glyph: "♦", header: "#efe6d5", ink: "#6E1B22", pts: 5, reward: { bong: 0, joo: 5 } },
+  { key: "couple", name: "COUPLE", suit: "heart", glyph: "♥", header: "#6E1B22", ink: "#6E1B22", pts: 10, reward: { bong: 10, joo: 10 } },
 ];
 const HOLDEM_RANKS = ["10", "J", "Q", "K", "A"];
 const HOLDEM_BACK = "./assets/holdem2027/card-back-us-vintage-clean.png";
