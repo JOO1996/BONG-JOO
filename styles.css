@@ -1353,8 +1353,13 @@ button.cal-cell:active { transform: scale(0.965); }
   pointer-events: none;
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.48) 0%, rgba(0, 0, 0, 0.05) 44%, rgba(0, 0, 0, 0.34) 100%);
 }
+/* V25: pin the day row to the very top on EVERY cell (photo or not) so the number and
+   heart never drop to the middle on <button> photo cells (which centre their in-flow children) */
 .cal-top {
-  position: relative;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 2;
   display: flex;
   align-items: center;
@@ -1369,7 +1374,12 @@ button.cal-cell:active { transform: scale(0.965); }
   color: rgba(242, 240, 236, 0.92);
 }
 .cal-cell.has-media .cal-num { text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75); }
+/* V25: the pink heart is pinned to the cell's top-right corner (same corner on photo days and
+   photo-less days like 13); the photo count badge stays bottom-right */
 .cal-heart {
+  position: absolute;
+  top: clamp(4px, 0.911cqw, 7px);
+  right: clamp(4px, 1.042cqw, 8px);
   width: clamp(8px, 1.432cqw, 11px);
   height: auto;
   aspect-ratio: 1 / 1;
@@ -2240,7 +2250,11 @@ body.is-in-chat .player-bar {
   transition: opacity 0.24s var(--ease-soft), visibility 0s linear 0.24s;
 }
 
-/* ---------- V12 lightbox (matte translucent viewer) ---------- */
+/* ---------- V25 lightbox: 1번 다크 미니멀 팝업 카드 (mockup-lb-dark.png) ----------
+   A compact floating dark card (width min(468px, 100vw - 32px), #141417, 20px radius,
+   padding 18 18 20) over a blurred dark scrim: header date + counter + ✕, a 12px-radius
+   object-fit: contain photo stage (max-height 560px / 62dvh on phone), pagination dots with a
+   pink pill active dot, and the 12/31 cam/del tools in the same compact footer. */
 .cal-lightbox {
   position: fixed;
   inset: 0;
@@ -2248,54 +2262,93 @@ body.is-in-chat .player-bar {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(8, 8, 10, 0.86);
-  -webkit-backdrop-filter: blur(18px) saturate(110%);
-  backdrop-filter: blur(18px) saturate(110%);
+  padding: 16px;
+  background: rgba(6, 6, 8, 0.78);
+  -webkit-backdrop-filter: blur(22px) saturate(108%);
+  backdrop-filter: blur(22px) saturate(108%);
   opacity: 0;
   transition: opacity 0.22s var(--ease-soft);
   overscroll-behavior: contain;
 }
 .cal-lightbox.is-open { opacity: 1; }
+.cal-lb-card {
+  position: relative;
+  z-index: 2;
+  width: min(468px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: #141417;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 20px;
+  padding: 18px 18px 20px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.72);
+  transform: translateY(10px) scale(0.985);
+  transition: transform 0.26s var(--ease);
+}
+.cal-lightbox.is-open .cal-lb-card { transform: none; }
+.cal-lb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 32px;
+}
+.cal-lb-date {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: rgba(244, 241, 234, 0.88);
+  white-space: nowrap;
+}
+.cal-lb-head-r { display: flex; align-items: center; gap: 10px; }
+.cal-lb-count {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: rgba(244, 241, 234, 0.5);
+  white-space: nowrap;
+}
+.cal-lb-close {
+  position: relative;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  color: var(--ink);
+  transition: background 0.2s, transform 0.2s var(--ease);
+}
+.cal-lb-close svg { width: 14px; height: 14px; }
+.cal-lb-close:hover { background: rgba(255, 255, 255, 0.12); }
+.cal-lb-close:active { transform: scale(0.92); }
 .cal-lb-stage {
-  position: absolute;
-  inset: 0;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: calc(64px + var(--safe-top)) 16px calc(96px + var(--safe-bottom));
+  min-height: 120px;
+  background: #0b0b0d;
+  border-radius: 12px;
+  overflow: hidden;
   touch-action: pan-y;
 }
 .cal-lb-img,
 .cal-lb-video {
-  max-width: 100%;
-  max-height: 100%;
+  display: block;
   width: auto;
   height: auto;
-  display: block;
-  border-radius: 10px;
+  max-width: 100%;
+  max-height: 560px;
+  object-fit: contain;
+  border-radius: 12px;
   background: #000;
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
 }
-.cal-lb-video { max-height: min(100%, 78dvh); }
-.cal-lb-close {
-  position: absolute;
-  top: calc(14px + var(--safe-top));
-  right: max(14px, var(--safe-right));
-  z-index: 3;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: rgba(23, 23, 26, 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-  color: var(--ink);
-  transition: background 0.2s, transform 0.2s var(--ease);
-}
-.cal-lb-close svg { width: 18px; height: 18px; }
-.cal-lb-close:active { transform: scale(0.92); }
+.cal-lb-video { max-height: min(560px, 62dvh); }
 .cal-lb-nav {
   position: absolute;
   top: 50%;
@@ -2319,32 +2372,22 @@ body.is-in-chat .player-bar {
 .cal-lb-nav:disabled { opacity: 0.26; }
 .cal-lb-nav:active { transform: translateY(-50%) scale(0.92); }
 .cal-lb-foot {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(20px + var(--safe-bottom));
-  z-index: 3;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
+  min-height: 6px;
   pointer-events: none;
 }
-.cal-lb-count {
-  font-family: Inter, "Pretendard Variable", Pretendard, var(--sans);
-  font-size: clamp(12px, 1.7vw, 14px);
-  letter-spacing: 0.04em;
-  color: rgba(242, 240, 236, 0.88);
-}
-.cal-lb-dots { display: flex; align-items: center; gap: 6px; }
+.cal-lb-dots { display: flex; align-items: center; gap: 6px; min-height: 6px; }
 .cal-lb-dot {
   width: 5.5px;
   height: 5.5px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.26);
-  transition: background 0.2s, transform 0.2s var(--ease);
+  transition: background 0.2s, width 0.2s var(--ease), border-radius 0.2s;
 }
-.cal-lb-dot.is-active { background: #F49BB4; transform: scale(1.25); }
+.cal-lb-dot.is-active { width: 14px; border-radius: 999px; background: #f2a7be; }
 .cal-lb-tools {
   display: flex;
   align-items: center;
@@ -2352,6 +2395,7 @@ body.is-in-chat .player-bar {
   gap: 10px;
   pointer-events: none;
 }
+.cal-lb-tools[hidden] { display: none; }
 .cal-lb-cam {
   pointer-events: auto;
   width: 40px;
@@ -2386,6 +2430,16 @@ body.is-in-chat .player-bar {
 .cal-lb-del svg { width: 18px; height: 18px; }
 .cal-lb-del:hover { background: rgba(40, 40, 45, 0.72); border-color: rgba(255, 255, 255, 0.2); color: #FFFFFF; }
 .cal-lb-del:active { transform: scale(0.92); background: rgba(54, 54, 60, 0.82); }
+/* V25 phone: compact card + compact nav arrows over the photo edges (still swipeable) */
+@media (max-width: 600px) {
+  .cal-lightbox { padding: 12px; }
+  .cal-lb-card { width: min(468px, calc(100vw - 24px)); padding: 14px 14px 16px; gap: 12px; }
+  .cal-lb-img, .cal-lb-video { max-height: 62dvh; }
+  .cal-lb-nav { width: 34px; height: 34px; background: rgba(23, 23, 26, 0.72); }
+  .cal-lb-nav svg { width: 15px; height: 15px; }
+  .cal-lb-prev { left: 22px; }
+  .cal-lb-next { right: 22px; }
+}
 
 /* =========================================================
    V19: ULTRA-MINIMAL VINTAGE 12/31 CAMERA MODAL
@@ -3245,21 +3299,18 @@ body.is-in-chat .player-bar {
    on matte black. Tapping the banner flips #moLetter to .is-letter and reveals the Digital Dark
    letter card (confirmed style 2 mockup work/bong-event-design/letter/mockup-letter-digital.png).
    ========================================================= */
+/* V25: Section 6 is pure seamless #0D0D0F edge-to-edge — the old pink radial glow layer
+   was removed (on iPad mini it showed a visible vertical band/seam on the left edge) */
 .mo-letter {
   background: #0D0D0F;
   --lt-ink: #F4F1EA;
   --lt-pink: #F2A7BE;
   --lt-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
-.lt-glow {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background: radial-gradient(circle at 50% 46%, rgba(242, 167, 190, 0.085), transparent 58%);
-}
 
 /* ---------- notification state ---------- */
+/* V25: the notification banner sits at the TOP just below the black top bar and the
+   2026.12.31 23:59 timestamp, where a real iOS Kakao notification drops in from */
 .lt-notif-view {
   position: absolute;
   inset: 0;
@@ -3267,8 +3318,8 @@ body.is-in-chat .player-bar {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 0 20px;
+  justify-content: flex-start;
+  padding: calc(var(--mo-bar-h) + 7.6cqw) 20px 0;
   transition: opacity 0.28s var(--ease-soft), transform 0.36s var(--ease-soft), visibility 0s linear 0s;
 }
 .lt-topmeta {
@@ -3324,8 +3375,9 @@ body.is-in-chat .player-bar {
   width: clamp(46px, 8.33cqw, 64px);
   height: clamp(46px, 8.33cqw, 64px);
 }
-/* round Kakao/iOS profile: 1:1 circle, the 3:4 photo is zoomed onto her upper body so the
-   person stays sharp, centred and undistorted inside the circle (no stretched card) */
+/* V25: round Kakao profile exactly like IMG_8280 — a plain edge-to-edge 1:1 circle showing the
+   original photo with object-fit: cover at 50% 50%: zero zoom (transform: none), no blur,
+   no side padding, no extra crop beyond the circle's own cover fit */
 .lt-av-frame {
   display: block;
   width: 100%;
@@ -3341,8 +3393,7 @@ body.is-in-chat .player-bar {
   height: 100%;
   object-fit: cover;
   object-position: 50% 50%;
-  transform: scale(3.8);
-  transform-origin: 50% 53%;
+  transform: none;
   pointer-events: none;
   -webkit-user-drag: none;
   user-select: none;
@@ -3412,17 +3463,19 @@ body.is-in-chat .player-bar {
   text-transform: uppercase;
 }
 
-/* section entrance: the notification lands like an iOS banner (fast, gentle spring) */
+/* section entrance: the notification drops in from the top with a cute bouncy "또용!" landing
+   (translateY(-140%) -> 8px -> -2px -> 0) and replays when coming back from the letter */
 .lt-topmeta,
 .lt-notif,
 .lt-tap-hint { opacity: 0; }
 .mo-letter.is-in .lt-topmeta { animation: ltFadeUp 0.5s var(--ease) 0.1s both; }
-.mo-letter.is-in .lt-notif { animation: ltNotifIn 0.72s cubic-bezier(0.34, 1.4, 0.45, 1) 0.3s both; }
-.mo-letter.is-in .lt-tap-hint { animation: ltFadeUp 0.5s var(--ease) 0.8s both; }
-@keyframes ltNotifIn {
-  0% { opacity: 0; transform: translateY(26px) scale(0.92); }
-  55% { opacity: 1; }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
+.mo-letter.is-in .lt-notif { animation: ltNotifDrop 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.22s both; }
+.mo-letter.is-in .lt-tap-hint { animation: ltFadeUp 0.5s var(--ease) 0.78s both; }
+@keyframes ltNotifDrop {
+  0% { opacity: 0; transform: translateY(-140%); }
+  55% { opacity: 1; transform: translateY(8px); }
+  78% { transform: translateY(-2px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
 @keyframes ltFadeUp {
   from { opacity: 0; transform: translateY(8px); }
@@ -3573,6 +3626,9 @@ body.is-in-chat .player-bar {
 .mo-letter.is-letter .lt-line:nth-child(3) { animation-delay: 0.42s; }
 .mo-letter.is-letter .lt-line:nth-child(4) { animation-delay: 0.52s; }
 .mo-letter.is-letter .lt-line:nth-child(5) { animation-delay: 0.62s; }
+.mo-letter.is-letter .lt-line:nth-child(6) { animation-delay: 0.74s; }
+/* V25: the final line 사랑해 gets a little extra breathing room above it */
+.lt-line.lt-line-love { margin-top: 0.78cqw; }
 @keyframes ltLineIn {
   from { opacity: 0; transform: translateY(5px); }
   to { opacity: 1; transform: none; }
@@ -3605,26 +3661,12 @@ body.is-in-chat .player-bar {
   color: rgba(244, 241, 234, 0.42);
 }
 .lt-foot-end { white-space: nowrap; }
-.lt-foot-next {
-  appearance: none;
-  border: 0;
-  background: none;
-  padding: 0.521cqw 0;
-  margin: 0;
-  font: inherit;
-  letter-spacing: 0.16em;
-  color: rgba(242, 167, 190, 0.82);
-  cursor: pointer;
-  white-space: nowrap;
-  -webkit-tap-highlight-color: transparent;
-  transition: color 0.2s var(--ease), transform 0.2s var(--ease);
-}
-.lt-foot-next:hover { color: #f7bdd0; }
-.lt-foot-next:active { transform: scale(0.97); }
-.lt-foot-next:focus-visible { outline: 1px solid rgba(242, 167, 190, 0.7); outline-offset: 3px; border-radius: 2px; }
+/* V25: the 2027 next button is removed — the footer keeps END OF 2026 quietly on the left.
+   Swiping up / scrolling past the bottom of #moLetter returns to the card menu instead. */
 
 /* ---------- V24 phone portrait ---------- */
 @media (max-width: 600px) {
+  .lt-notif-view { padding: calc(var(--mo-bar-h) + 40px) 20px 0; }
   .lt-topmeta { top: calc(var(--mo-bar-h) + 16px); font-size: 10px; letter-spacing: 0.22em; }
   .lt-notif-wrap { max-width: none; }
   .lt-tap-hint { font-size: 10px; letter-spacing: 0.18em; text-indent: 0.18em; }
@@ -3643,7 +3685,7 @@ body.is-in-chat .player-bar {
   .lt-card-meta { font-size: 9.5px; letter-spacing: 0.13em; }
   .lt-card-date { font-size: 9.5px; letter-spacing: 0.14em; }
   .lt-line { font-size: 15px; line-height: 1.92; letter-spacing: -0.01em; }
+  .lt-line.lt-line-love { margin-top: 4px; }
   .lt-cursor { width: 1.5px; height: 14px; margin-left: 4px; vertical-align: -2px; }
   .lt-card-foot { margin-top: 20px; padding-top: 14px; font-size: 10px; letter-spacing: 0.14em; }
-  .lt-foot-next { letter-spacing: 0.14em; padding: 4px 0; }
 }

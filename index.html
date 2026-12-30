@@ -292,11 +292,11 @@
             </div>
           </section>
 
-          <!-- V24 Section 6: the last message (2026.12.31) — a Kakao-style notification banner
+          <!-- V24/V25 Section 6: the last message (2026.12.31) — a Kakao-style notification banner
                with a round profile photo; tapping it flips #moLetter to .is-letter and reveals the
-               Digital Dark letter card on #0D0D0F (NOT a chatroom). NEXT : 2027 → goes to the 2027 page. -->
+               Digital Dark letter card on #0D0D0F (NOT a chatroom). V25: no NEXT button — swiping up /
+               scrolling past the bottom of #moLetter returns to the card menu (closeToMenu). -->
           <section class="mo-sec mo-letter" id="moLetter" aria-label="2026.12.31 마지막 톡">
-            <div class="lt-glow" aria-hidden="true"></div>
             <div class="lt-notif-view" id="ltNotifView">
               <p class="lt-topmeta">2026.12.31 &nbsp;&nbsp; 23:59</p>
               <div class="lt-notif-wrap">
@@ -340,11 +340,11 @@
                   <p class="lt-line">오빠 덕분에 힘든 일도 슬픈 일도 잘 이겨낼 수 있었어</p>
                   <p class="lt-line">나도 오빠에게 그런 사람이 될게</p>
                   <p class="lt-line">2027년에도 추억 많이 쌓자</p>
-                  <p class="lt-line">서로 없었던 시간만큼 꽉꽉! 행복으로 채우자<span class="lt-cursor" aria-hidden="true"></span></p>
+                  <p class="lt-line">서로 없었던 시간만큼 꽉꽉! 행복으로 채우자</p>
+                  <p class="lt-line lt-line-love">사랑해<span class="lt-cursor" aria-hidden="true"></span></p>
                 </div>
                 <footer class="lt-card-foot">
                   <span class="lt-foot-end">END OF 2026</span>
-                  <button id="ltNext" class="lt-foot-next" type="button">NEXT : 2027 →</button>
                 </footer>
               </article>
             </div>
@@ -445,28 +445,35 @@
 
   </main>
 
-  <!-- ============ V12: CALENDAR LIGHTBOX (matte translucent viewer) ============ -->
+  <!-- ============ V25: CALENDAR LIGHTBOX (1번 다크 미니멀 팝업 카드, mockup-lb-dark.png) ============ -->
   <div id="calLightbox" class="cal-lightbox" role="dialog" aria-modal="true" aria-label="사진 크게 보기" hidden>
-    <button id="calLbClose" class="cal-lb-close" type="button" aria-label="닫기">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 6.2l11.6 11.6M17.8 6.2 6.2 17.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-    </button>
-    <div id="calLbStage" class="cal-lb-stage"></div>
     <button id="calLbPrev" class="cal-lb-nav cal-lb-prev" type="button" aria-label="이전">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
     <button id="calLbNext" class="cal-lb-nav cal-lb-next" type="button" aria-label="다음">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
-    <div class="cal-lb-foot">
-      <span class="cal-lb-count" id="calLbCount"></span>
-      <div class="cal-lb-dots" id="calLbDots" aria-hidden="true"></div>
-      <div class="cal-lb-tools">
-        <button id="calLbCam" class="cal-lb-cam" type="button" aria-label="12월 31일 카메라로 찍기" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3l1.6-2h6.8l1.6 2h3A1.5 1.5 0 0 1 21.5 10v8A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18v-8A1.5 1.5 0 0 1 4 8.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="13.8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-        </button>
-        <button id="calLbDel" class="cal-lb-del" type="button" aria-label="사진 삭제" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.6 7V5.3c0-.72.58-1.3 1.3-1.3h2.2c.72 0 1.3.58 1.3 1.3V7M6.7 7l.78 11.1c.06.87.78 1.55 1.65 1.55h5.74c.87 0 1.59-.68 1.65-1.55L18.3 7M10.1 10.7v5.4M13.9 10.7v5.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
+    <div class="cal-lb-card" id="calLbCard">
+      <div class="cal-lb-head">
+        <span class="cal-lb-date" id="calLbDate"></span>
+        <div class="cal-lb-head-r">
+          <span class="cal-lb-count" id="calLbCount"></span>
+          <button id="calLbClose" class="cal-lb-close" type="button" aria-label="닫기">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 6.2l11.6 11.6M17.8 6.2 6.2 17.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="calLbStage" class="cal-lb-stage"></div>
+      <div class="cal-lb-foot">
+        <div class="cal-lb-dots" id="calLbDots" aria-hidden="true"></div>
+        <div class="cal-lb-tools">
+          <button id="calLbCam" class="cal-lb-cam" type="button" aria-label="12월 31일 카메라로 찍기" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3l1.6-2h6.8l1.6 2h3A1.5 1.5 0 0 1 21.5 10v8A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18v-8A1.5 1.5 0 0 1 4 8.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="13.8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+          </button>
+          <button id="calLbDel" class="cal-lb-del" type="button" aria-label="사진 삭제" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.6 7V5.3c0-.72.58-1.3 1.3-1.3h2.2c.72 0 1.3.58 1.3 1.3V7M6.7 7l.78 11.1c.06.87.78 1.55 1.65 1.55h5.74c.87 0 1.59-.68 1.65-1.55L18.3 7M10.1 10.7v5.4M13.9 10.7v5.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
       </div>
     </div>
   </div>

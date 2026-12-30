@@ -2087,6 +2087,8 @@ function openLightbox(m, day, idx, itemsOverride) {
   if (camBtn) camBtn.hidden = !isDec31;
   const delBtn = $("#calLbDel");
   if (delBtn) delBtn.hidden = !isDec31;
+  const tools = document.querySelector(".cal-lb-tools");
+  if (tools) tools.hidden = !isDec31;
   lb.hidden = false;
   requestAnimationFrame(() => { if (calState.lbOpen) lb.classList.add("is-open"); });
   renderLightbox();
@@ -2140,7 +2142,13 @@ function renderLightbox() {
     img.draggable = false;
     stage.appendChild(img);
   }
-  if (count) count.textContent = calState.lbMonth.month + "월 " + calState.lbDay + "일 " + (i + 1) + " / " + n;
+  // V25: compact dark popup card header — date (2026.12.24) left, counter (1 / 2) right
+  const dateEl = $("#calLbDate");
+  if (dateEl) {
+    const key = String(calState.lbMonth.key || "").replace("-", ".");
+    dateEl.textContent = key + "." + String(calState.lbDay).padStart(2, "0");
+  }
+  if (count) count.textContent = (i + 1) + " / " + n;
   if (dots) {
     dots.innerHTML = "";
     for (let k = 0; k < n; k++) {
@@ -2178,6 +2186,8 @@ function closeLightbox() {
   if (camBtn) camBtn.hidden = true;
   const delBtn = $("#calLbDel");
   if (delBtn) delBtn.hidden = true;
+  const tools = document.querySelector(".cal-lb-tools");
+  if (tools) tools.hidden = true;
   const stage = $("#calLbStage");
   if (stage) stage.innerHTML = "";
 }
@@ -2209,7 +2219,7 @@ function initCalendar() {
       // a swipe on the stage re-renders the media and ends with a click on the stage itself:
       // that click must not close the lightbox
       if (performance.now() - calState.lbSwipedAt < 420) return;
-      if (e.target === lb || e.target === stage) closeLightbox();
+      if (e.target === lb) closeLightbox();
     });
   }
   if (stage) {
@@ -2384,8 +2394,11 @@ function registerServiceWorker() {
    ========================================================= */
 window.MOVIES_DATA = [
   // ---- CINEMA (4 films, chronological) ----
+  // V25: the modal shows the verified ORIGINAL titles (no translated English titles):
+  // Obsession / どうすればよかったか？ / ルックバック / La La Land / SHADOWER /
+  // ぼくは明日、昨日のきみとデートする / New Kids in Town (KMDb official English title)
   {
-    id: "obsession", group: "cinema", title: "옵세션", en: "OBSESSION",
+    id: "obsession", group: "cinema", title: "옵세션", en: "Obsession",
     watched: "2026.09.11", badge: "09.11",
     release: "2026.09.02 개봉", runtime: "109분", grade: "청소년관람불가", genre: "미국 / 공포, 로맨스",
     director: "커리 바커", cast: "마이클 존스턴, 인디 네버레티",
@@ -2394,7 +2407,7 @@ window.MOVIES_DATA = [
     poster: "./assets/movies/obsession.jpg", heroPos: "50% 32%",
   },
   {
-    id: "how", group: "cinema", title: "어떻게 해야 했을까?", en: "WHAT SHOULD WE HAVE DONE",
+    id: "how", group: "cinema", title: "어떻게 해야 했을까?", en: "どうすればよかったか？",
     watched: "2026.09.19", badge: "09.19",
     release: "2026.07.29 개봉", runtime: "101분", grade: "12세이상관람가", genre: "일본 / 다큐멘터리",
     director: "후지노 토모아키", cast: "후지노 가족",
@@ -2403,7 +2416,7 @@ window.MOVIES_DATA = [
     poster: "./assets/movies/how.jpg", heroPos: "50% 22%",
   },
   {
-    id: "lookback", group: "cinema", title: "룩백", en: "LOOK BACK",
+    id: "lookback", group: "cinema", title: "룩백", en: "ルックバック",
     watched: "2026.10.18", badge: "10.18",
     release: "2026.10.08 개봉", runtime: "100분", grade: "전체관람가", genre: "일본 / 드라마",
     director: "고레에다 히로카즈", cast: "데구치 나츠키, 마키타 아쥬", original: "후지모토 타츠키",
@@ -2412,7 +2425,7 @@ window.MOVIES_DATA = [
     poster: "./assets/movies/lookback.jpg", heroPos: "50% 62%",
   },
   {
-    id: "lalaland", group: "cinema", title: "라라랜드", en: "LA LA LAND",
+    id: "lalaland", group: "cinema", title: "라라랜드", en: "La La Land",
     watched: "2026.11.27", badge: "11.27",
     release: "2016 / 2026 재개봉", runtime: "127분", grade: "12세이상관람가", genre: "미국 / 뮤지컬, 로맨스",
     director: "데이미언 셔젤", cast: "라이언 고슬링, 엠마 스톤",
@@ -2422,7 +2435,7 @@ window.MOVIES_DATA = [
   },
   // ---- HOME (3 films, chronological) ----
   {
-    id: "friend", group: "home", title: "친구", en: "FRIEND / SHADOWER",
+    id: "friend", group: "home", title: "친구", en: "SHADOWER",
     watched: "2026.08.26", badge: "08.26",
     release: "단편", runtime: "20분", grade: "", genre: "대한민국 / 드라마",
     director: "곽기봉", cast: "황영국, 김준형",
@@ -2431,7 +2444,7 @@ window.MOVIES_DATA = [
     poster: "./assets/movies/friend-still.jpg", heroPos: "50% 50%",
   },
   {
-    id: "tomorrow", group: "home", title: "나는 내일, 어제의 너와 만난다", en: "MY TOMORROW, YOUR YESTERDAY",
+    id: "tomorrow", group: "home", title: "나는 내일, 어제의 너와 만난다", en: "ぼくは明日、昨日のきみとデートする",
     watched: "2026.09.26", badge: "09.26",
     release: "2017.10.12 개봉", runtime: "110분", grade: "12세이상관람가", genre: "일본 / 멜로, 로맨스, 판타지",
     director: "미키 타카히로", cast: "후쿠시 소타, 고마츠 나나",
@@ -2440,7 +2453,7 @@ window.MOVIES_DATA = [
     poster: "./assets/movies/tomorrow.jpg", heroPos: "50% 20%",
   },
   {
-    id: "newkids", group: "home", title: "뉴키즈 인 타운", en: "NEW KIDS IN TOWN",
+    id: "newkids", group: "home", title: "뉴키즈 인 타운", en: "New Kids in Town",
     watched: "2026.11.13", badge: "11.13",
     release: "2012", runtime: "93분", grade: "", genre: "대한민국 / 드라마, 코미디",
     director: "곽기봉", cast: "김영우, 박예영, 조미숙, 남신우, 한기태",
@@ -2668,13 +2681,17 @@ function initMovies() {
 }
 
 /* =========================================================
-   V24: Section 6 — the last message (2026.12.31)
+   V24/V25: Section 6 — the last message (2026.12.31)
    Default state: Kakao-style notification banner (#ltNotif) on matte black.
    Tapping it adds .is-letter on #moLetter -> the Digital Dark letter card (NOT a chatroom).
-   #ltBack returns to the notification state; NEXT : 2027 → cross-fades to the 2027 page
-   (the same showMain("2027") path the clover nav button uses).
+   #ltBack returns to the notification state.
+   V25: the 2027 next button is gone — pulling/swiping up (or wheel-scrolling down) past
+   the bottom of #moLetter returns to the hold'em card menu via closeToMenu(), in both states.
    ========================================================= */
-const letterState = { open: false };
+const letterState = { open: false, exitAt: 0, wheelTimer: 0, wheelAcc: 0 };
+const LETTER_EXIT_SWIPE_PX = 65;
+const LETTER_EXIT_WHEEL_DELTA = 40;
+const LETTER_EXIT_DEBOUNCE_MS = 260;
 
 function setLetterOpen(open) {
   const sec = $("#moLetter");
@@ -2684,28 +2701,85 @@ function setLetterOpen(open) {
   const notifView = $("#ltNotifView"), letView = $("#ltLetterView");
   if (notifView) notifView.setAttribute("aria-hidden", letterState.open ? "true" : "false");
   if (letView) letView.setAttribute("aria-hidden", letterState.open ? "false" : "true");
-  const notifBtn = $("#ltNotif"), backBtn = $("#ltBack"), nextBtn = $("#ltNext");
+  const notifBtn = $("#ltNotif"), backBtn = $("#ltBack");
   if (notifBtn) notifBtn.tabIndex = letterState.open ? -1 : 0;
   if (backBtn) backBtn.tabIndex = letterState.open ? 0 : -1;
-  if (nextBtn) nextBtn.tabIndex = letterState.open ? 0 : -1;
+  // V25: returning from the letter to the notification replays the "또용!" drop-down entrance
+  if (!letterState.open && !state.cardBusy && state.view === "2026" && sec.classList.contains("is-in")) {
+    sec.classList.remove("is-in");
+    void sec.offsetWidth;
+    sec.classList.add("is-in");
+  }
+}
+
+function letterAtBottom() {
+  const sc = $("#archiveScroll"), sec = $("#moLetter");
+  if (!sc || !sec) return false;
+  return sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 6;
+}
+
+/* V25: return to the hold'em card deck menu when the user pulls up past the end of Section 6 */
+function exitLetterToMenu() {
+  if (state.view !== "2026" || state.cardBusy) return;
+  const sec = $("#moLetter");
+  if (!sec || !sec.classList.contains("is-in") || !letterAtBottom()) return;
+  const now = performance.now();
+  if (now - letterState.exitAt < 900) return;
+  letterState.exitAt = now;
+  clearTimeout(letterState.wheelTimer);
+  letterState.wheelTimer = 0;
+  letterState.wheelAcc = 0;
+  closeToMenu();
 }
 
 function initLetter() {
   const sec = $("#moLetter");
   if (!sec) return;
-  const notif = $("#ltNotif"), back = $("#ltBack"), next = $("#ltNext");
+  const sc = $("#archiveScroll");
+  const notif = $("#ltNotif"), back = $("#ltBack");
   if (notif) notif.addEventListener("click", () => setLetterOpen(true));
   if (back) back.addEventListener("click", () => setLetterOpen(false));
-  if (next) next.addEventListener("click", () => {
-    setLetterOpen(false);
-    showMain("2027", false);
-  });
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && letterState.open && state.view === "2026") {
       e.preventDefault();
       setLetterOpen(false);
     }
   });
+
+  // V25: pull/swipe up at (or past) the bottom of #moLetter -> back to the card deck menu.
+  // Works in both the notification state and the open letter state.
+  let tStartX = 0, tStartY = 0, tTracking = false, tStartAtBottom = false;
+  sec.addEventListener("touchstart", (e) => {
+    if (state.view !== "2026" || !e.touches || e.touches.length !== 1) { tTracking = false; return; }
+    const t = e.touches[0];
+    tStartX = t.clientX; tStartY = t.clientY;
+    tStartAtBottom = sec.classList.contains("is-in") && letterAtBottom();
+    tTracking = true;
+  }, { passive: true });
+  sec.addEventListener("touchend", (e) => {
+    if (!tTracking) return;
+    tTracking = false;
+    const t = e.changedTouches && e.changedTouches[0];
+    if (!t || !tStartAtBottom) return;
+    const dx = t.clientX - tStartX, dy = t.clientY - tStartY;
+    if (dy <= -LETTER_EXIT_SWIPE_PX && Math.abs(dx) <= 80) exitLetterToMenu();
+  }, { passive: true });
+  sec.addEventListener("touchcancel", () => { tTracking = false; }, { passive: true });
+
+  if (sc) {
+    sc.addEventListener("wheel", (e) => {
+      if (state.view !== "2026" || e.deltaY <= LETTER_EXIT_WHEEL_DELTA) return;
+      if (!sec.classList.contains("is-in") || !letterAtBottom()) return;
+      letterState.wheelAcc += e.deltaY;
+      clearTimeout(letterState.wheelTimer);
+      letterState.wheelTimer = setTimeout(() => {
+        letterState.wheelTimer = 0;
+        const enough = letterState.wheelAcc > LETTER_EXIT_WHEEL_DELTA;
+        letterState.wheelAcc = 0;
+        if (enough) exitLetterToMenu();
+      }, LETTER_EXIT_DEBOUNCE_MS);
+    }, { passive: true });
+  }
   setLetterOpen(false);
 }
 
