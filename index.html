@@ -30,6 +30,8 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=Libre+Baskerville:wght@700&display=swap" rel="stylesheet">
   <!-- V27: condensed vintage serif for the 2027 hold'em card indices (Noto Serif Display width 62.5, weight 700) -->
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Display:wdth,wght@62.5,700&display=swap" rel="stylesheet">
+  <!-- V32: flowing white cursive script for the VOICE TRACKS "Bonjour!" vertical title -->
+  <link href="https://fonts.googleapis.com/css2?family=Mrs+Saint+Delafield&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="./styles.css">
 </head>
@@ -295,7 +297,80 @@
             </div>
           </section>
 
-          <!-- V24/V25 Section 6: the last message (2026.12.31) — a Kakao-style notification banner
+          <!-- V32 Section 6: VOICE TRACKS — Vinyl LP "RECORDED / Bonjour!". A square full-color
+               album cover (cover.jpg, rainy alley umbrella photo) with a peeking spinning vinyl LP, vertical RECORDED serif title with the
+               Bonjour! script, and a 6-row voice tracklist (TRACK 1~6, real runtime, play/pause).
+               Tap a row to play: BGM keeps playing but ducks to 0.15; leaving the section or
+               closing the archive resets the player. -->
+          <section class="mo-sec mo-voice" id="moVoice" aria-label="VOICE TRACKS">
+            <div class="vc-wrap">
+              <header class="vc-topbar">
+                <span class="vc-toplabel">VOICE TRACKS</span>
+              </header>
+
+              <div class="vc-stage">
+                <div class="vc-vtitle" aria-label="RECORDED Bonjour!">
+                  <span class="vc-vtitle-serif" aria-hidden="true">RECORDED</span>
+                  <span class="vc-vtitle-script" aria-hidden="true">Bonjour!</span>
+                </div>
+                <div class="vc-sleeve">
+                  <div class="vc-lp" id="vcLp" aria-hidden="true"><span class="vc-lp-sheen"></span></div>
+                  <div class="vc-cover">
+                    <img src="./assets/voice/cover.jpg" alt="" draggable="false">
+                  </div>
+                </div>
+              </div>
+
+              <div class="vc-midrule" aria-hidden="true">
+                <span class="vc-midline"></span>
+                <svg class="vc-star" viewBox="0 0 24 24"><path d="M12 1 C12.5 8 16 11.5 23 12 C16 12.5 12.5 16 12 23 C11.5 16 8 12.5 1 12 C8 11.5 11.5 8 12 1 Z"/></svg>
+              </div>
+
+              <div class="vc-thead">
+                <span class="vc-th-track">TRACK</span>
+                <span class="vc-th-runtime">RUNTIME</span>
+                <span class="vc-th-btn" aria-hidden="true"></span>
+              </div>
+
+              <div class="vc-tracks" id="vcTracks" role="group" aria-label="보이스 트랙">
+                <button class="vc-trow" type="button" data-track="1" data-src="./assets/voice/track-1.m4a" aria-label="TRACK 1 재생" aria-pressed="false">
+                  <span class="vc-tname">TRACK 1</span>
+                  <span class="vc-trt">0:07</span>
+                  <span class="vc-tbtn" aria-hidden="true"><span class="vc-ic-play"></span><span class="vc-ic-pause"><i></i><i></i></span></span>
+                </button>
+                <button class="vc-trow" type="button" data-track="2" data-src="./assets/voice/track-2.m4a" aria-label="TRACK 2 재생" aria-pressed="false">
+                  <span class="vc-tname">TRACK 2</span>
+                  <span class="vc-trt">0:03</span>
+                  <span class="vc-tbtn" aria-hidden="true"><span class="vc-ic-play"></span><span class="vc-ic-pause"><i></i><i></i></span></span>
+                </button>
+                <button class="vc-trow" type="button" data-track="3" data-src="./assets/voice/track-3.m4a" aria-label="TRACK 3 재생" aria-pressed="false">
+                  <span class="vc-tname">TRACK 3</span>
+                  <span class="vc-trt">0:05</span>
+                  <span class="vc-tbtn" aria-hidden="true"><span class="vc-ic-play"></span><span class="vc-ic-pause"><i></i><i></i></span></span>
+                </button>
+                <button class="vc-trow" type="button" data-track="4" data-src="./assets/voice/track-4.m4a" aria-label="TRACK 4 재생" aria-pressed="false">
+                  <span class="vc-tname">TRACK 4</span>
+                  <span class="vc-trt">0:03</span>
+                  <span class="vc-tbtn" aria-hidden="true"><span class="vc-ic-play"></span><span class="vc-ic-pause"><i></i><i></i></span></span>
+                </button>
+                <button class="vc-trow" type="button" data-track="5" data-src="./assets/voice/track-5.m4a" aria-label="TRACK 5 재생" aria-pressed="false">
+                  <span class="vc-tname">TRACK 5</span>
+                  <span class="vc-trt">0:16</span>
+                  <span class="vc-tbtn" aria-hidden="true"><span class="vc-ic-play"></span><span class="vc-ic-pause"><i></i><i></i></span></span>
+                </button>
+                <button class="vc-trow" type="button" data-track="6" data-src="./assets/voice/track-6.m4a" aria-label="TRACK 6 재생" aria-pressed="false">
+                  <span class="vc-tname">TRACK 6</span>
+                  <span class="vc-trt">0:03</span>
+                  <span class="vc-tbtn" aria-hidden="true"><span class="vc-ic-play"></span><span class="vc-ic-pause"><i></i><i></i></span></span>
+                </button>
+              </div>
+
+              <div class="vc-botrule" aria-hidden="true"></div>
+            </div>
+            <audio id="voiceAudio" preload="none" playsinline></audio>
+          </section>
+
+          <!-- V24/V25 Section 7 (after the V32 VOICE TRACKS section): the last message (2026.12.31) — a Kakao-style notification banner
                with a round profile photo; tapping it flips #moLetter to .is-letter and reveals the
                Digital Dark letter card on #0D0D0F (NOT a chatroom). V25: no NEXT button — swiping up /
                scrolling past the bottom of #moLetter returns to the card menu (closeToMenu). -->

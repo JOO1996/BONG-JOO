@@ -1,11 +1,11 @@
-/* Bonjour! service worker (V31)
+/* Bonjour! service worker (V32)
    Shell files (index.html, app.js, styles.css, data.js, calendar-data.js) are
    NETWORK-FIRST so a fresh deploy is picked up right away; they only fall back
    to the cache when offline. Images/fonts and other static assets are served
    cache-first with a background refresh. Range/media files (.mp3, .mp4) and
    cross-origin resources (Google Fonts, CDN) are not intercepted. */
 
-const CACHE = "bong-film-v31";
+const CACHE = "bong-film-v32";
 const SHELL_RE = /\/(index\.html|app\.js|styles\.css|data\.js|calendar-data\.js)$/;
 const PRECACHE = [
   "./",
@@ -37,6 +37,7 @@ const PRECACHE = [
   "./assets/movies/newkids.jpg",
   "./assets/holdem2027/card-back-us-vintage-clean.png",
   "./assets/holdem2027/card-front-us-vintage.png",
+  "./assets/voice/cover.jpg",
 ];
 
 self.addEventListener("install", (event) => {
@@ -61,7 +62,7 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // fonts and CDN go straight to the network
-  if (url.pathname.endsWith(".mp3") || url.pathname.endsWith(".mp4")) return; // keep audio and video range requests untouched
+  if (url.pathname.endsWith(".mp3") || url.pathname.endsWith(".mp4") || url.pathname.endsWith(".m4a")) return; // keep audio and video range requests untouched
 
   // ---- NETWORK-FIRST: page navigations + the app shell files (cache fallback offline)
   if (req.mode === "navigate" || SHELL_RE.test(url.pathname)) {

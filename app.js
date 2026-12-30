@@ -576,6 +576,7 @@ function resetArchiveScroll() {
   const sc = $("#archiveScroll");
   if (sc) sc.scrollTop = 0;
   stopChatRoom();
+  voiceReset(true);
   updateMochungSections();
 }
 
@@ -600,6 +601,7 @@ function enterMenu(fromCassette) {
   setHeroPlaying(false);
   setStatsPlaying(false);
   setLetterOpen(false);
+  voiceReset(true);
 
   // Screen 2: cards are dealt up from below, one after the other.
   // From the cassette the CSS deal delay waits for Screen 1's exit (1000ms) plus the
@@ -646,6 +648,7 @@ function showMain(dest, fresh) {
   closeMovieModal();
   stopChatRoom();
   setLetterOpen(false);
+  voiceReset(true);
 
   // any section sub-page closes when the main page changes
   if (sub) sub.classList.remove("is-on", "is-leaving");
@@ -730,6 +733,7 @@ function closeToMenu() {
   closeMovieModal();
   stopChatRoom();
   holdemLeave();
+  voiceReset(true);
 
   const leaving = cur === "2026" ? a : (cur === "2027" ? s : sub);
   [a, s, sub].forEach((el) => {
@@ -865,7 +869,7 @@ function updateMochungSections() {
   const sc = $("#archiveScroll");
   if (!sc) return;
   const h = sc.clientHeight || 1;
-  // V22: 5 sections -> V24: 6 sections — 0 hero, 1 chat, 2 calendar, 3 stats, 4 movies, 5 letter.
+  // V22: 5 sections -> V24: 6 sections -> V32: 7 sections — 0 hero, 1 chat, 2 calendar, 3 stats, 4 movies, 5 voice, 6 letter.
   // The movies section can be taller than the viewport on phones, so the active section is the
   // last one whose top passed the viewport midpoint probe instead of a fixed scrollTop / height index.
   const page = $("#archivePage");
@@ -879,6 +883,14 @@ function updateMochungSections() {
   if (chatSec) chatSec.classList.toggle("is-in", active === chatSec);
   if (cal) cal.classList.toggle("is-in", active === cal);
   if (movies) movies.classList.toggle("is-in", active === movies);
+  // V32: #moVoice (Vinyl LP voice tracks) — a voice track stops and resets when the section leaves
+  const voiceSec = $("#moVoice");
+  if (voiceSec) {
+    const wasVoice = voiceSec.classList.contains("is-in");
+    const nowVoice = active === voiceSec;
+    voiceSec.classList.toggle("is-in", nowVoice);
+    if (wasVoice && !nowVoice) voiceReset(true);
+  }
   if (letter) {
     const wasLetter = letter.classList.contains("is-in");
     const nowLetter = active === letter;
@@ -3294,6 +3306,168 @@ function initHoldem() {
 }
 
 /* =========================================================
+   V32: Section 6 — VOICE TRACKS (Vinyl LP, 6 recorded voice clips)
+   One shared <audio id="voiceAudio"> plays track-1..6.m4a. The BGM (audio) keeps
+   playing; its volume ducks to 0.15 over 250ms while a voice track plays and ramps
+   back to 1.0 over 350ms on pause / ended / switch / leaving the section.
+   The LP spins with animation-play-state (paused <-> running), so pausing freezes it
+   in place with zero snap-back. iOS Safari keeps audio.volume read-only: when the
+   direct setter does not take effect we route the BGM through a Web Audio GainNode.
+   ========================================================= */
+const VOICE_BGM_DUCK = 0.15;
+const VOICE_DUCK_DOWN_MS = 250;
+const VOICE_DUCK_UP_MS = 350;
+const voiceState = {
+  audio: null,
+  currentRow: null,
+  playing: false,
+  bgmLevel: 1,
+  duckRaf: 0,
+  volPath: "",          // "direct" | "webaudio" | "none"
+  wa: null,
+};
+
+function voiceRows() {
+  return $$("#moVoice .vc-trow");
+}
+
+function voicePaint() {
+  const active = voiceState.playing ? voiceState.currentRow : null;
+  voiceRows().forEach((row) => {
+    const on = row === active;
+    row.classList.toggle("is-active", on);
+    row.setAttribute("aria-pressed", on ? "true" : "false");
+    const nameEl = row.querySelector(".vc-tname");
+    const name = nameEl ? nameEl.textContent : "TRACK";
+    row.setAttribute("aria-label", on ? name + " 일시정지" : name + " 재생");
+  });
+  const lp = $("#vcLp");
+  if (lp) lp.classList.toggle("is-spinning", !!voiceState.playing);
+}
+
+function voiceInitVolPath() {
+  if (voiceState.volPath) return;
+  let direct = false;
+  try {
+    const prev = audio.volume;
+    audio.volume = 0.99;
+    direct = Math.abs(audio.volume - 0.99) < 0.02;
+    audio.volume = prev;
+  } catch (e) { direct = false; }
+  if (direct) { voiceState.volPath = "direct"; return; }
+  // iOS Safari: audio.volume is read-only -> route the BGM through a Web Audio GainNode
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) throw new Error("no AudioContext");
+    const ctx = new AC();
+    const src = ctx.createMediaElementSource(audio);
+    const gain = ctx.createGain();
+    gain.gain.value = voiceState.bgmLevel;
+    src.connect(gain);
+    gain.connect(ctx.destination);
+    try { ctx.resume(); } catch (e) { /* ignore */ }
+    voiceState.wa = { ctx: ctx, gain: gain };
+    voiceState.volPath = "webaudio";
+  } catch (e) {
+    voiceState.volPath = "none";
+  }
+}
+
+function voiceApplyBgmLevel(v) {
+  v = Math.max(0, Math.min(1, v));
+  voiceState.bgmLevel = v;
+  if (voiceState.volPath === "direct") {
+    try { audio.volume = v; } catch (e) { /* ignore */ }
+  } else if (voiceState.volPath === "webaudio" && voiceState.wa) {
+    try { voiceState.wa.gain.gain.value = v; } catch (e) { /* ignore */ }
+  }
+}
+
+function voiceDuckBgm(duck) {
+  voiceInitVolPath();
+  if (voiceState.volPath === "none") return;
+  const target = duck ? VOICE_BGM_DUCK : 1;
+  const dur = duck ? VOICE_DUCK_DOWN_MS : VOICE_DUCK_UP_MS;
+  const from = voiceState.bgmLevel;
+  if (voiceState.duckRaf) { cancelAnimationFrame(voiceState.duckRaf); voiceState.duckRaf = 0; }
+  const t0 = performance.now();
+  const step = (now) => {
+    const t = dur > 0 ? Math.min(1, (now - t0) / dur) : 1;
+    voiceApplyBgmLevel(from + (target - from) * t);
+    if (t < 1) voiceState.duckRaf = requestAnimationFrame(step);
+    else voiceState.duckRaf = 0;
+  };
+  voiceState.duckRaf = requestAnimationFrame(step);
+}
+
+function voiceToggleTrack(row) {
+  const a = voiceState.audio;
+  if (!a) return;
+  const wasSame = voiceState.currentRow === row;
+  if (wasSame && voiceState.playing) {
+    // tapping the active row pauses it (LP stops spinning in place)
+    try { a.pause(); } catch (e) { /* ignore */ }
+    voiceState.playing = false;
+    voicePaint();
+    voiceDuckBgm(false);
+    return;
+  }
+  const src = row.dataset.src || "";
+  if (!wasSame) {
+    try { a.pause(); } catch (e) { /* ignore */ }
+    voiceState.currentRow = row;
+    if (a.getAttribute("src") !== src) a.setAttribute("src", src);
+    else { try { a.currentTime = 0; } catch (e) { /* ignore */ } }
+  } else if (a.ended) {
+    try { a.currentTime = 0; } catch (e) { /* ignore */ }
+  }
+  a.playsInline = true;
+  a.setAttribute("playsinline", "");
+  voiceState.playing = true;
+  voicePaint();
+  voiceDuckBgm(true);
+  let p = null;
+  try { p = a.play(); } catch (e) { voiceReset(true); return; }
+  if (p && typeof p.then === "function") {
+    p.then(() => { if (voiceState.currentRow === row && voiceState.playing) voicePaint(); })
+     .catch(() => { if (voiceState.currentRow === row) voiceReset(true); });
+  }
+}
+
+function voiceReset(resetCurrent) {
+  if (!voiceState.audio) return;
+  const a = voiceState.audio;
+  const wasActive = voiceState.playing || !!voiceState.currentRow || voiceState.bgmLevel !== 1;
+  voiceState.playing = false;
+  try { a.pause(); } catch (e) { /* ignore */ }
+  if (resetCurrent) {
+    voiceState.currentRow = null;
+    try { a.currentTime = 0; } catch (e) { /* ignore */ }
+  }
+  voicePaint();
+  if (wasActive) voiceDuckBgm(false);
+}
+
+function initVoice() {
+  const sec = $("#moVoice");
+  const a = $("#voiceAudio");
+  if (!sec || !a) return;
+  voiceState.audio = a;
+  a.preload = "none";
+  a.playsInline = true;
+  a.setAttribute("playsinline", "");
+  a.addEventListener("ended", () => {
+    // reset row to ▶, stop LP spin smoothly, restore the BGM volume
+    voiceReset(true);
+  });
+  a.addEventListener("error", () => { if (voiceState.currentRow) voiceReset(true); });
+  voiceRows().forEach((row) => {
+    row.addEventListener("click", () => voiceToggleTrack(row));
+  });
+  voicePaint();
+}
+
+/* =========================================================
    BOOT
    ========================================================= */
 let booted = false;
@@ -3310,6 +3484,7 @@ function init() {
   initCrtVideo();
   initMovies();
   initLetter();
+  initVoice();
   initHoldem();
   initKmCounter();
   registerServiceWorker();
