@@ -1,20 +1,21 @@
-/* 115万キロのフィルム — CALENDAR_DATA (V19)
+/* 115万キロのフィルム — CALENDAR_DATA (V21)
    CALENDAR 섹션(2026-09 ~ 2026-12)이 이 객체만 보고 달력을 그립니다.
    - months: 달별 1개 블록. title(소문자 제목), month(1~12),
      hearts(같이 보낸 날), days(날짜 숫자 -> 그날의 미디어 배열; 첫 항목이 셀 썸네일이자 라이트박스 첫 장).
    - type "image": hi(라이트박스용, max 1080px, q85) + thumb(320x320, q84)
    - V17: 영상 항목은 전부 삭제했습니다. days에 사진(image) 항목만 넣습니다.
-   - 11월~12월은 아직 비어 있습니다. days에 9월과 10월과 같은 형식으로 항목을 넣기만 하면 됩니다.
    - 해(2026)의 요일 계산은 월요일 시작 그리드(mon..sun)입니다.
    - V13: 9/28(IMG_8074) 사진 삭제, 중복 캡션(2026 SEP 등) 삭제, 월 이동은 9 10 11 12 버튼으로만.
    - V17: 캘린더 영상 전부 삭제(9/19 IMG_3460, 9/26 SODA_812113627). 이제 모든 날짜는 사진만 있습니다.
      9/19 = 1장(0919-01), 9/26 = 2장(0926-01, 0926-02).
-   - V18: 10월(october recap) 52장 반영(#40910, #40934 확정 매핑). 하트 11일
-     2, 3, 4, 5, 9, 10, 15, 17, 18, 24, 25. 10/11(IMG_8149)은 사진 1장, 하트 없음.
-     10/10 네 번째 사진(IMG_8147)과 10/11 사진(IMG_8149)은 인생네컷 가운데 두 장만 사용.
-     영상 0개.
-   - V19: 12월 31일 칸은 앱이 브라우저 저장소(IndexedDB, bong-joo-dec31-photos)에서
-     찍은 사진을 읽어 그립니다. calendar-data의 12월 days는 비워 둡니다. */
+   - V18: 10월(october recap) 52장 반영. 하트 11일 2, 3, 4, 5, 9, 10, 15, 17, 18, 24, 25.
+   - V19/V20: 12월 31일 칸은 앱이 브라우저 저장소(IndexedDB, bong-joo-dec31-photos)에서
+     찍은 사진을 읽어 그립니다. calendar-data의 12월 days에는 31일 항목이 없습니다(비워 둠).
+   - V21: 10월에 10/29(1029-01), 10/30(1030-01) 두 장 추가(하트 변화 없음, 54장).
+     11월(november recap) 34장, 하트 11일 7, 8, 15, 18, 19, 20, 21, 22, 27, 28, 29.
+     12월(december recap) 25장, 하트 11일 5, 6, 11, 12, 13, 18, 19, 24, 25, 26, 27.
+     12/18 세 장(1218-01, 1218-02 인생네컷 4컷, 1218-03), 12/26 두 장(1226-01, 1226-02).
+     12월 31일은 calendar-data에 넣지 않고 앱의 카메라 하이라이트 칸으로 둡니다. */
 window.CALENDAR_DATA = {
   year: 2026,
   months: [
@@ -151,9 +152,132 @@ window.CALENDAR_DATA = {
         { type: "image", hi: "./assets/cal/2026-10/hi/1025-06.jpg", thumb: "./assets/cal/2026-10/th/1025-06.jpg" },
         { type: "image", hi: "./assets/cal/2026-10/hi/1025-07.jpg", thumb: "./assets/cal/2026-10/th/1025-07.jpg" },
       ],
+      29: [
+        { type: "image", hi: "./assets/cal/2026-10/hi/1029-01.jpg", thumb: "./assets/cal/2026-10/th/1029-01.jpg" },
+      ],
+      30: [
+        { type: "image", hi: "./assets/cal/2026-10/hi/1030-01.jpg", thumb: "./assets/cal/2026-10/th/1030-01.jpg" },
+      ],
       },
     },
-    { key: "2026-11", month: 11, title: "november recap", hearts: [], days: {} },
-    { key: "2026-12", month: 12, title: "december recap", hearts: [], days: {} },
+    {
+      key: "2026-11",
+      month: 11,
+      title: "november recap",
+      hearts: [7, 8, 15, 18, 19, 20, 21, 22, 27, 28, 29],
+      days: {
+      7: [
+        { type: "image", hi: "./assets/cal/2026-11/hi/1107-01.jpg", thumb: "./assets/cal/2026-11/th/1107-01.jpg" },
+        { type: "image", hi: "./assets/cal/2026-11/hi/1107-02.jpg", thumb: "./assets/cal/2026-11/th/1107-02.jpg" },
+      ],
+      8: [
+        { type: "image", hi: "./assets/cal/2026-11/hi/1108-01.jpg", thumb: "./assets/cal/2026-11/th/1108-01.jpg" },
+        { type: "image", hi: "./assets/cal/2026-11/hi/1108-02.jpg", thumb: "./assets/cal/2026-11/th/1108-02.jpg" },
+      ],
+      15: [
+        { type: "image", hi: "./assets/cal/2026-11/hi/1115-01.jpg", thumb: "./assets/cal/2026-11/th/1115-01.jpg" },
+        { type: "image", hi: "./assets/cal/2026-11/hi/1115-02.jpg", thumb: "./assets/cal/2026-11/th/1115-02.jpg" },
+      ],
+      18: [
+        { type: "image", hi: "./assets/cal/2026-11/hi/1118-01.jpg", thumb: "./assets/cal/2026-11/th/1118-01.jpg" },
+      ],
+      19: [
+        { type: "image", hi: "./assets/cal/2026-11/hi/1119-01.jpg", thumb: "./assets/cal/2026-11/th/1119-01.jpg" },
+      ],
+      20: [
+        { type: "image", hi: "./assets/cal/2026-11/hi/1120-01.jpg", thumb: "./assets/cal/2026-11/th/1120-01.jpg" },
+        { type: "image", hi: "./assets/cal/2026-11/hi/1120-02.jpg", thumb: "./assets/cal/2026-11/th/1120-02.jpg" },
+        { type: "image", hi: "./assets/cal/2026-11/hi/1120-03.jpg", thumb: "./assets/cal/2026-11/th/1120-03.jpg" },
+      ],
+      21: [
+        { type: "image", hi: "./assets/cal/2026-11/hi/1121-01.jpg", thumb: "./assets/cal/2026-11/th/1121-01.jpg" },
+      ],
+      22: [
+        { type: "image", hi: "./assets/cal/2026-11/hi/1122-01.jpg", thumb: "./assets/cal/2026-11/th/1122-01.jpg" },
+        { type: "image", hi: "./assets/cal/2026-11/hi/1122-02.jpg", thumb: "./assets/cal/2026-11/th/1122-02.jpg" },
+      ],
+      27: [
+        { type: "image", hi: "./assets/cal/2026-11/hi/1127-01.jpg", thumb: "./assets/cal/2026-11/th/1127-01.jpg" },
+        { type: "image", hi: "./assets/cal/2026-11/hi/1127-02.jpg", thumb: "./assets/cal/2026-11/th/1127-02.jpg" },
+        { type: "image", hi: "./assets/cal/2026-11/hi/1127-03.jpg", thumb: "./assets/cal/2026-11/th/1127-03.jpg" },
+        { type: "image", hi: "./assets/cal/2026-11/hi/1127-04.jpg", thumb: "./assets/cal/2026-11/th/1127-04.jpg" },
+        { type: "image", hi: "./assets/cal/2026-11/hi/1127-05.jpg", thumb: "./assets/cal/2026-11/th/1127-05.jpg" },
+      ],
+      28: [
+        { type: "image", hi: "./assets/cal/2026-11/hi/1128-01.jpg", thumb: "./assets/cal/2026-11/th/1128-01.jpg" },
+        { type: "image", hi: "./assets/cal/2026-11/hi/1128-02.jpg", thumb: "./assets/cal/2026-11/th/1128-02.jpg" },
+        { type: "image", hi: "./assets/cal/2026-11/hi/1128-03.jpg", thumb: "./assets/cal/2026-11/th/1128-03.jpg" },
+        { type: "image", hi: "./assets/cal/2026-11/hi/1128-04.jpg", thumb: "./assets/cal/2026-11/th/1128-04.jpg" },
+        { type: "image", hi: "./assets/cal/2026-11/hi/1128-05.jpg", thumb: "./assets/cal/2026-11/th/1128-05.jpg" },
+        { type: "image", hi: "./assets/cal/2026-11/hi/1128-06.jpg", thumb: "./assets/cal/2026-11/th/1128-06.jpg" },
+      ],
+      29: [
+        { type: "image", hi: "./assets/cal/2026-11/hi/1129-01.jpg", thumb: "./assets/cal/2026-11/th/1129-01.jpg" },
+        { type: "image", hi: "./assets/cal/2026-11/hi/1129-02.jpg", thumb: "./assets/cal/2026-11/th/1129-02.jpg" },
+        { type: "image", hi: "./assets/cal/2026-11/hi/1129-03.jpg", thumb: "./assets/cal/2026-11/th/1129-03.jpg" },
+        { type: "image", hi: "./assets/cal/2026-11/hi/1129-04.jpg", thumb: "./assets/cal/2026-11/th/1129-04.jpg" },
+        { type: "image", hi: "./assets/cal/2026-11/hi/1129-05.jpg", thumb: "./assets/cal/2026-11/th/1129-05.jpg" },
+        { type: "image", hi: "./assets/cal/2026-11/hi/1129-06.jpg", thumb: "./assets/cal/2026-11/th/1129-06.jpg" },
+        { type: "image", hi: "./assets/cal/2026-11/hi/1129-07.jpg", thumb: "./assets/cal/2026-11/th/1129-07.jpg" },
+        { type: "image", hi: "./assets/cal/2026-11/hi/1129-08.jpg", thumb: "./assets/cal/2026-11/th/1129-08.jpg" },
+        { type: "image", hi: "./assets/cal/2026-11/hi/1129-09.jpg", thumb: "./assets/cal/2026-11/th/1129-09.jpg" },
+      ],
+      },
+    },
+    {
+      key: "2026-12",
+      month: 12,
+      title: "december recap",
+      hearts: [5, 6, 11, 12, 13, 18, 19, 24, 25, 26, 27],
+      days: {
+      5: [
+        { type: "image", hi: "./assets/cal/2026-12/hi/1205-01.jpg", thumb: "./assets/cal/2026-12/th/1205-01.jpg" },
+      ],
+      6: [
+        { type: "image", hi: "./assets/cal/2026-12/hi/1206-01.jpg", thumb: "./assets/cal/2026-12/th/1206-01.jpg" },
+      ],
+      11: [
+        { type: "image", hi: "./assets/cal/2026-12/hi/1211-01.jpg", thumb: "./assets/cal/2026-12/th/1211-01.jpg" },
+        { type: "image", hi: "./assets/cal/2026-12/hi/1211-02.jpg", thumb: "./assets/cal/2026-12/th/1211-02.jpg" },
+        { type: "image", hi: "./assets/cal/2026-12/hi/1211-03.jpg", thumb: "./assets/cal/2026-12/th/1211-03.jpg" },
+      ],
+      12: [
+        { type: "image", hi: "./assets/cal/2026-12/hi/1212-01.jpg", thumb: "./assets/cal/2026-12/th/1212-01.jpg" },
+        { type: "image", hi: "./assets/cal/2026-12/hi/1212-02.jpg", thumb: "./assets/cal/2026-12/th/1212-02.jpg" },
+        { type: "image", hi: "./assets/cal/2026-12/hi/1212-03.jpg", thumb: "./assets/cal/2026-12/th/1212-03.jpg" },
+      ],
+      13: [
+        { type: "image", hi: "./assets/cal/2026-12/hi/1213-01.jpg", thumb: "./assets/cal/2026-12/th/1213-01.jpg" },
+        { type: "image", hi: "./assets/cal/2026-12/hi/1213-02.jpg", thumb: "./assets/cal/2026-12/th/1213-02.jpg" },
+        { type: "image", hi: "./assets/cal/2026-12/hi/1213-03.jpg", thumb: "./assets/cal/2026-12/th/1213-03.jpg" },
+        { type: "image", hi: "./assets/cal/2026-12/hi/1213-04.jpg", thumb: "./assets/cal/2026-12/th/1213-04.jpg" },
+      ],
+      18: [
+        { type: "image", hi: "./assets/cal/2026-12/hi/1218-01.jpg", thumb: "./assets/cal/2026-12/th/1218-01.jpg" },
+        { type: "image", hi: "./assets/cal/2026-12/hi/1218-02.jpg", thumb: "./assets/cal/2026-12/th/1218-02.jpg" },
+        { type: "image", hi: "./assets/cal/2026-12/hi/1218-03.jpg", thumb: "./assets/cal/2026-12/th/1218-03.jpg" },
+      ],
+      19: [
+        { type: "image", hi: "./assets/cal/2026-12/hi/1219-01.jpg", thumb: "./assets/cal/2026-12/th/1219-01.jpg" },
+      ],
+      24: [
+        { type: "image", hi: "./assets/cal/2026-12/hi/1224-01.jpg", thumb: "./assets/cal/2026-12/th/1224-01.jpg" },
+      ],
+      25: [
+        { type: "image", hi: "./assets/cal/2026-12/hi/1225-01.jpg", thumb: "./assets/cal/2026-12/th/1225-01.jpg" },
+        { type: "image", hi: "./assets/cal/2026-12/hi/1225-02.jpg", thumb: "./assets/cal/2026-12/th/1225-02.jpg" },
+      ],
+      26: [
+        { type: "image", hi: "./assets/cal/2026-12/hi/1226-01.jpg", thumb: "./assets/cal/2026-12/th/1226-01.jpg" },
+        { type: "image", hi: "./assets/cal/2026-12/hi/1226-02.jpg", thumb: "./assets/cal/2026-12/th/1226-02.jpg" },
+      ],
+      27: [
+        { type: "image", hi: "./assets/cal/2026-12/hi/1227-01.jpg", thumb: "./assets/cal/2026-12/th/1227-01.jpg" },
+        { type: "image", hi: "./assets/cal/2026-12/hi/1227-02.jpg", thumb: "./assets/cal/2026-12/th/1227-02.jpg" },
+        { type: "image", hi: "./assets/cal/2026-12/hi/1227-03.jpg", thumb: "./assets/cal/2026-12/th/1227-03.jpg" },
+        { type: "image", hi: "./assets/cal/2026-12/hi/1227-04.jpg", thumb: "./assets/cal/2026-12/th/1227-04.jpg" },
+      ],
+      },
+    },
   ],
 };
