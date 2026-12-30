@@ -2368,9 +2368,9 @@ function registerServiceWorker() {
 /* =========================================================
    V22: SECTION 5 — FILM LOG (vintage Netflix-style movie showcase)
    CINEMA (4 films) + HOME (3 films). Cards + detail modal are rendered from
-   window.MOVIES_DATA. BONG's star rating is saved in localStorage under
-   bong-joo-movie-ratings-v1; the two 곽기봉 director films cannot be rated
-   (감독님은 별점을 남기실 수 없어요.).
+   window.MOVIES_DATA. V23: hero banner is Look Back (룩백).
+   BONG's star rating is saved in localStorage under bong-joo-movie-ratings-v1;
+   the two 곽기봉 director films cannot be rated (감독님은 별점을 남기실 수 없어요.).
    ========================================================= */
 window.MOVIES_DATA = [
   // ---- CINEMA (4 films, chronological) ----
@@ -2569,7 +2569,7 @@ function openMovieModal(id, opts) {
     ? `<div class="mm-rate-card is-interactive" id="mmBongCard">` +
         `<div class="mm-r-lbl"><span>BONG</span><span id="mmBongChip" class="${bong ? "is-rated" : ""}">${bong ? "★ " + fmtScore(bong) : "TAP TO RATE"}</span></div>` +
         `<div class="mm-pick" id="mmBongPick" role="group" aria-label="오빠 별점 남기기">${mmPickerHtml(bong)}</div>` +
-        `<div class="mm-r-val" id="mmBongScore">${bong ? fmtScore(bong) + " / 5.0" : "그날 별을 눌러 기록하기"}</div>` +
+        `<div class="mm-r-val" id="mmBongScore">${bong ? fmtScore(bong) + " / 5.0" : ""}</div>` +
       `</div>`
     : `<div class="mm-rate-card is-locked" id="mmBongCard">` +
         `<div class="mm-r-lbl"><span>BONG</span><span>DIRECTOR</span></div>` +
@@ -2598,7 +2598,6 @@ function openMovieModal(id, opts) {
         `</div>` +
         bongBlock +
       `</div>` +
-      (m.bongCanRate ? `<div class="mm-note">오빠 별점은 이 기기에 자동 저장됩니다</div>` : ``) +
     `</div>`;
 
   modal.hidden = false;
@@ -2644,7 +2643,7 @@ function initMovies() {
       const card = e.target.closest(".mv-card");
       if (card) { openMovieModal(card.dataset.movie); return; }
       const heroBtn = e.target.closest("#mvHeroDetail, #mvHeroRate");
-      if (heroBtn) openMovieModal("lalaland", { focusRating: heroBtn.id === "mvHeroRate" });
+      if (heroBtn) openMovieModal("lookback", { focusRating: heroBtn.id === "mvHeroRate" });
     });
   }
   const modal = $("#movieModal");

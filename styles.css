@@ -2629,12 +2629,12 @@ body.is-in-chat .player-bar {
 
 /* =========================================================
    V22: SECTION 5 — FILM LOG (vintage Netflix-style movie showcase)
-   #moMovies: La La Land hero + CINEMA (4 films) + HOME (3 films).
+   #moMovies: V23 Look Back hero + CINEMA (4 films) + HOME (3 films).
    Fits the 768x1024 iPad mini viewport in one screen (hero ~336px, poster 2/3).
    On phone portrait the section grows taller (height auto, min-height 100dvh) so the
    archive scroller can move through it naturally — nothing is clipped or hidden.
    NOTE: the header/subtitle lines the user crossed out on the mockup are intentionally absent
-   from this section (clean La La Land hero, CINEMA / HOME headings only).
+   from this section (clean Look Back hero, CINEMA / HOME headings only).
    ========================================================= */
 .mo-movies {
   background: #0D0D0F;
@@ -2660,7 +2660,7 @@ body.is-in-chat .player-bar {
   to { opacity: 1; }
 }
 
-/* ---------- La La Land hero ---------- */
+/* ---------- Look Back hero (V23: portrait poster framed on the right so both smiling faces stay clear of the top bar and copy) ---------- */
 .mv-hero {
   position: relative;
   flex: 0 0 auto;
@@ -2670,13 +2670,15 @@ body.is-in-chat .player-bar {
 }
 .mv-hero-bg {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  top: 0;
+  right: 0;
+  width: 46%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 24%;
-  filter: brightness(0.72) contrast(1.06) saturate(0.84);
-  transform: scale(1.02);
+  object-position: 50% 62%;
+  filter: brightness(0.86) contrast(1.05) saturate(0.92);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 22%, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 22%, #000 100%);
   pointer-events: none;
   -webkit-user-drag: none;
   user-select: none;
@@ -2685,8 +2687,8 @@ body.is-in-chat .player-bar {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(13, 13, 15, 0.88) 0%, rgba(13, 13, 15, 0.46) 12%, rgba(13, 13, 15, 0.06) 36%, rgba(13, 13, 15, 0.42) 72%, #0D0D0F 100%),
-    linear-gradient(90deg, rgba(13, 13, 15, 0.80) 0%, rgba(13, 13, 15, 0.20) 55%, rgba(13, 13, 15, 0.25) 100%);
+    linear-gradient(90deg, #0D0D0F 0%, #0D0D0F 42%, rgba(13, 13, 15, 0) 60%),
+    linear-gradient(180deg, rgba(13, 13, 15, 0.9) 0%, rgba(13, 13, 15, 0) 22%, rgba(13, 13, 15, 0) 80%, rgba(13, 13, 15, 0.9) 100%);
 }
 .mv-hero-copy {
   position: absolute;
@@ -3162,6 +3164,7 @@ body.is-in-chat .player-bar {
   color: rgba(244, 242, 237, 0.72);
   line-height: 1.3;
 }
+#mmBongScore:empty { display: none; }
 .mm-rate-card.is-interactive .mm-r-val { color: #F9CBD8; }
 .mm-rate-card.is-locked { border-style: dashed; border-color: rgba(244, 155, 180, 0.32); background: rgba(244, 155, 180, 0.04); }
 .mm-r-note {
@@ -3171,18 +3174,28 @@ body.is-in-chat .player-bar {
   color: #F9CBD8;
   word-break: keep-all;
 }
-.mm-note {
-  margin-top: 14px;
-  font-size: 11px;
-  color: rgba(244, 242, 237, 0.42);
-  text-align: center;
-  letter-spacing: 0.02em;
-}
 
 /* ---------- V22 phone portrait (max-width 600px): natural vertical scroll inside #moMovies ---------- */
 @media (max-width: 600px) {
   .movies-wrap { min-height: 100dvh; }
-  .mv-hero { height: 300px; }
+  /* V23 Look Back hero on phone: full-width face band on top, copy below on matte black */
+  .mv-hero { height: 444px; }
+  .mv-hero-bg {
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: 290px;
+    object-position: 50% 66%;
+    filter: brightness(0.9) contrast(1.04) saturate(0.94);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .mv-hero-grad {
+    inset: 0 0 auto 0;
+    height: 290px;
+    background: linear-gradient(180deg, rgba(13, 13, 15, 0.9) 0%, rgba(13, 13, 15, 0) 18%, rgba(13, 13, 15, 0) 70%, #0D0D0F 100%);
+  }
   .mv-hero-copy { left: 20px; right: 20px; bottom: 18px; max-width: none; }
   .mv-hero-title { font-size: 36px; margin-bottom: 8px; }
   .mv-hero-meta { gap: 7px; margin-bottom: 10px; font-size: 10.5px; }
@@ -3224,5 +3237,4 @@ body.is-in-chat .player-bar {
   .mm-stars, .mm-pick { gap: 2px; }
   .mm-r-val { font-size: 10.5px; margin-top: 5px; }
   .mm-r-note { font-size: 12px; margin-top: 6px; }
-  .mm-note { font-size: 10.5px; margin-top: 12px; }
 }
