@@ -79,7 +79,8 @@ window.CALENDAR_DATA = {
       month: 10,
       title: "october recap",
       // V36 (#43700): final confirmed hearts (added 29, 30, 31)
-      hearts: [2, 3, 4, 5, 9, 10, 15, 17, 18, 24, 25, 29, 30, 31],
+      // V38 (#44031): 10/11 was also a day together -> added 11 (15 days: 2, 3, 4, 5, 9, 10, 11, 15, 17, 18, 24, 25, 29, 30, 31)
+      hearts: [2, 3, 4, 5, 9, 10, 11, 15, 17, 18, 24, 25, 29, 30, 31],
       days: {
       2: [
         { type: "image", hi: "./assets/cal/2026-10/hi/1002-01.jpg", thumb: "./assets/cal/2026-10/th/1002-01.jpg" },

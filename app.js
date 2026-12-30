@@ -175,7 +175,10 @@ function renderStats() {
    onto the LEFT page stack, clear of the silver spine. Deeper turned sheets drop 3 design
    px each so the paper edges read as a stack. Tapping the left page stack (or swiping it
    left-to-right) flips one sheet back to the right; tapping an earlier tab flips back to
-   that tab. Entering #moStats resets to the cover and plays the opening fan (binderOpen + bdFanIn).
+   that tab. Entering #moStats resets to the cover and fades the binder canvas in (binderOpen).
+   V38 (#44031): the leaf turn is FLAT (orthographic, no 3D camera depth) and ONLY the flipping leaf moves —
+   the resting leaves (left stack + right stack) snap to their depth instantly instead of
+   sliding, and the opening 3D fan is removed, so the inner paper never wobbles.
    V35: the 5 die-cut tabs are REAL paper tabs glued to their own sheet's front face, so a
    leaf that has flipped over the spine shows bare black leather where its tab used to be.
    V36: NO left-edge tabs anywhere — the flipped leaf rests at page x -174..172 (the visible
@@ -246,7 +249,11 @@ function binderSet(idx, instant) {
     const flipping = !instant && k >= lo && k < hi;
     let delay = 0;
     if (flipping) delay = idx > prev ? (k - prev) * BINDER_STAGGER : (prev - 1 - k) * BINDER_STAGGER;
-    if (instant) sh.style.transition = "none";
+    // V38 (#44031): only the leaf(leaves) actually turning get the transform transition. Every
+    // other sheet (the left stack whose 3px depth changes, the resting right stack) is moved
+    // with transition:none so nothing but the turning leaf ever moves on screen.
+    if (instant || !flipping) sh.style.transition = "none";
+    else sh.style.transition = "";
     sh.style.transitionDelay = flipping ? delay + "ms" : "0ms";
     sh.style.zIndex = String(flipping ? 200 + k : binderSheetZ(k, idx));
     sh.style.transform = binderTransform(k, idx);
@@ -259,8 +266,12 @@ function binderSet(idx, instant) {
     void (stats ? stats.offsetWidth : 0);
     sheets.forEach((sh) => { sh.style.transition = ""; });
   } else if (maxEnd > 0) {
+    // flush the instant moves of the resting sheets right away, then restore every transition
+    void (stats ? stats.offsetWidth : 0);
+    sheets.forEach((sh) => { if (sh.style.transition === "none") sh.style.transition = ""; });
     binderState.timer = setTimeout(() => {
       sheets.forEach((sh, k) => {
+        sh.style.transition = "";
         sh.style.transitionDelay = "0ms";
         sh.style.zIndex = String(binderSheetZ(k, binderState.idx));
       });
@@ -269,14 +280,14 @@ function binderSet(idx, instant) {
   binderState.ready = true;
 }
 
-/* Entering #moStats: jump to the cover, then play the opening fan (binderOpen + bdFanIn). */
+/* Entering #moStats: jump to the cover, then fade/scale the binder canvas in (binderOpen). */
 function binderOpen() {
   const stats = document.getElementById("moStats");
   if (!stats) return;
   binderSet(0, true);
   stats.classList.remove("is-opening", "is-open");
   void stats.offsetWidth;
-  // .is-open = the canvas fade/scale-in (binderOpen); .is-opening = the leaf fan (bdFanIn)
+  // .is-open = the canvas fade/scale-in (binderOpen); .is-opening = the opening state marker (V38: no fan motion)
   stats.classList.add("is-open", "is-opening");
   clearTimeout(binderState.openTimer);
   binderState.openTimer = setTimeout(() => {
@@ -447,66 +458,24 @@ function setAudioSessionPlayback() {
   } catch (e) { /* ignore */ }
 }
 
-/* V33 BGM helpers: while a voice track is ducked on iOS (where audio.volume is read-only)
-   the main <audio> is paused and the pre-rendered low-volume BGM element takes over. */
-function bgmSwapActive() {
-  return !!(voiceState.ducked && voiceState.bgmMode === "swap" && !voiceState.swapFailed && voiceState.bgmLow);
-}
-
-/* V35 (real-device iOS Safari fix, #43641): iOS only lets an <audio> element start from a
-   user gesture it was unlocked in. bgmLowAudio is a SECOND element, so it must be unlocked
-   (play muted + pause) inside the very first gesture (PIN unlock / play button / first tap),
-   otherwise its play() is rejected later and the ducked handoff never happens. */
-function unlockBgmLow() {
-  const low = voiceState.bgmLow;
-  if (!low || voiceState.lowUnlocked) return;
-  try {
-    low.muted = true;
-    const p = low.play();
-    if (p && typeof p.then === "function") {
-      p.then(() => {
-        voiceState.lowUnlocked = true;
-        if (!voiceState.ducked) {
-          try { low.pause(); } catch (e) { /* ignore */ }
-          try { low.currentTime = 0; } catch (e) { /* ignore */ }
-        }
-        try { low.muted = false; } catch (e) { /* ignore */ }
-      }).catch(() => {
-        try { low.muted = false; } catch (e) { /* ignore */ }
-      });
-    } else {
-      voiceState.lowUnlocked = true;
-      if (!voiceState.ducked) { try { low.pause(); } catch (e) { /* ignore */ } }
-      low.muted = false;
-    }
-  } catch (e) {
-    try { low.muted = false; } catch (e2) { /* ignore */ }
-  }
-}
-
+/* V38 (#44054/#44065): the BGM is simply PAUSED while a voice track plays. No volume ducking
+   and no second low-volume <audio> element: `audio` (the BGM) is the one and only BGM source. */
 function bgmIsPlaying() {
-  if (bgmSwapActive()) return !voiceState.bgmLow.paused && !voiceState.bgmLow.ended;
   return !audio.paused && !audio.ended;
 }
 
 function bgmCurrentTime() {
-  if (bgmSwapActive()) return voiceState.bgmLow.currentTime || 0;
   return audio.currentTime || 0;
 }
 
 function bgmSetTime(t) {
   try { audio.currentTime = t; } catch (e) { /* ignore */ }
-  if (bgmSwapActive()) { try { voiceState.bgmLow.currentTime = t; } catch (e) { /* ignore */ } }
 }
 
 function initAudio() {
   setAudioSessionPlayback();
   ["pointerdown", "touchstart", "keydown", "click"].forEach((ev) => {
     document.addEventListener(ev, setAudioSessionPlayback, { once: true, capture: true, passive: true });
-  });
-  // V35: unlock the second <audio> (bgmLowAudio) in the very first user gesture too.
-  ["pointerdown", "touchstart", "click"].forEach((ev) => {
-    document.addEventListener(ev, unlockBgmLow, { once: true, capture: true, passive: true });
   });
   audio.src = (DATA.meta && DATA.meta.audioSrc) || "./assets/bgm-115.mp3";
   audio.loop = true;
@@ -549,42 +518,6 @@ function initAudio() {
 
 function tryPlayAudio() {
   if (!audioReady) return;
-  // V35: while a voice clip is playing in iOS swap mode the LOUD main audio must never start:
-  // only the quiet bgmLowAudio may play (and if it fails, the voice plays over silence).
-  if (voiceState.ducked && voiceState.bgmMode === "swap") {
-    const low = voiceState.bgmLow;
-    if (low && !voiceState.swapFailed) {
-      try {
-        low.muted = false;
-        const p = low.play();
-        updateAudioUI();
-        if (p && typeof p.then === "function") p.then(updateAudioUI).catch(() => { voiceState.swapFailed = true; updateAudioUI(); });
-      } catch (e) {
-        voiceState.swapFailed = true;
-        updateAudioUI();
-      }
-    } else if (low && voiceState.swapFailed && !low.ended) {
-      // retry the quiet element only — never the loud one
-      try {
-        low.muted = false;
-        const p = low.play();
-        if (p && typeof p.then === "function") p.then(() => { voiceState.swapFailed = false; updateAudioUI(); }).catch(updateAudioUI);
-      } catch (e) { /* ignore */ }
-    }
-    updateAudioUI();
-    return;
-  }
-  if (bgmSwapActive()) {
-    // iOS ducked handoff: the low-volume BGM element is the audible source right now
-    try {
-      const p = voiceState.bgmLow.play();
-      updateAudioUI();
-      if (p && typeof p.then === "function") p.then(updateAudioUI).catch(updateAudioUI);
-    } catch (e) {
-      updateAudioUI();
-    }
-    return;
-  }
   try {
     const p = audio.play();
     updateAudioUI();
@@ -598,39 +531,25 @@ function tryPlayAudio() {
 
 function togglePlay() {
   setAudioSessionPlayback();
-  unlockBgmLow();
-  if (voiceState.ducked && voiceState.bgmMode === "swap") {
-    // V35: the user taps play/pause while a voice track is ducking the BGM on iOS.
-    // ONLY the quiet bgmLowAudio is toggled here — the loud main audio stays paused.
-    const low = voiceState.bgmLow;
-    const lowPlaying = !!(low && !low.paused && !low.ended);
-    if (lowPlaying) {
-      // pause BOTH cleanly and remember that the user paused it on purpose
-      const t = low.currentTime || 0;
-      voiceState.bgmWasPlaying = false;
-      voiceState.userPausedBgm = true;
-      try { audio.currentTime = Math.min(t, Math.max(0, currentTot() - 0.05)); } catch (e) { /* ignore */ }
-      try { audio.pause(); } catch (e) { /* ignore */ }
-      try { low.pause(); } catch (e) { /* ignore */ }
-    } else {
-      // resume the quiet BGM under the voice
-      voiceState.userPausedBgm = false;
-      voiceState.bgmWasPlaying = true;
-      if (low) {
-        try {
-          low.muted = false;
-          const p = low.play();
-          if (p && typeof p.then === "function") p.then(() => { voiceState.swapFailed = false; updateAudioUI(); }).catch(() => { voiceState.swapFailed = true; updateAudioUI(); });
-        } catch (e) { /* ignore */ }
-      }
-    }
+  // V38 (#44054/#44065): a manual tap on the BGM play/pause button always owns the speaker.
+  // While a voice track is playing, the first tap stops the voice and starts the BGM cleanly
+  // (and the playlist will NOT resume the BGM automatically afterwards).
+  if (voiceState.playing) {
+    voiceState.wasBgmPlayingBeforeVoice = false;
+    voiceReset(true, true);
+    tryPlayAudio();
     updateAudioUI();
     updateScrub();
     return;
   }
-  if (audio.paused) tryPlayAudio();
-  else audio.pause();
+  if (audio.paused) {
+    voiceState.wasBgmPlayingBeforeVoice = false;
+    tryPlayAudio();
+  } else {
+    audio.pause();
+  }
   updateAudioUI();
+  updateScrub();
 }
 
 function updateAudioUI() {
@@ -931,6 +850,7 @@ function enterMenu(fromCassette) {
   vm.classList.remove("is-parting", "is-parted", "is-returning", "dealing", "is-from-cassette");
   void vm.offsetWidth;
   vm.classList.add("is-on", "dealing");
+  paintCardLock();  // V38: 2027 stays locked until 2026 has been opened once
   if (fromCassette) vm.classList.add("is-from-cassette");
   resetMarqueePos();
   measureMarquee();
@@ -1018,8 +938,34 @@ function showMain(dest, fresh) {
   syncChrome();
 }
 
+/* V38 (#44099/#44110): the 2027 card is LOCKED until the user has opened 2026 at least once.
+   Locked = not tappable / not focusable / disabled (click + keyboard Enter ignored) while its look
+   stays exactly the same (no dim, no desaturate, no opacity drop). Persisted in localStorage under
+   bong_2026_seen_v1, set the moment 2026 opens. */
+const V38_SEEN_2026_KEY = "bong_2026_seen_v1";
+function hasSeen2026() {
+  try { return localStorage.getItem(V38_SEEN_2026_KEY) === "1"; } catch (e) { return false; }
+}
+function paintCardLock() {
+  const c27 = $("#card2027");
+  if (!c27) return;
+  const locked = !hasSeen2026();
+  c27.classList.toggle("is-locked", locked);
+  c27.disabled = locked;
+  c27.setAttribute("aria-disabled", locked ? "true" : "false");
+  if (locked) c27.setAttribute("tabindex", "-1");
+  else c27.removeAttribute("tabindex");
+}
+function markSeen2026() {
+  try { localStorage.setItem(V38_SEEN_2026_KEY, "1"); } catch (e) { /* ignore */ }
+  paintCardLock();
+}
+
 function openFromCard(dest) {
   if (state.view !== "menu" || state.cardBusy) return;
+  // V38 (#44110): the 2027 card does nothing until 2026 has been opened once
+  if (dest === "2027" && !hasSeen2026()) return;
+  if (dest === "2026") markSeen2026();
   const vm = $("#view-menu");
   const page = dest === "2027" ? "2027" : "2026";
   state.cardBusy = true;
@@ -1088,6 +1034,7 @@ function closeToMenu() {
   vm.classList.remove("is-parting", "is-parted", "is-returning");
   void vm.offsetWidth;
   vm.classList.add("is-returning");
+  paintCardLock();  // V38: reflect the 2027 lock state as the cards glide back
   syncChrome();
 
   clearTimeout(timers.ret);
@@ -1132,10 +1079,18 @@ function closeSub() {
 }
 
 function initNavigation() {
+  paintCardLock();
   $$(".play-card").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (state.view !== "menu" || state.cardBusy) return;
+      if (btn.dataset.go === "2027" && !hasSeen2026()) return;  // V38: locked until 2026 seen
       openFromCard(btn.dataset.go);
+    });
+    btn.addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && btn.dataset.go === "2027" && !hasSeen2026()) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
     });
   });
 
@@ -2707,7 +2662,6 @@ function setupPinWindow() {
 
     // MUST stay synchronous inside the input gesture for iOS/iPadOS audio autoplay.
     tryPlayAudio();
-    unlockBgmLow();
     updateAudioUI();
 
     // Stay on the cassette for 6.0 seconds with reels spinning and music flowing.
@@ -2796,7 +2750,7 @@ window.MOVIES_DATA = [
     release: "2026.07.29 개봉", runtime: "101분", grade: "12세이상관람가", genre: "일본 / 다큐멘터리",
     director: "후지노 토모아키", cast: "후지노 가족",
     synopsis: "스물넷, 다정하고 촉망받던 누나에게 조현병 증상이 나타난다. 부모님은 병원 대신 현관문에 자물쇠를 채우는 것을 택하고, 더는 외면할 수 없었던 남동생은 20여 년간의 침묵 속으로 카메라를 든다.",
-    jooRating: 3.0, bongCanRate: true,
+    jooRating: 3.5, bongCanRate: true,  // V38 (#44078): JOO 3.0 -> 3.5
     poster: "./assets/movies/how.jpg", heroPos: "50% 100%",
   },
   {
@@ -2842,12 +2796,16 @@ window.MOVIES_DATA = [
     release: "2012", runtime: "93분", grade: "", genre: "대한민국 / 드라마, 코미디",
     director: "곽기봉", cast: "김영우, 박예영, 조미숙, 남신우, 한기태",
     synopsis: "여자 친구 보영을 따라 농촌 전도활동에 나선 무신론자 인호는 구제역 확산으로 마을에 발이 묶이고, 청년 풍물패와 함께 잊을 수 없는 6박 7일을 겪게 된다.",
-    jooRating: 4.5, bongCanRate: false, dirBadge: true,
+    jooRating: 5.0, bongCanRate: false, dirBadge: true,  // V38 (#44078): JOO 4.5 -> 5.0
     poster: "./assets/movies/newkids.jpg", heroPos: "50% 92%",
   },
 ];
 
 const MOVIE_RATINGS_KEY = "bong-joo-movie-ratings-v1";
+/* V38 (#44078): one-time cleanup of the user's Obsession test BONG rating. On the first V38
+   load the stored ratings map loses its "obsession" entry and the guard flag is set to "1", so
+   the test star is wiped once while every rating entered afterwards is kept normally. */
+const MOVIE_RESET_V38_KEY = "bong_movie_reset_v38_obs";
 const movieState = { open: false, id: null, focusRating: false, lastScore: null };
 
 function mmEsc(s) {
@@ -2865,9 +2823,26 @@ function getBongRatings() {
 }
 function saveBongRating(id, score) {
   const all = getBongRatings();
-  all[id] = score;
-  try { localStorage.setItem(MOVIE_RATINGS_KEY, JSON.stringify(all)); } catch (e) { /* ignore */ }
+  if (Number(score) > 0) all[id] = Number(score);
+  else delete all[id];
+  try {
+    if (Object.keys(all).length) localStorage.setItem(MOVIE_RATINGS_KEY, JSON.stringify(all));
+    else localStorage.removeItem(MOVIE_RATINGS_KEY);
+  } catch (e) { /* ignore */ }
   return all;
+}
+
+function movieMigrateV38() {
+  try {
+    if (localStorage.getItem(MOVIE_RESET_V38_KEY) === "1") return;
+    const all = getBongRatings();
+    if (Object.prototype.hasOwnProperty.call(all, "obsession")) {
+      delete all.obsession;
+      if (Object.keys(all).length) localStorage.setItem(MOVIE_RATINGS_KEY, JSON.stringify(all));
+      else localStorage.removeItem(MOVIE_RATINGS_KEY);
+    }
+    localStorage.setItem(MOVIE_RESET_V38_KEY, "1");
+  } catch (e) { /* ignore */ }
 }
 
 const MM_STAR_PATH = "M12 2.4l2.95 6.02 6.6.96-4.78 4.66 1.13 6.62L12 17.56l-5.9 3.1 1.13-6.62L2.45 9.38l6.6-.96L12 2.4Z";
@@ -2892,8 +2867,28 @@ function mmPickerHtml(score) {
   return h;
 }
 
+/* V38 (#44078): poster card score. Before BONG rates, the card shows JOO's rating alone; once
+   BONG has rated (bongRating > 0) it shows their live average, rounded to 1 decimal. */
+function movieCardScore(m) {
+  const ratings = getBongRatings();
+  const bong = typeof ratings[m.id] === "number" ? ratings[m.id] : 0;
+  if (bong > 0 && m.jooRating != null) return fmtScore((Number(m.jooRating) + bong) / 2);
+  return fmtScore(m.jooRating);
+}
+
+/* repaint the poster card score of one movie (called right after BONG rates / clears it) */
+function updateMovieCardScore(id) {
+  const m = movieById(id);
+  if (!m) return;
+  const r = movieCardScore(m);
+  document.querySelectorAll(`.mv-card[data-movie="${id}"] .mv-score`).forEach((el) => {
+    el.textContent = "★ " + r;
+    el.setAttribute("aria-label", "별점 " + r);
+  });
+}
+
 function movieCardHtml(m) {
-  const r = fmtScore(m.jooRating);
+  const r = movieCardScore(m);
   const posterInner = m.still
     ? `<img class="mv-still-blur" src="${m.poster}" alt="" aria-hidden="true" draggable="false"><img class="mv-still" src="${m.poster}" alt="" draggable="false">`
     : `<img class="mv-poster-img" src="${m.poster}" alt="" draggable="false">`;
@@ -2902,7 +2897,7 @@ function movieCardHtml(m) {
       posterInner +
       `<span class="mv-badge">${mmEsc(m.badge)}</span>` +
       (m.dirBadge ? `<span class="mv-dir">DIR. 곽기봉</span>` : ``) +
-      `<span class="mv-score" aria-label="현아 별점 ${r}">★ ${r}</span>` +
+      `<span class="mv-score" aria-label="별점 ${r}">★ ${r}</span>` +
     `</div>` +
     `<div class="mv-name">${mmEsc(m.title)}</div>` +
     `<div class="mv-date">${mmEsc(m.watched)}</div>` +
@@ -2927,6 +2922,7 @@ function wireBongPicker(m) {
   const apply = (score) => {
     score = Math.max(0.5, Math.min(5, Math.round(score * 2) / 2));
     saveBongRating(m.id, score);
+    updateMovieCardScore(m.id);
     pick.querySelectorAll(".mm-star-btn").forEach((b) => {
       const i = Number(b.dataset.star);
       const pct = Math.round(Math.max(0, Math.min(1, score - (i - 1))) * 100);
@@ -3043,6 +3039,7 @@ function closeMovieModal() {
 }
 
 function initMovies() {
+  movieMigrateV38();
   renderMovies();
   const wrap = $("#moMovies");
   if (wrap) {
@@ -3630,35 +3627,28 @@ function initHoldem() {
 }
 
 /* =========================================================
-   V33/V36: Section 6 — VOICE TRACKS (Vinyl LP, 6 recorded voice clips)
-   V36 (#43712): on PC / Mac Safari AudioContext.decodeAudioData / AudioBufferSourceNode could
-   stay suspended or fail silently while the BGM ducking still ran ("the BGM ducks but the
-   voice is silent"). The engine is now the plain HTML5 <audio id="voiceAudio"> on EVERY
+   V33/V36/V38: Section 6 — VOICE TRACKS (Vinyl LP, 6 recorded voice clips)
+   V36 (#43712): the plain HTML5 <audio id="voiceAudio"> is the ONE voice engine on EVERY
    platform (PC, Mac Safari, iPhone, iPad): the 6 clips are already boosted (mean -12.9~-14.1 dB,
    peaks <= -1.7 dBFS) and play at volume 1.0, playsinline, preload="auto". No Web Audio voice
    graph, no decodeAudioData, no AudioBufferSourceNode, no GainNode.
-   - BGM ducking without touching the main audio element's Web Audio graph:
-     * desktop/Android: audio.volume is writable -> ramp 1.0 -> 0.06 (200ms) while the
-       voice plays, back 0.06 -> 1.0 (300ms) on pause / ended / leave.
-     * iOS/iPadOS Safari: audio.volume is read-only -> seamless handoff to the
-       pre-rendered <audio id="bgmLowAudio" src="./assets/bgm-115-low.mp3"> (same song,
-       -25 dB re-render at volume 0.06 = mean -33.4 dB, 64k mp3, identical duration)
-       starting at the exact same currentTime, and
-       the main audio is paused while ducked. The top player button / scrub stay tied to
-       the ducked source (never flicker to paused). On pause / ended / leave the main
-       audio resumes at the ducked position; a manual pause of the BGM while ducked
-       pauses both and is not undone on restore.
-     * V35: unlockBgmLow() unlocks the second element inside the very first user gesture, and
-       the 200ms voiceSwapTick guard keeps the loud main BGM paused while a voice plays.
+   V38 (#44054/#44065): the fragile BGM ducking / low-volume element swap is GONE. While a voice
+   track plays the BGM `audio` is simply PAUSED (audio.pause()) and stays paused through the
+   whole TRACK 1..6 playlist:
+     * the first voice track that starts while the BGM is actually playing remembers
+       wasBgmPlayingBeforeVoice = true and pauses the BGM in place (same currentTime);
+     * TRACK 1..5 ending, or being paused by the user, does NOT restart the BGM — the listener
+       can go through the playlist in peace;
+     * when TRACK 6 (the last track) ends, the BGM resumes from exactly where it paused — only
+       if wasBgmPlayingBeforeVoice is true;
+     * leaving #moVoice (or closing the archive / going back to the menu) pauses the voice and
+       resumes the BGM if it was playing before;
+     * a manual tap on the BGM play/pause button always wins: it stops the voice, clears the
+       flag and plays the BGM cleanly.
    - The LP spins with animation-play-state (paused <-> running), zero snap-back.
    ========================================================= */
-const VOICE_BGM_DUCK = 0.06;
-const VOICE_DUCK_DOWN_MS = 200;
-const VOICE_DUCK_UP_MS = 300;
 const voiceState = {
   audio: null,          // <audio id="voiceAudio"> — the ONE voice playback engine (all platforms)
-  bgmLow: null,         // <audio id="bgmLowAudio"> pre-rendered ducked BGM (iOS swap path)
-  lowLoaded: false,
   warmed: {},           // src -> true once prefetched through a plain <audio> element
   engine: "element",    // V36: HTML5 <audio> only — the Web Audio voice engine is gone
   currentRow: null,
@@ -3666,15 +3656,7 @@ const voiceState = {
   playing: false,
   offset: 0,            // playback position (s) kept for pause/resume of the same row
   token: 0,             // invalidates stale async starts
-  ducked: false,
-  bgmMode: "",          // "direct" | "swap"
-  bgmWasPlaying: false,
-  userPausedBgm: false,
-  swapFailed: false,
-  lowUnlocked: false,   // V35: bgmLowAudio was unlocked inside the first user gesture (iOS Safari)
-  swapTick: 0,          // V35: guard tick that keeps the loud main BGM paused while a voice plays
-  duckRaf: 0,
-  duckTimer: 0,
+  wasBgmPlayingBeforeVoice: false,  // V38: BGM was playing when the playlist started -> resume after TRACK 6 / on leave
   errEl: null,
 };
 
@@ -3716,50 +3698,9 @@ function voiceHint(show) {
   voiceState.errEl.hidden = false;
 }
 
-/* Which ducking path this browser supports? writable audio.volume -> "direct", else "swap". */
-function voiceDetectBgmMode() {
-  if (voiceState.bgmMode) return voiceState.bgmMode;
-  let direct = false;
-  try {
-    const prev = audio.volume;
-    audio.volume = 0.5;
-    direct = Math.abs(audio.volume - 0.5) < 0.02;
-    audio.volume = prev;
-  } catch (e) { direct = false; }
-  voiceState.bgmMode = direct ? "direct" : "swap";
-  return voiceState.bgmMode;
-}
-
-function voiceSetBgmVolume(v) {
-  try { audio.volume = Math.max(0, Math.min(1, v)); } catch (e) { /* ignore */ }
-}
-
-function voiceRampBgm(target, dur) {
-  if (voiceState.duckRaf) { cancelAnimationFrame(voiceState.duckRaf); voiceState.duckRaf = 0; }
-  if (voiceState.duckTimer) { clearTimeout(voiceState.duckTimer); voiceState.duckTimer = 0; }
-  let from = 1;
-  try { from = audio.volume; } catch (e) { from = 1; }
-  const t0 = performance.now();
-  const step = (now) => {
-    const t = dur > 0 ? Math.min(1, (now - t0) / dur) : 1;
-    voiceSetBgmVolume(from + (target - from) * t);
-    if (t < 1) voiceState.duckRaf = requestAnimationFrame(step);
-    else voiceState.duckRaf = 0;
-  };
-  voiceState.duckRaf = requestAnimationFrame(step);
-  // rAF stops in a hidden tab; make sure the target level still lands.
-  voiceState.duckTimer = setTimeout(() => {
-    voiceState.duckTimer = 0;
-    if (voiceState.duckRaf) { cancelAnimationFrame(voiceState.duckRaf); voiceState.duckRaf = 0; }
-    voiceSetBgmVolume(target);
-  }, dur + 60);
-}
-
-/* Warm the low-volume BGM element (iOS swap path) and prefetch the 6 clips. */
+/* Prefetch the 6 voice clips through plain HTML5 audio (no Web Audio). */
 function voiceOnSectionEnter() {
   if (!voiceState.audio) return;
-  voiceDetectBgmMode();
-  if (voiceState.bgmMode === "swap") voiceEnsureLowLoaded();
   voiceState.audio.preload = "auto";
   // keep the 6 clips warm in the HTTP cache through plain HTML5 audio (no Web Audio)
   voiceRows().forEach((row) => {
@@ -3773,13 +3714,6 @@ function voiceOnSectionEnter() {
       pre.load();
     } catch (e) { /* ignore */ }
   });
-}
-
-function voiceEnsureLowLoaded() {
-  const low = voiceState.bgmLow;
-  if (!low || voiceState.lowLoaded) return;
-  voiceState.lowLoaded = true;
-  try { low.preload = "auto"; low.load(); } catch (e) { /* ignore */ }
 }
 
 /* ---- V36 voice engine: the plain HTML5 <audio id="voiceAudio"> element on ALL platforms ---- */
@@ -3806,109 +3740,41 @@ function voicePlayElement(row, token) {
   }
 }
 
-/* ---- BGM ducking: direct volume (desktop/Android) vs element swap (iOS Safari) ---- */
-/* V35 guard tick: while a voice clip plays in iOS swap mode the loud main audio must stay
-   paused no matter what else tries to resume it. */
-function voiceSwapTick() {
-  if (!voiceState.ducked || voiceState.bgmMode !== "swap") return;
-  if (voiceState.playing && !audio.paused) {
-    try { audio.pause(); } catch (e) { /* ignore */ }
-    updateAudioUI();
-  }
-}
-
-function voiceDuckOn() {
-  if (voiceState.ducked) return;
-  voiceState.ducked = true;
-  voiceState.swapFailed = false;
-  voiceState.userPausedBgm = false;
-  const mode = voiceDetectBgmMode();
-  if (mode === "direct") {
-    voiceRampBgm(VOICE_BGM_DUCK, VOICE_DUCK_DOWN_MS);
-    return;
-  }
-  // iOS/iPadOS Safari: audio.volume is read-only -> hand the beat to bgmLowAudio.
-  const low = voiceState.bgmLow;
-  const wasPlaying = !audio.paused && !audio.ended;
-  const at = audio.currentTime || 0;
-  voiceState.bgmWasPlaying = wasPlaying;
-  // V35 (#43641): ALWAYS pause the full-volume main BGM immediately — even if bgmLowAudio
-  // cannot start (e.g. iOS refused the second element). The voice then plays over silence
-  // instead of the loud main track blasting over it; the handoff resumes it on pause/end.
+/* ---- V38 (#44054): BGM PAUSE/RESUME while a voice track plays (no volume ducking, no swap) ---- */
+/* A voice track starts: if the BGM is really playing, remember it and pause it right in place.
+   The flag survives across TRACK 1..5 (audio.paused is already true then, so it is never reset). */
+function voicePauseBgmForVoice() {
+  if (audio.paused || audio.ended) return;
+  voiceState.wasBgmPlayingBeforeVoice = true;
   try { audio.pause(); } catch (e) { /* ignore */ }
-  if (low) {
-    voiceEnsureLowLoaded();
-    try { low.muted = false; } catch (e) { /* ignore */ }
-    try { low.currentTime = at; } catch (e) { /* ignore */ }
-    if (wasPlaying) {
-      let p = null;
-      try { p = low.play(); } catch (e) { p = null; }
-      if (p && typeof p.then === "function") {
-        p.catch(() => {
-          // The handoff could not start: NEVER restart the loud main audio while the voice plays.
-          if (!voiceState.ducked || voiceState.bgmMode !== "swap") return;
-          voiceState.swapFailed = true;
-          updateAudioUI();
-        });
-      }
-    }
-  } else {
-    voiceState.swapFailed = true;
-  }
-  if (voiceState.swapTick) clearInterval(voiceState.swapTick);
-  voiceState.swapTick = setInterval(voiceSwapTick, 200);
   updateAudioUI();
 }
 
-function voiceDuckOff() {
-  if (!voiceState.ducked) return;
-  voiceState.ducked = false;
-  if (voiceState.swapTick) { clearInterval(voiceState.swapTick); voiceState.swapTick = 0; }
-  const mode = voiceState.bgmMode || "direct";
-  if (mode === "direct") {
-    voiceRampBgm(1, VOICE_DUCK_UP_MS);
-    voiceState.bgmWasPlaying = false;
-    voiceState.userPausedBgm = false;
-    voiceState.swapFailed = false;
-    updateAudioUI();
-    return;
-  }
-  const low = voiceState.bgmLow;
-  const wasPlaying = voiceState.bgmWasPlaying;
-  const userPaused = voiceState.userPausedBgm;
-  const failed = voiceState.swapFailed;
-  voiceState.swapFailed = false;
-  // where to resume the main audio: the quiet element's position when it really took over,
-  // otherwise the main audio never moved (it was paused in place while the voice played)
-  let t = audio.currentTime || 0;
-  if (low && !failed) t = low.currentTime || 0;
-  if (low) { try { low.pause(); } catch (e) { /* ignore */ } }
-  if (wasPlaying && !userPaused) {
-    try { audio.currentTime = Math.min(t, Math.max(0, currentTot() - 0.05)); } catch (e) { /* ignore */ }
-    tryPlayAudio();
-  }
-  voiceState.bgmWasPlaying = false;
-  voiceState.userPausedBgm = false;
+/* TRACK 6 ended / leaving #moVoice / error: resume the BGM from the same currentTime — ONLY if
+   the BGM was playing before the voice playlist started. */
+function voiceResumeBgmIfNeeded() {
+  if (!voiceState.wasBgmPlayingBeforeVoice) return;
+  voiceState.wasBgmPlayingBeforeVoice = false;
+  tryPlayAudio();
   updateAudioUI();
   updateScrub();
 }
 
 function voiceToggleTrack(row) {
   setAudioSessionPlayback();
-  unlockBgmLow();
   const src = row.dataset.src || "";
   const sameRow = voiceState.currentRow === row;
   if (!sameRow && !src) return;
 
   if (sameRow && voiceState.playing) {
-    // tapping the active row pauses it (LP stops spinning in place) and restores the BGM
+    // tapping the active row pauses it (LP stops spinning in place). V38: the BGM stays paused —
+    // pausing a track never restarts the BGM (the playlist is meant to be heard in peace).
     voiceState.token++;
     const a = voiceState.audio;
     try { voiceState.offset = a.currentTime || 0; } catch (e) { /* ignore */ }
     try { a.pause(); } catch (e) { /* ignore */ }
     voiceState.playing = false;
     voicePaint();
-    voiceDuckOff();
     return;
   }
 
@@ -3922,17 +3788,19 @@ function voiceToggleTrack(row) {
     voiceState.offset = 0;
   }
   voiceHint(false);
+  // V38 (#44065): the moment a voice track starts, the BGM is paused (and remembered)
+  voicePauseBgmForVoice();
   voiceState.playing = true;
   voicePaint();
-  voiceDuckOn();
 
   // V36: always the plain HTML5 <audio> element — works on PC, Mac Safari, iPhone, iPad
   voicePlayElement(row, token);
 }
 
-function voiceReset(resetCurrent) {
+/* Stop the voice player. keepBgmPaused=true is used by the TRACK 1..5 `ended` handler: those
+   tracks end silently and the BGM stays paused for the rest of the playlist. */
+function voiceReset(resetCurrent, keepBgmPaused) {
   if (!voiceState.audio) return;
-  const wasActive = voiceState.playing || !!voiceState.currentRow || voiceState.ducked;
   voiceState.token++;
   voiceState.playing = false;
   const a = voiceState.audio;
@@ -3946,7 +3814,7 @@ function voiceReset(resetCurrent) {
   voiceState.engine = "element";
   voiceHint(false);
   voicePaint();
-  if (wasActive) voiceDuckOff();
+  if (!keepBgmPaused) voiceResumeBgmIfNeeded();
 }
 
 function initVoice() {
@@ -3954,24 +3822,20 @@ function initVoice() {
   const a = $("#voiceAudio");
   if (!sec || !a) return;
   voiceState.audio = a;
-  voiceState.bgmLow = $("#bgmLowAudio");
   // V36: preload="auto", volume 1.0, playsinline — the one playback engine on every platform
   a.preload = "auto";
   try { a.volume = 1; } catch (e) { /* ignore */ }
   a.playsInline = true;
   a.setAttribute("playsinline", "");
   a.addEventListener("ended", () => {
-    // reset row to ▶, stop LP spin smoothly, restore the BGM
-    voiceReset(true);
+    // V38 (#44065): TRACK 1..5 end silently — the BGM stays paused through the playlist.
+    // TRACK 6 is the last track: its end hands the sound back to the BGM (if it was playing).
+    const trackNo = voiceState.currentRow ? voiceState.currentRow.dataset.track : "";
+    voiceReset(true, trackNo !== "6");
   });
   a.addEventListener("error", () => {
     if (voiceState.currentRow) { voiceHint(true); voiceReset(true); }
   });
-  const low = voiceState.bgmLow;
-  if (low) {
-    low.loop = true;
-    ["play", "pause", "ended"].forEach((ev) => low.addEventListener(ev, updateAudioUI));
-  }
   voiceRows().forEach((row) => {
     row.addEventListener("click", () => voiceToggleTrack(row));
   });

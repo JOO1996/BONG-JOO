@@ -753,6 +753,11 @@ body.audio-playing .reel-spokes { animation-play-state: running; }
 .card-left { --fan: -4.5deg; }
 .card-right { --fan: 4.5deg; }
 .play-card:focus-visible { outline-offset: 5px; border-radius: 24px; }
+/* V38 (#44099/#44110): the 2027 card is locked until 2026 has been opened once. It only stops
+   receiving taps (pointer-events none + disabled in app.js); its look stays exactly the same —
+   no dim, no desaturation, no opacity change. */
+.play-card.is-locked { pointer-events: none; cursor: default; }
+.play-card.is-locked img { opacity: 1; }
 
 .play-card img {
   width: 100%;
@@ -1632,12 +1637,15 @@ button.cal-cell:active { transform: scale(0.965); }
 }
 
 /* ---------- double-spread sheets ---------- */
+/* V38 (#44031): NO 3D camera depth here. A leaf still turns over the spine (rotateY -180deg -> 0deg)
+   but the projection stays orthographic, so the inner paper never balloons, skews or billows in
+   3D while it flips: the sheet is always a flat, crisp rectangle parallel to the screen (it just
+   narrows edge-on and widens again). This removes the "paper wobble / bulge" the user saw on
+   swipe-back, while the die-cut tabs keep their normal stack on the right edge. */
 .binder-sheets {
   position: absolute;
   inset: 0;
   z-index: 100;
-  perspective: calc(1700 * var(--u));
-  perspective-origin: 50% 46%;
   pointer-events: none;
 }
 .bd-sheet {
@@ -1688,21 +1696,10 @@ button.cal-cell:active { transform: scale(0.965); }
    paper edges under it reads */
 .bd-sheet.is-turned .bd-back { filter: drop-shadow(calc(-1 * var(--u)) calc(1.2 * var(--u)) calc(2.4 * var(--u)) rgba(8, 6, 4, 0.5)); }
 
-/* V34 open animation: the whole stack fans down from the spine as the binder opens */
-.mo-stats.is-opening .bd-sheet {
-  animation: bdFanIn 0.9s cubic-bezier(0.16, 0.84, 0.32, 1) both;
-  animation-delay: calc(var(--bd-i, 0) * 55ms);
-}
-.bd-sheet[data-index="1"] { --bd-i: 1; }
-.bd-sheet[data-index="2"] { --bd-i: 2; }
-.bd-sheet[data-index="3"] { --bd-i: 3; }
-.bd-sheet[data-index="4"] { --bd-i: 4; }
-.bd-sheet[data-index="5"] { --bd-i: 5; }
-.bd-sheet[data-index="6"] { --bd-i: 6; }
-@keyframes bdFanIn {
-  0% { transform: rotateY(-16deg); }
-  100% { transform: rotateY(0deg); }
-}
+/* V38 (#44031): the V34 opening fan (a 3D rotateY swing of every leaf) is GONE — it was
+   the same inner-paper bulge the user asked to remove. Opening the binder now only fades/scales
+   the whole binder canvas (binderOpen); the leaves sit flat and still. The .is-opening state is
+   still toggled by binderOpen() so the entry lifecycle is unchanged. */
 
 /* ---------- left page stack (turned sheets) tap target ---------- */
 .binder-left {
@@ -1893,6 +1890,9 @@ button.cal-cell:active { transform: scale(0.965); }
 .bd-wlegend {
   display: flex;
   align-items: center;
+  /* V38 (#44031): the ■ BONG / ■ JOO legend sits on the RIGHT, directly above the two right-hand
+     count columns (4,195  2,697 ...) so each swatch reads straight onto its numbers. */
+  justify-content: flex-end;
   gap: calc(14 * var(--u));
   font-size: calc(8.2 * var(--u));
   font-weight: 500;
