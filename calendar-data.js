@@ -14,8 +14,10 @@
    - V21: 10월에 10/29(1029-01), 10/30(1030-01) 두 장 추가(하트 변화 없음, 54장).
      11월(november recap) 34장, 하트 11일 7, 8, 15, 18, 19, 20, 21, 22, 27, 28, 29.
      12월(december recap) 25장, 하트 11일 5, 6, 11, 12, 13, 18, 19, 24, 25, 26, 27.
-     12/18 세 장(1218-01, 1218-02 인생네컷 4컷, 1218-03), 12/26 두 장(1226-01, 1226-02).
-     12월 31일은 calendar-data에 넣지 않고 앱의 카메라 하이라이트 칸으로 둡니다. */
+     12/18 세 장(1218-01, 1218-02 인생네컷 4컷, 1218-03), 12/24 두 장(1224-01, 1226-01 단체 거울샷),
+     12/26 한 장(1226-02).
+     12월 31일은 calendar-data에 넣지 않고 앱의 카메라 하이라이트 칸으로 둡니다.
+   - V22: 단체 거울샷 1226-01(IMG_8264)을 12/26 -> 12/24로 이동(12/24 두 장, 12/26 한 장). 12월 25장 유지. */
 window.CALENDAR_DATA = {
   year: 2026,
   months: [
@@ -262,13 +264,13 @@ window.CALENDAR_DATA = {
       ],
       24: [
         { type: "image", hi: "./assets/cal/2026-12/hi/1224-01.jpg", thumb: "./assets/cal/2026-12/th/1224-01.jpg" },
+        { type: "image", hi: "./assets/cal/2026-12/hi/1226-01.jpg", thumb: "./assets/cal/2026-12/th/1226-01.jpg" },
       ],
       25: [
         { type: "image", hi: "./assets/cal/2026-12/hi/1225-01.jpg", thumb: "./assets/cal/2026-12/th/1225-01.jpg" },
         { type: "image", hi: "./assets/cal/2026-12/hi/1225-02.jpg", thumb: "./assets/cal/2026-12/th/1225-02.jpg" },
       ],
       26: [
-        { type: "image", hi: "./assets/cal/2026-12/hi/1226-01.jpg", thumb: "./assets/cal/2026-12/th/1226-01.jpg" },
         { type: "image", hi: "./assets/cal/2026-12/hi/1226-02.jpg", thumb: "./assets/cal/2026-12/th/1226-02.jpg" },
       ],
       27: [

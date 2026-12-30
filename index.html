@@ -247,13 +247,46 @@
                   <span class="crt-big crt-big-mid" id="crtCallBig">79h 13m</span>
                   <span class="crt-label crt-label-mid" id="crtCallLabel">133 CALLS</span>
                 </div>
-                <div class="crt-bottom" aria-hidden="true">
+                <div class="crt-bottom" id="crtBottom" role="button" tabindex="0" aria-label="브라운관 영상 재생">
                   <video id="crtBottomVideo" class="crt-video" src="./assets/crt-bottom.mp4" poster="./assets/crt-bottom.jpg" autoplay loop muted playsinline webkit-playsinline preload="auto"></video>
                   <span class="crt-scan"></span>
                   <span class="crt-vig"></span>
+                  <span class="crt-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.6 5.6v12.8a.9.9 0 0 0 1.38.76l10-6.4a.9.9 0 0 0 0-1.52l-10-6.4A.9.9 0 0 0 8.6 5.6Z"/></svg></span>
                 </div>
               </div>
               <div class="stats-side" id="statsSide"></div>
+            </div>
+          </section>
+
+          <!-- V22 Section 5: FILM LOG — vintage Netflix-style movie showcase, CINEMA (4 films) + HOME (3 films).
+               Cards + detail modal are rendered from window.MOVIES_DATA in app.js (renderMovies). -->
+          <section class="mo-sec mo-movies" id="moMovies" aria-label="FILM LOG">
+            <div class="movies-wrap" id="moviesWrap">
+              <header class="mv-hero" id="mvHero">
+                <img class="mv-hero-bg" src="./assets/movies/lalaland.jpg" alt="" draggable="false" aria-hidden="true">
+                <div class="mv-hero-grad" aria-hidden="true"></div>
+                <div class="mv-hero-copy">
+                  <h2 class="mv-hero-title">La La Land</h2>
+                  <div class="mv-hero-meta">
+                    <span class="mv-hero-tag">2016 / 2026 재개봉</span>
+                    <span class="mv-hero-meta-item">감독 데이미언 셔젤</span>
+                    <span class="mv-hero-meta-item">127분</span>
+                  </div>
+                  <p class="mv-hero-sub">2026.11.27 에 함께 본 네 번째 영화</p>
+                  <div class="mv-hero-btns">
+                    <button id="mvHeroDetail" class="mv-btn mv-btn-solid" type="button" data-movie="lalaland"><span class="mv-btn-play" aria-hidden="true">▶</span> 상세 정보</button>
+                    <button id="mvHeroRate" class="mv-btn mv-btn-ghost" type="button" data-movie="lalaland">평점 남기기</button>
+                  </div>
+                </div>
+              </header>
+              <section class="mv-group" id="mvCinema" aria-label="CINEMA">
+                <div class="mv-sec-hdr"><h3 class="mv-sec-title">CINEMA</h3><span class="mv-sec-sub">4 FILMS</span></div>
+                <div class="mv-grid mv-grid-4" id="mvCinemaGrid"></div>
+              </section>
+              <section class="mv-group" id="mvHome" aria-label="HOME">
+                <div class="mv-sec-hdr"><h3 class="mv-sec-title">HOME</h3><span class="mv-sec-sub">3 FILMS</span></div>
+                <div class="mv-grid mv-grid-3" id="mvHomeGrid"></div>
+              </section>
             </div>
           </section>
 
@@ -408,6 +441,12 @@
         <span>FLIP</span>
       </button>
     </div>
+  </div>
+
+  <!-- ============ V22: MOVIE DETAIL MODAL (rendered by openMovieModal in app.js) ============ -->
+  <div id="movieModal" class="movie-modal" role="dialog" aria-modal="true" aria-label="영화 상세" hidden>
+    <div class="mm-backdrop" id="mmBackdrop" aria-hidden="true"></div>
+    <div class="mm-card" id="mmCard" role="document"></div>
   </div>
 
   <script src="./data.js"></script>

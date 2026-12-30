@@ -2626,3 +2626,603 @@ body.is-in-chat .player-bar {
     padding: calc(62px + var(--safe-top)) var(--pad-x) calc(20px + var(--safe-bottom));
   }
 }
+
+/* =========================================================
+   V22: SECTION 5 — FILM LOG (vintage Netflix-style movie showcase)
+   #moMovies: La La Land hero + CINEMA (4 films) + HOME (3 films).
+   Fits the 768x1024 iPad mini viewport in one screen (hero ~336px, poster 2/3).
+   On phone portrait the section grows taller (height auto, min-height 100dvh) so the
+   archive scroller can move through it naturally — nothing is clipped or hidden.
+   NOTE: the header/subtitle lines the user crossed out on the mockup are intentionally absent
+   from this section (clean La La Land hero, CINEMA / HOME headings only).
+   ========================================================= */
+.mo-movies {
+  background: #0D0D0F;
+  --mv-ink: #F4F2ED;
+  --mv-pink: #F49BB4;
+  --mv-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  height: auto;
+  min-height: 100dvh;
+  overflow: hidden;
+  scroll-snap-stop: normal;
+}
+.movies-wrap {
+  position: relative;
+  width: 100%;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+}
+.mo-movies.is-in .movies-wrap { animation: moviesIn 0.55s var(--ease) both; }
+@keyframes moviesIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ---------- La La Land hero ---------- */
+.mv-hero {
+  position: relative;
+  flex: 0 0 auto;
+  height: 43.75cqw;          /* 336px at 768 */
+  overflow: hidden;
+  background: #0D0D0F;
+}
+.mv-hero-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 24%;
+  filter: brightness(0.72) contrast(1.06) saturate(0.84);
+  transform: scale(1.02);
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+.mv-hero-grad {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(13, 13, 15, 0.88) 0%, rgba(13, 13, 15, 0.46) 12%, rgba(13, 13, 15, 0.06) 36%, rgba(13, 13, 15, 0.42) 72%, #0D0D0F 100%),
+    linear-gradient(90deg, rgba(13, 13, 15, 0.80) 0%, rgba(13, 13, 15, 0.20) 55%, rgba(13, 13, 15, 0.25) 100%);
+}
+.mv-hero-copy {
+  position: absolute;
+  left: 5.469cqw;
+  right: 5.469cqw;
+  bottom: 2.344cqw;
+  z-index: 3;
+  max-width: 68cqw;
+}
+.mv-hero-title {
+  margin: 0 0 1.302cqw;
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 7.29cqw;       /* 56px at 768 */
+  line-height: 0.96;
+  color: var(--mv-ink);
+  text-shadow: 0 0.5cqw 2cqw rgba(0, 0, 0, 0.65);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.mv-hero-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.302cqw;
+  margin-bottom: 1.823cqw;
+  font-family: var(--mv-mono);
+  font-size: 1.432cqw;
+  color: rgba(244, 242, 237, 0.65);
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+}
+.mv-hero-tag {
+  border: 1px solid rgba(244, 242, 237, 0.28);
+  padding: 0.26cqw 0.91cqw;
+  border-radius: 0.39cqw;
+  font-size: 1.302cqw;
+  color: rgba(244, 242, 237, 0.82);
+}
+.mv-hero-sub {
+  margin: 0 0 1.823cqw;
+  font-size: 1.758cqw;
+  color: rgba(244, 242, 237, 0.78);
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+.mv-hero-btns { display: flex; gap: 1.302cqw; }
+.mv-btn {
+  appearance: none;
+  border-radius: 0.52cqw;
+  padding: 1.172cqw 2.344cqw;
+  font-family: var(--sans);
+  font-size: 1.628cqw;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.52cqw;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.18s var(--ease), background 0.2s var(--ease), opacity 0.2s var(--ease);
+}
+.mv-btn:active { transform: scale(0.97); }
+.mv-btn-solid { background: var(--mv-ink); color: #0D0D0F; border: 1px solid var(--mv-ink); }
+.mv-btn-ghost {
+  background: rgba(244, 242, 237, 0.12);
+  color: var(--mv-ink);
+  border: 1px solid rgba(244, 242, 237, 0.24);
+  font-weight: 500;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.mv-btn-play { font-size: 0.85em; line-height: 1; }
+
+/* ---------- CINEMA / HOME groups ---------- */
+.mv-group { padding: 1.823cqw 5.469cqw 0; }
+.mv-group + .mv-group { padding-top: 2.344cqw; }
+.mv-sec-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 1.432cqw;
+}
+.mv-sec-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 2.865cqw;      /* 22px at 768 */
+  line-height: 1;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(244, 242, 237, 0.94);
+}
+.mv-sec-sub {
+  font-family: var(--mv-mono);
+  font-size: 1.302cqw;
+  letter-spacing: 0.18em;
+  color: rgba(244, 242, 237, 0.42);
+  line-height: 1;
+}
+.mv-grid { display: grid; gap: 1.823cqw; }
+.mv-grid-4 { grid-template-columns: repeat(4, 1fr); }
+.mv-grid-3 {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2.083cqw;
+  max-width: calc((100% - 5.469cqw) / 4 * 3 + 4.167cqw);
+}
+.mv-card {
+  appearance: none;
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mv-card:focus-visible { outline: none; }
+.mv-card:focus-visible .mv-poster { box-shadow: 0 0 0 2px rgba(244, 155, 180, 0.75), 0 1.3cqw 2.86cqw rgba(0, 0, 0, 0.45); }
+.mv-poster {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 0.651cqw;
+  overflow: hidden;
+  background: #18181B;
+  border: 1px solid rgba(244, 242, 237, 0.09);
+  box-shadow: 0 1.302cqw 2.865cqw rgba(0, 0, 0, 0.45);
+  transition: transform 0.24s var(--ease);
+}
+.mv-card:hover .mv-poster { transform: translateY(-2px); }
+.mv-poster-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: contrast(1.03) saturate(0.92);
+  -webkit-user-drag: none;
+  user-select: none;
+}
+/* 친구: landscape still framed inside the 2:3 card (blurred dark bg + crisp centered still) */
+.mv-poster.is-still .mv-still-blur {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(1.563cqw) brightness(0.32);
+  transform: scale(1.2);
+}
+.mv-poster.is-still .mv-still {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 100%;
+  height: auto;
+  display: block;
+  z-index: 2;
+  box-shadow: 0 1.04cqw 2.6cqw rgba(0, 0, 0, 0.65);
+  -webkit-user-drag: none;
+  user-select: none;
+}
+.mv-badge {
+  position: absolute;
+  left: 0.911cqw;
+  top: 0.911cqw;
+  z-index: 4;
+  background: rgba(13, 13, 15, 0.78);
+  border: 1px solid rgba(244, 242, 237, 0.22);
+  color: var(--mv-ink);
+  font-family: var(--mv-mono);
+  font-size: 1.172cqw;
+  letter-spacing: 0.08em;
+  padding: 0.26cqw 0.781cqw;
+  border-radius: 0.39cqw;
+  line-height: 1.35;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.mv-score {
+  position: absolute;
+  right: 0.911cqw;
+  bottom: 0.911cqw;
+  z-index: 4;
+  background: rgba(13, 13, 15, 0.82);
+  color: var(--mv-pink);
+  font-family: var(--mv-mono);
+  font-size: 1.172cqw;
+  padding: 0.26cqw 0.781cqw;
+  border-radius: 0.39cqw;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+/* DIR. 곽기봉 — high-contrast dark pill with a soft pink border */
+.mv-dir {
+  position: absolute;
+  left: 0.911cqw;
+  bottom: 0.911cqw;
+  z-index: 4;
+  background: rgba(13, 13, 15, 0.88);
+  border: 1px solid rgba(244, 155, 180, 0.62);
+  color: #F9CBD8;
+  font-family: var(--mv-mono);
+  font-weight: 500;
+  font-size: 1.107cqw;
+  letter-spacing: 0.06em;
+  padding: 0.26cqw 0.781cqw;
+  border-radius: 0.39cqw;
+  line-height: 1.35;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.mv-name {
+  margin-top: 0.911cqw;
+  font-size: 1.563cqw;      /* 12px at 768 */
+  font-weight: 500;
+  line-height: 1.25;
+  color: rgba(244, 242, 237, 0.92);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mv-date {
+  margin-top: 0.26cqw;
+  font-family: var(--mv-mono);
+  font-size: 1.237cqw;
+  letter-spacing: 0.08em;
+  line-height: 1.25;
+  color: rgba(244, 242, 237, 0.44);
+}
+
+/* ---------- V22: CRT bottom PVM tap-to-play fallback ---------- */
+.mo-stats .crt-bottom { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mo-stats .crt-bottom:focus-visible { outline: 1px solid rgba(244, 155, 180, 0.7); outline-offset: 2px; }
+.mo-stats .crt-play {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s var(--ease);
+}
+.mo-stats .crt-bottom.is-paused .crt-play { opacity: 1; }
+.mo-stats .crt-play svg {
+  width: 16cqw;
+  height: 16cqw;
+  fill: rgba(244, 242, 237, 0.92);
+  filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.7));
+}
+
+/* ---------- V22: movie detail modal ---------- */
+.movie-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: flex;
+  padding: calc(env(safe-area-inset-top, 0px) + 30px) 18px calc(env(safe-area-inset-bottom, 0px) + 24px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  opacity: 0;
+  transition: opacity 0.26s var(--ease);
+}
+.movie-modal[hidden] { display: none; }
+.movie-modal.is-open { opacity: 1; }
+.mm-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 8, 10, 0.74);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.mm-card {
+  position: relative;
+  z-index: 2;
+  margin: auto;
+  width: min(620px, 100%);
+  background: #141417;
+  border: 1px solid rgba(244, 242, 237, 0.14);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.75);
+  transform: translateY(16px) scale(0.985);
+  transition: transform 0.34s var(--ease);
+}
+.movie-modal.is-open .mm-card { transform: none; }
+.mm-hero { position: relative; height: 330px; overflow: hidden; background: #101013; }
+.mm-hero-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.84) contrast(1.05);
+}
+.mm-hero-blur {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(22px) brightness(0.34);
+  transform: scale(1.2);
+}
+.mm-hero-img.is-still {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  height: auto;
+  z-index: 1;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+}
+.mm-hero-grad {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(20, 20, 23, 0.18) 0%, rgba(20, 20, 23, 0.12) 45%, #141417 100%);
+}
+.mm-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 4;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(13, 13, 15, 0.72);
+  border: 1px solid rgba(244, 242, 237, 0.2);
+  color: #F4F2ED;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.mm-close:active { transform: scale(0.92); }
+.mm-title-box {
+  position: absolute;
+  left: 32px;
+  right: 60px;
+  bottom: 20px;
+  z-index: 3;
+}
+.mm-kicker {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: #F49BB4;
+  margin-bottom: 6px;
+}
+.mm-title {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: clamp(22px, 4.6vw, 36px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  color: #F4F2ED;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.55);
+  word-break: keep-all;
+}
+.mm-body { padding: 14px 32px 30px; }
+.mm-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  color: rgba(244, 242, 237, 0.62);
+  margin-bottom: 18px;
+  line-height: 1.4;
+}
+.mm-specs .mm-pill {
+  border: 1px solid rgba(244, 242, 237, 0.24);
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-size: 10px;
+  color: rgba(244, 242, 237, 0.82);
+}
+.mm-plot {
+  margin: 0 0 22px;
+  font-size: 14.5px;
+  line-height: 1.68;
+  color: rgba(244, 242, 237, 0.88);
+  word-break: keep-all;
+}
+.mm-credits {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 8px 14px;
+  font-size: 12.5px;
+  padding: 16px 0;
+  border-top: 1px solid rgba(244, 242, 237, 0.1);
+  border-bottom: 1px solid rgba(244, 242, 237, 0.1);
+  margin-bottom: 22px;
+}
+.mm-ck { color: rgba(244, 242, 237, 0.44); }
+.mm-cv { color: rgba(244, 242, 237, 0.9); }
+.mm-rate-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.mm-rate-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(244, 242, 237, 0.1);
+  border-radius: 9px;
+  padding: 16px 18px;
+}
+.mm-rate-card.is-interactive {
+  border-color: rgba(244, 155, 180, 0.45);
+  background: rgba(244, 155, 180, 0.06);
+}
+.mm-rate-card.is-focus { animation: mmFocus 1.4s ease both; }
+@keyframes mmFocus {
+  0% { box-shadow: 0 0 0 0 rgba(244, 155, 180, 0.6); }
+  30% { box-shadow: 0 0 0 4px rgba(244, 155, 180, 0.36); }
+  100% { box-shadow: 0 0 0 0 rgba(244, 155, 180, 0); }
+}
+.mm-r-lbl {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: rgba(244, 242, 237, 0.48);
+  line-height: 1.2;
+}
+#mmBongChip { color: #F49BB4; letter-spacing: 0.12em; }
+#mmBongChip.is-rated { font-weight: 500; }
+.mm-stars, .mm-pick { display: flex; align-items: center; gap: 4px; }
+.mm-star, .mm-star-btn { position: relative; width: 23px; height: 23px; flex: 0 0 auto; }
+.mm-star { display: inline-block; }
+.mm-star-btn {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mm-star-btn .mm-star-wrap { position: relative; display: block; width: 100%; height: 100%; }
+.mm-star svg, .mm-star-wrap svg { display: block; width: 100%; height: 100%; }
+.mm-star-off { fill: rgba(244, 242, 237, 0.22); }
+.mm-star-on {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.mm-star-on svg { width: 23px; height: 23px; max-width: none; fill: #F49BB4; }
+.mm-r-val {
+  margin-top: 6px;
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: rgba(244, 242, 237, 0.72);
+  line-height: 1.3;
+}
+.mm-rate-card.is-interactive .mm-r-val { color: #F9CBD8; }
+.mm-rate-card.is-locked { border-style: dashed; border-color: rgba(244, 155, 180, 0.32); background: rgba(244, 155, 180, 0.04); }
+.mm-r-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #F9CBD8;
+  word-break: keep-all;
+}
+.mm-note {
+  margin-top: 14px;
+  font-size: 11px;
+  color: rgba(244, 242, 237, 0.42);
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+
+/* ---------- V22 phone portrait (max-width 600px): natural vertical scroll inside #moMovies ---------- */
+@media (max-width: 600px) {
+  .movies-wrap { min-height: 100dvh; }
+  .mv-hero { height: 300px; }
+  .mv-hero-copy { left: 20px; right: 20px; bottom: 18px; max-width: none; }
+  .mv-hero-title { font-size: 36px; margin-bottom: 8px; }
+  .mv-hero-meta { gap: 7px; margin-bottom: 10px; font-size: 10.5px; }
+  .mv-hero-tag { padding: 2px 6px; border-radius: 3px; font-size: 9.5px; }
+  .mv-hero-sub { margin-bottom: 12px; font-size: 12.5px; }
+  .mv-hero-btns { gap: 8px; }
+  .mv-btn { padding: 8px 14px; border-radius: 4px; font-size: 12.5px; gap: 4px; }
+  .mv-group { padding: 16px 20px 0; }
+  .mv-group + .mv-group { padding-top: 20px; }
+  .mv-group:last-child { padding-bottom: 30px; }
+  .mv-sec-hdr { margin-bottom: 10px; }
+  .mv-sec-title { font-size: 19px; letter-spacing: 0.18em; }
+  .mv-sec-sub { font-size: 9.5px; letter-spacing: 0.16em; }
+  .mv-grid { gap: 12px; }
+  .mv-grid-4, .mv-grid-3 { grid-template-columns: repeat(2, 1fr); max-width: none; }
+  .mv-poster { border-radius: 6px; box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45); }
+  .mv-poster.is-still .mv-still-blur { filter: blur(12px) brightness(0.32); }
+  .mv-badge { left: 7px; top: 7px; font-size: 10px; padding: 2px 6px; border-radius: 3px; }
+  .mv-score { right: 7px; bottom: 7px; font-size: 10px; padding: 2px 6px; border-radius: 3px; }
+  .mv-dir { left: 7px; bottom: 7px; font-size: 9.5px; padding: 2px 6px; border-radius: 3px; }
+  .mv-name { margin-top: 7px; font-size: 12.5px; }
+  .mv-date { margin-top: 2px; font-size: 10px; }
+
+  .movie-modal { padding: calc(env(safe-area-inset-top, 0px) + 14px) 12px calc(env(safe-area-inset-bottom, 0px) + 14px); }
+  .mm-hero { height: 230px; }
+  .mm-close { top: 12px; right: 12px; width: 32px; height: 32px; font-size: 15px; }
+  .mm-title-box { left: 20px; right: 50px; bottom: 14px; }
+  .mm-kicker { font-size: 8.5px; margin-bottom: 5px; letter-spacing: 0.2em; }
+  .mm-body { padding: 12px 18px 22px; }
+  .mm-specs { gap: 7px; font-size: 10.5px; margin-bottom: 14px; }
+  .mm-specs .mm-pill { font-size: 9.5px; padding: 2px 6px; }
+  .mm-plot { font-size: 13px; line-height: 1.62; margin-bottom: 16px; }
+  .mm-credits { grid-template-columns: 56px 1fr; gap: 6px 10px; font-size: 11.5px; padding: 12px 0; margin-bottom: 16px; }
+  .mm-rate-grid { gap: 10px; }
+  .mm-rate-card { padding: 12px 12px; border-radius: 8px; }
+  .mm-r-lbl { font-size: 8.5px; letter-spacing: 0.16em; margin-bottom: 6px; gap: 4px; }
+  .mm-star, .mm-star-btn { width: 19px; height: 19px; }
+  .mm-star-on svg { width: 19px; height: 19px; }
+  .mm-stars, .mm-pick { gap: 2px; }
+  .mm-r-val { font-size: 10.5px; margin-top: 5px; }
+  .mm-r-note { font-size: 12px; margin-top: 6px; }
+  .mm-note { font-size: 10.5px; margin-top: 12px; }
+}

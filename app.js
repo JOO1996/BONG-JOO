@@ -513,13 +513,22 @@ function setHeroPlaying(on) {
 }
 
 /* V17: the bottom PVM stats video (IMG_7732 loop) plays only while the 2026 archive is on
-   screen. muted + playsinline + no audio track keeps iOS audio session with the BGM. */
+   screen. muted + playsinline + no audio track keeps iOS audio session with the BGM.
+   V22: iOS Safari blocks autoplay for a video that was offscreen inside the scroll-snap
+   scroller, so the muted/playsinline attributes are re-asserted on EVERY play() call and
+   updateMochungSections() calls this each time #moStats becomes visible. #crtBottom also
+   has a tap-to-play fallback (iOS Low Power Mode blocks autoplay even when visible). */
 function setStatsPlaying(on) {
   const v = $("#crtBottomVideo");
   if (!v) return;
+  // always re-assert the iOS autoplay contract before touching play()
+  v.muted = true;
+  v.defaultMuted = true;
+  v.setAttribute("muted", "");
+  v.playsInline = true;
+  v.setAttribute("playsinline", "");
+  v.setAttribute("webkit-playsinline", "");
   if (on) {
-    v.muted = true;
-    v.defaultMuted = true;
     try {
       const p = v.play();
       if (p && typeof p.then === "function") p.catch(() => {});
@@ -527,6 +536,37 @@ function setStatsPlaying(on) {
   } else {
     try { v.pause(); } catch (e) { /* ignore */ }
   }
+  crtSyncPaused();
+}
+
+/* V22: reflect the real playback state on #crtBottom (.is-paused shows the small play hint)
+   and wire the tap-to-play fallback. */
+function crtSyncPaused() {
+  const v = $("#crtBottomVideo"), box = $("#crtBottom");
+  if (!v || !box) return;
+  box.classList.toggle("is-paused", !!v.paused);
+}
+
+function initCrtVideo() {
+  const v = $("#crtBottomVideo"), box = $("#crtBottom");
+  if (!v || !box) return;
+  ["play", "playing", "pause", "emptied", "stalled", "waiting"].forEach((ev) => v.addEventListener(ev, crtSyncPaused));
+  const tap = () => {
+    if (state.view !== "2026") return;
+    if (v.paused) setStatsPlaying(true);
+  };
+  box.addEventListener("click", tap);
+  box.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap(); }
+  });
+  // iOS sometimes keeps a decoded video paused until the next gesture: retry once data is ready
+  v.addEventListener("loadeddata", () => {
+    if (state.view === "2026") {
+      const stats = $("#moStats");
+      if (stats && stats.classList.contains("is-in")) setStatsPlaying(true);
+    }
+  });
+  crtSyncPaused();
 }
 
 function resetArchiveScroll() {
@@ -546,6 +586,7 @@ function enterMenu(fromCassette) {
   clearTimeout(timers.page);
   clearTimeout(timers.sub);
   closeLightbox();
+  closeMovieModal();
   stopChatRoom();
 
   // Screen 3 off (V11: 2027 soon, the 2026 archive and any section sub-page)
@@ -595,6 +636,7 @@ function showMain(dest, fresh) {
   clearTimeout(timers.page);
   clearTimeout(timers.sub);
   closeLightbox();
+  closeMovieModal();
   stopChatRoom();
 
   // any section sub-page closes when the main page changes
@@ -629,7 +671,10 @@ function showMain(dest, fresh) {
   if (dest === "2026" && fresh) resetArchiveScroll();
   state.view = dest;
   setHeroPlaying(dest === "2026");
-  setStatsPlaying(dest === "2026");
+  // V22: the bottom PVM video is (re)started only when Section 4 is actually visible —
+  // updateMochungSections() calls setStatsPlaying(true) on #moStats is-in.
+  if (dest === "2026") updateMochungSections();
+  else setStatsPlaying(false);
   syncChrome();
 }
 
@@ -674,6 +719,7 @@ function closeToMenu() {
   clearTimeout(timers.page);
   clearTimeout(timers.sub);
   closeLightbox();
+  closeMovieModal();
   stopChatRoom();
 
   const leaving = cur === "2026" ? a : (cur === "2027" ? s : sub);
@@ -798,14 +844,23 @@ function updateMochungSections() {
   const sc = $("#archiveScroll");
   if (!sc) return;
   const h = sc.clientHeight || 1;
-  // V17: 4 snap sections: 0 hero, 1 chat, 2 calendar, 3 stats
-  const idx = Math.max(0, Math.min(3, Math.round(sc.scrollTop / h)));
-  const chatSec = $("#moChat"), cal = $("#moCal"), stats = $("#moStats");
-  if (chatSec) chatSec.classList.toggle("is-in", idx === 1);
-  if (cal) cal.classList.toggle("is-in", idx === 2);
+  // V22: 5 sections — 0 hero, 1 chat, 2 calendar, 3 stats, 4 movies. The movies section can
+  // be taller than the viewport on phones, so the active section is the last one whose top
+  // passed the viewport midpoint probe instead of a fixed scrollTop / height index.
+  const page = $("#archivePage");
+  const secs = page ? Array.from(page.children).filter((el) => el.classList && el.classList.contains("mo-sec")) : [];
+  let active = secs[0] || null;
+  const probe = sc.scrollTop + h * 0.5;
+  for (let i = 0; i < secs.length; i++) {
+    if (secs[i].offsetTop <= probe + 1) active = secs[i];
+  }
+  const chatSec = $("#moChat"), cal = $("#moCal"), stats = $("#moStats"), movies = $("#moMovies");
+  if (chatSec) chatSec.classList.toggle("is-in", active === chatSec);
+  if (cal) cal.classList.toggle("is-in", active === cal);
+  if (movies) movies.classList.toggle("is-in", active === movies);
   if (stats) {
     const wasIn = stats.classList.contains("is-in");
-    const nowIn = idx === 3;
+    const nowIn = active === stats;
     stats.classList.toggle("is-in", nowIn);
     // V17 steering #40956: replay the subtle ~1.05s CRT power-on flicker on every entry
     if (nowIn && !wasIn) {
@@ -815,15 +870,22 @@ function updateMochungSections() {
     } else if (!nowIn && wasIn) {
       stats.classList.remove("is-boot");
     }
+    // V22: kick the bottom PVM video whenever Section 4 is on screen (iOS blocks the
+    // offscreen autoplay inside scroll-snap); pause it again when the section leaves.
+    if (nowIn) setStatsPlaying(true);
+    else if (wasIn) setStatsPlaying(false);
   }
   // V15: the pill player tucks away while Section 2 (the chatroom) is on screen
-  document.body.classList.toggle("is-in-chat", idx === 1 && state.view === "2026");
+  document.body.classList.toggle("is-in-chat", active === chatSec && state.view === "2026");
 }
 
 function scrollToMoSection(idx) {
   const sc = $("#archiveScroll");
   if (!sc) return;
-  const target = Math.max(0, Math.min(3, idx)) * sc.clientHeight;
+  const page = $("#archivePage");
+  const secs = page ? Array.from(page.children).filter((el) => el.classList && el.classList.contains("mo-sec")) : [];
+  const i = Math.max(0, Math.min(secs.length - 1, idx));
+  const target = secs[i] ? secs[i].offsetTop : i * sc.clientHeight;
   try { sc.scrollTo({ top: target, behavior: "smooth" }); }
   catch (e) { sc.scrollTop = target; updateMochungSections(); }
 }
@@ -2304,6 +2366,299 @@ function registerServiceWorker() {
 }
 
 /* =========================================================
+   V22: SECTION 5 — FILM LOG (vintage Netflix-style movie showcase)
+   CINEMA (4 films) + HOME (3 films). Cards + detail modal are rendered from
+   window.MOVIES_DATA. BONG's star rating is saved in localStorage under
+   bong-joo-movie-ratings-v1; the two 곽기봉 director films cannot be rated
+   (감독님은 별점을 남기실 수 없어요.).
+   ========================================================= */
+window.MOVIES_DATA = [
+  // ---- CINEMA (4 films, chronological) ----
+  {
+    id: "obsession", group: "cinema", title: "옵세션", en: "OBSESSION",
+    watched: "2026.09.11", badge: "09.11",
+    release: "2026.09.02 개봉", runtime: "109분", grade: "청소년관람불가", genre: "미국 / 공포, 로맨스",
+    director: "커리 바커", cast: "마이클 존스턴, 인디 네버레티",
+    synopsis: "'니키'를 짝사랑하던 '베어'는 골동품 상점에서 구입한 '원 위시 윌로우'에 니키가 자신을 가장 사랑하게 해달라고 소원을 빈다. 그날 밤 두 사람은 연인이 되지만 벗어날 수 없는 끔찍한 일과 마주하게 되는데...",
+    jooRating: 3.5, bongCanRate: true,
+    poster: "./assets/movies/obsession.jpg", heroPos: "50% 32%",
+  },
+  {
+    id: "how", group: "cinema", title: "어떻게 해야 했을까?", en: "WHAT SHOULD WE HAVE DONE",
+    watched: "2026.09.19", badge: "09.19",
+    release: "2026.07.29 개봉", runtime: "101분", grade: "12세이상관람가", genre: "일본 / 다큐멘터리",
+    director: "후지노 토모아키", cast: "후지노 가족",
+    synopsis: "스물넷, 다정하고 촉망받던 누나에게 조현병 증상이 나타난다. 부모님은 병원 대신 현관문에 자물쇠를 채우는 것을 택하고, 더는 외면할 수 없었던 남동생은 20여 년간의 침묵 속으로 카메라를 든다.",
+    jooRating: 3.0, bongCanRate: true,
+    poster: "./assets/movies/how.jpg", heroPos: "50% 22%",
+  },
+  {
+    id: "lookback", group: "cinema", title: "룩백", en: "LOOK BACK",
+    watched: "2026.10.18", badge: "10.18",
+    release: "2026.10.08 개봉", runtime: "100분", grade: "전체관람가", genre: "일본 / 드라마",
+    director: "고레에다 히로카즈", cast: "데구치 나츠키, 마키타 아쥬", original: "후지모토 타츠키",
+    synopsis: "학교 신문에서 네컷 만화를 그리는 자신만만한 소녀 '후지노'와 그를 동경하지만 세상 밖이 두려워 방 안에 틀어박힌 외톨이 '쿄모토'. 만화가 세상의 전부였던 그 시절, 두 소녀의 사계절이 눈부신 색깔로 채워지기 시작한다.",
+    jooRating: 4.5, bongCanRate: true,
+    poster: "./assets/movies/lookback.jpg", heroPos: "50% 62%",
+  },
+  {
+    id: "lalaland", group: "cinema", title: "라라랜드", en: "LA LA LAND",
+    watched: "2026.11.27", badge: "11.27",
+    release: "2016 / 2026 재개봉", runtime: "127분", grade: "12세이상관람가", genre: "미국 / 뮤지컬, 로맨스",
+    director: "데이미언 셔젤", cast: "라이언 고슬링, 엠마 스톤",
+    synopsis: "꿈을 꾸는 사람들을 위한 별들의 도시 '비버리힐스'와 로스앤젤레스. 재즈 피아니스트 '세바스찬'과 배우 지망생 '미아'는 인생에서 가장 빛나는 순간 서로를 만나 각자의 꿈과 사랑을 노래한다.",
+    jooRating: 3.5, bongCanRate: true,
+    poster: "./assets/movies/lalaland.jpg", heroPos: "50% 24%",
+  },
+  // ---- HOME (3 films, chronological) ----
+  {
+    id: "friend", group: "home", title: "친구", en: "FRIEND / SHADOWER",
+    watched: "2026.08.26", badge: "08.26",
+    release: "단편", runtime: "20분", grade: "", genre: "대한민국 / 드라마",
+    director: "곽기봉", cast: "황영국, 김준형",
+    synopsis: "중학생 상규와 민선은 게임을 사러 시내에 나갔다가 고등학생들을 마주친다. 혼자만 돈을 뺏기고 집으로 돌아온 상규는 사촌 형에게 복수를 부탁한다.",
+    jooRating: 5.0, bongCanRate: false, dirBadge: true, still: true,
+    poster: "./assets/movies/friend-still.jpg", heroPos: "50% 50%",
+  },
+  {
+    id: "tomorrow", group: "home", title: "나는 내일, 어제의 너와 만난다", en: "MY TOMORROW, YOUR YESTERDAY",
+    watched: "2026.09.26", badge: "09.26",
+    release: "2017.10.12 개봉", runtime: "110분", grade: "12세이상관람가", genre: "일본 / 멜로, 로맨스, 판타지",
+    director: "미키 타카히로", cast: "후쿠시 소타, 고마츠 나나",
+    synopsis: "스무 살 '타카토시'는 지하철에서 만난 '에미'에게 첫눈에 반한다. 서로 반대로 흐르는 시간 속에서 두 사람에게 허락된 시간은 오직 30일뿐이다.",
+    jooRating: 3.0, bongCanRate: true,
+    poster: "./assets/movies/tomorrow.jpg", heroPos: "50% 20%",
+  },
+  {
+    id: "newkids", group: "home", title: "뉴키즈 인 타운", en: "NEW KIDS IN TOWN",
+    watched: "2026.11.13", badge: "11.13",
+    release: "2012", runtime: "93분", grade: "", genre: "대한민국 / 드라마, 코미디",
+    director: "곽기봉", cast: "김영우, 박예영, 조미숙, 남신우, 한기태",
+    synopsis: "여자 친구 보영을 따라 농촌 전도활동에 나선 무신론자 인호는 구제역 확산으로 마을에 발이 묶이고, 청년 풍물패와 함께 잊을 수 없는 6박 7일을 겪게 된다.",
+    jooRating: 4.5, bongCanRate: false, dirBadge: true,
+    poster: "./assets/movies/newkids.jpg", heroPos: "50% 30%",
+  },
+];
+
+const MOVIE_RATINGS_KEY = "bong-joo-movie-ratings-v1";
+const movieState = { open: false, id: null, focusRating: false, lastScore: null };
+
+function mmEsc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
+}
+function movieById(id) { return (window.MOVIES_DATA || []).find((m) => m.id === id) || null; }
+function fmtScore(n) { return (Math.round(Number(n) * 10) / 10).toFixed(1); }
+
+function getBongRatings() {
+  try {
+    const raw = localStorage.getItem(MOVIE_RATINGS_KEY);
+    const o = raw ? JSON.parse(raw) : {};
+    return o && typeof o === "object" ? o : {};
+  } catch (e) { return {}; }
+}
+function saveBongRating(id, score) {
+  const all = getBongRatings();
+  all[id] = score;
+  try { localStorage.setItem(MOVIE_RATINGS_KEY, JSON.stringify(all)); } catch (e) { /* ignore */ }
+  return all;
+}
+
+const MM_STAR_PATH = "M12 2.4l2.95 6.02 6.6.96-4.78 4.66 1.13 6.62L12 17.56l-5.9 3.1 1.13-6.62L2.45 9.38l6.6-.96L12 2.4Z";
+function mmStarHtml(pct, cls) {
+  return `<span class="${cls}"><svg class="mm-star-off" viewBox="0 0 24 24" aria-hidden="true"><path d="${MM_STAR_PATH}"/></svg>` +
+    `<span class="mm-star-on" style="width:${pct}%"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${MM_STAR_PATH}"/></svg></span></span>`;
+}
+function mmStarsHtml(score) {
+  let h = "";
+  for (let i = 1; i <= 5; i++) {
+    const pct = Math.round(Math.max(0, Math.min(1, score - (i - 1))) * 100);
+    h += mmStarHtml(pct, "mm-star");
+  }
+  return h;
+}
+function mmPickerHtml(score) {
+  let h = "";
+  for (let i = 1; i <= 5; i++) {
+    const pct = Math.round(Math.max(0, Math.min(1, (score || 0) - (i - 1))) * 100);
+    h += `<button class="mm-star-btn" type="button" data-star="${i}" aria-label="별 ${i}개 (왼쪽 절반 ${i - 0.5}점, 오른쪽 절반 ${i}점)">${mmStarHtml(pct, "mm-star-wrap")}</button>`;
+  }
+  return h;
+}
+
+function movieCardHtml(m) {
+  const r = fmtScore(m.jooRating);
+  const posterInner = m.still
+    ? `<img class="mv-still-blur" src="${m.poster}" alt="" aria-hidden="true" draggable="false"><img class="mv-still" src="${m.poster}" alt="" draggable="false">`
+    : `<img class="mv-poster-img" src="${m.poster}" alt="" draggable="false">`;
+  return `<button class="mv-card" type="button" data-movie="${m.id}" aria-label="${mmEsc(m.title)} 상세 보기">` +
+    `<div class="mv-poster${m.still ? " is-still" : ""}">` +
+      posterInner +
+      `<span class="mv-badge">${mmEsc(m.badge)}</span>` +
+      (m.dirBadge ? `<span class="mv-dir">DIR. 곽기봉</span>` : ``) +
+      `<span class="mv-score" aria-label="현아 별점 ${r}">★ ${r}</span>` +
+    `</div>` +
+    `<div class="mv-name">${mmEsc(m.title)}</div>` +
+    `<div class="mv-date">${mmEsc(m.watched)}</div>` +
+  `</button>`;
+}
+
+function renderMovies() {
+  const data = window.MOVIES_DATA || [];
+  const cinema = data.filter((m) => m.group === "cinema");
+  const home = data.filter((m) => m.group === "home");
+  const cg = $("#mvCinemaGrid"), hg = $("#mvHomeGrid");
+  if (cg) cg.innerHTML = cinema.map(movieCardHtml).join("");
+  if (hg) hg.innerHTML = home.map(movieCardHtml).join("");
+  const subC = $("#mvCinema .mv-sec-sub"), subH = $("#mvHome .mv-sec-sub");
+  if (subC) subC.textContent = cinema.length + " FILMS";
+  if (subH) subH.textContent = home.length + " FILMS";
+}
+
+function wireBongPicker(m) {
+  const pick = $("#mmBongPick");
+  if (!pick) return;
+  const apply = (score) => {
+    score = Math.max(0.5, Math.min(5, Math.round(score * 2) / 2));
+    saveBongRating(m.id, score);
+    pick.querySelectorAll(".mm-star-btn").forEach((b) => {
+      const i = Number(b.dataset.star);
+      const pct = Math.round(Math.max(0, Math.min(1, score - (i - 1))) * 100);
+      const on = b.querySelector(".mm-star-on");
+      if (on) on.style.width = pct + "%";
+    });
+    const chip = $("#mmBongChip"), val = $("#mmBongScore");
+    if (chip) { chip.textContent = "★ " + fmtScore(score); chip.classList.add("is-rated"); }
+    if (val) val.textContent = fmtScore(score) + " / 5.0";
+    movieState.lastScore = score;
+  };
+  pick.addEventListener("click", (e) => {
+    const btn = e.target.closest(".mm-star-btn");
+    if (!btn) return;
+    const i = Number(btn.dataset.star);
+    let score = i;
+    if (e.detail !== 0) {
+      const r = btn.getBoundingClientRect();
+      const ratio = r.width > 0 ? (e.clientX - r.left) / r.width : 0.75;
+      score = ratio <= 0.5 ? i - 0.5 : i;
+    }
+    apply(score);
+  });
+}
+
+function openMovieModal(id, opts) {
+  const m = movieById(id);
+  const modal = $("#movieModal"), card = $("#mmCard");
+  if (!m || !modal || !card) return;
+  movieState.focusRating = !!(opts && opts.focusRating);
+  const ratings = getBongRatings();
+  const bong = typeof ratings[m.id] === "number" ? ratings[m.id] : 0;
+
+  const heroImg = m.still
+    ? `<img class="mm-hero-blur" src="${m.poster}" alt="" aria-hidden="true"><img class="mm-hero-img is-still" src="${m.poster}" alt="">`
+    : `<img class="mm-hero-img" src="${m.poster}" alt="" style="object-position:${m.heroPos || "50% 25%"}">`;
+  const specs = [];
+  if (m.grade) specs.push(`<span class="mm-pill">${mmEsc(m.grade)}</span>`);
+  specs.push(`<span>${mmEsc(m.release)}</span>`, `<span>${mmEsc(m.runtime)}</span>`, `<span>${mmEsc(m.genre)}</span>`);
+  const credits = [
+    `<div class="mm-ck">감독</div><div class="mm-cv">${mmEsc(m.director)}</div>`,
+    `<div class="mm-ck">출연</div><div class="mm-cv">${mmEsc(m.cast)}</div>`,
+  ];
+  if (m.original) credits.push(`<div class="mm-ck">원작</div><div class="mm-cv">${mmEsc(m.original)}</div>`);
+
+  const bongBlock = m.bongCanRate
+    ? `<div class="mm-rate-card is-interactive" id="mmBongCard">` +
+        `<div class="mm-r-lbl"><span>BONG</span><span id="mmBongChip" class="${bong ? "is-rated" : ""}">${bong ? "★ " + fmtScore(bong) : "TAP TO RATE"}</span></div>` +
+        `<div class="mm-pick" id="mmBongPick" role="group" aria-label="오빠 별점 남기기">${mmPickerHtml(bong)}</div>` +
+        `<div class="mm-r-val" id="mmBongScore">${bong ? fmtScore(bong) + " / 5.0" : "그날 별을 눌러 기록하기"}</div>` +
+      `</div>`
+    : `<div class="mm-rate-card is-locked" id="mmBongCard">` +
+        `<div class="mm-r-lbl"><span>BONG</span><span>DIRECTOR</span></div>` +
+        `<p class="mm-r-note" id="mmBongNote">감독님은 별점을 남기실 수 없어요.</p>` +
+      `</div>`;
+
+  card.innerHTML =
+    `<div class="mm-hero">` +
+      heroImg +
+      `<div class="mm-hero-grad" aria-hidden="true"></div>` +
+      `<button id="mmClose" class="mm-close" type="button" aria-label="닫기">✕</button>` +
+      `<div class="mm-title-box">` +
+        `<div class="mm-kicker">${mmEsc(m.watched)} WATCHED</div>` +
+        `<h3 class="mm-title">${mmEsc(m.title)} (${mmEsc(m.en)})</h3>` +
+      `</div>` +
+    `</div>` +
+    `<div class="mm-body">` +
+      `<div class="mm-specs">${specs.join("")}</div>` +
+      `<p class="mm-plot">${mmEsc(m.synopsis)}</p>` +
+      `<div class="mm-credits">${credits.join("")}</div>` +
+      `<div class="mm-rate-grid">` +
+        `<div class="mm-rate-card" id="mmJooCard">` +
+          `<div class="mm-r-lbl"><span>JOO</span><span></span></div>` +
+          `<div class="mm-stars" aria-label="현아 별점 ${fmtScore(m.jooRating)}">${mmStarsHtml(m.jooRating)}</div>` +
+          `<div class="mm-r-val" id="mmJooScore">${fmtScore(m.jooRating)} / 5.0</div>` +
+        `</div>` +
+        bongBlock +
+      `</div>` +
+      (m.bongCanRate ? `<div class="mm-note">오빠 별점은 이 기기에 자동 저장됩니다</div>` : ``) +
+    `</div>`;
+
+  modal.hidden = false;
+  modal.classList.remove("is-open");
+  void modal.offsetWidth;
+  modal.classList.add("is-open");
+  modal.setAttribute("aria-label", m.title + " 상세");
+  modal.dataset.movie = m.id;
+  movieState.open = true;
+  movieState.id = m.id;
+
+  const closeBtn = $("#mmClose");
+  if (closeBtn) closeBtn.addEventListener("click", closeMovieModal);
+  if (m.bongCanRate) wireBongPicker(m);
+  else movieState.lastScore = null;
+
+  if (movieState.focusRating && m.bongCanRate) {
+    const bcard = $("#mmBongCard");
+    if (bcard) {
+      try { bcard.scrollIntoView({ block: "center", behavior: "auto" }); } catch (e) { try { bcard.scrollIntoView(); } catch (e2) {} }
+      bcard.classList.add("is-focus");
+      setTimeout(() => bcard.classList.remove("is-focus"), 1400);
+    }
+  }
+  if (closeBtn) { try { closeBtn.focus({ preventScroll: true }); } catch (e) {} }
+}
+
+function closeMovieModal() {
+  const modal = $("#movieModal");
+  if (!modal || !movieState.open) return;
+  modal.classList.remove("is-open");
+  modal.hidden = true;
+  movieState.open = false;
+  movieState.id = null;
+  movieState.focusRating = false;
+}
+
+function initMovies() {
+  renderMovies();
+  const wrap = $("#moMovies");
+  if (wrap) {
+    wrap.addEventListener("click", (e) => {
+      const card = e.target.closest(".mv-card");
+      if (card) { openMovieModal(card.dataset.movie); return; }
+      const heroBtn = e.target.closest("#mvHeroDetail, #mvHeroRate");
+      if (heroBtn) openMovieModal("lalaland", { focusRating: heroBtn.id === "mvHeroRate" });
+    });
+  }
+  const modal = $("#movieModal");
+  if (modal) {
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal || e.target.id === "mmBackdrop") closeMovieModal();
+    });
+  }
+  window.addEventListener("keydown", (e) => {
+    if (movieState.open && e.key === "Escape") { e.preventDefault(); closeMovieModal(); }
+  });
+}
+
+/* =========================================================
    BOOT
    ========================================================= */
 let booted = false;
@@ -2317,6 +2672,8 @@ function init() {
   initChatRoom();
   initCalendar();
   renderStats();
+  initCrtVideo();
+  initMovies();
   initKmCounter();
   registerServiceWorker();
   startMarquee();
