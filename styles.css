@@ -1501,46 +1501,61 @@ button.cal-cell:active { transform: scale(0.965); }
 }
 
 /* =========================================================
-   V17 SECTION 4: 2026 STATS — Sony BVM stack + IBM Plex Mono column
-   Matches the approved mockup work/bong-event-design/stats/mockup-bvm_comp_photo.png.
-   The archive stage is 3:4 (768x1024 or 576x768), so every tablet dimension is in
-   cqw (1% of the stage width): 1cqw = 7.68px at 768. The BVM stage keeps the exact
-   source aspect (895:1120) so the % glass rectangles map onto bvm-stack.png pixels:
-     top    left 16.7598% top 12.2321% width 29.9441% height 17.4107%
-     middle left 24.3575% top 38.4821% width 29.6089% height 14.1071%
-     bottom left  8.1564% top 62.7679% width 45.6983% height 26.5179%
-   Top + middle glass is clean static (baked numbers inpainted out) and the live
-   HTML numbers sit on top from window.STATS_DATA. The bottom PVM plays the muted
-   looping IMG_7732 video (crt-bottom.mp4, no audio track) so iOS BGM never pauses.
-   On phone portrait (max-width 600px) the stack sits above the stats column.
+   V34 SECTION 4: 2026 STATS — Matte Black Pebbled Leather 6-Ring Archive Binder (5 tabs)
+   Approved mockups: work/bong-event-design/silver-tray/mockup-black-{cover,games,table,stay}.png
+   + V34_NOTES.md.
+
+   Geometry comes straight from the binder photo (assets/binder/binder-black.jpg, 864x1152 =
+   3:4). The .binder-canvas is the 768x1024 design stage scaled to 100cqw with aspect-ratio
+   3 / 4, so 1 design px = var(--u) = 100cqw / 768 (7.68px on the 768 iPad mini stage).
+
+   Measured on the photo (design px @768):
+     cream paper      x 218..590   y 224..801
+     ring tips reach  x 242        (so a sheet starts at x 244 and never paints over the rings)
+     die-cut tabs     x 593..627   centres y 296 / 407 / 516 / 623.5 / 731.5  (pitch ~108)
+     spine (silver)   x 172..213
+
+   Sheets (z-index): ordered stack [cover, talk, call, games, table, stay]. A sheet is a real
+   double-sided leaf hinged on the spine (transform-origin 0 50% = its left edge at x 244).
+   Tapping tab k flips every earlier sheet: rotateY(-180deg) about the spine, then a 72px slide
+   in its own flipped axis so it comes to rest on the LEFT page (x 0..172) clear of the silver
+   spine. Deeper sheets are nudged down ~2.6px each (paper edge thickness) and the turned top
+   page carries a soft shadow. Tapping the left page stack flips one sheet back; tapping an
+   earlier tab flips back to it.
    ========================================================= */
 .mo-stats {
-  background: #0D0D0F;
-  --st-ink: #F4F2ED;
-  --st-pink: #F49BB4;
-  --st-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: #141416;
+  --bd-ink: #211c17;
+  --bd-ink-2: rgba(33, 28, 23, 0.52);
+  --bd-rule: rgba(33, 28, 23, 0.16);
+  --bd-hot: #6e1b22;
+  --bd-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --bd-serif: "Playfair Display", "Times New Roman", Georgia, serif;
 }
-.stats-wrap {
+.binder-wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* the 3:4 stage; .archive-scroll is the inline-size container so 100cqw = the stage width
+   (--stage-w = min(100vw, 100dvh * 0.75)) and the 4:3 height always fits 100dvh */
+.binder-canvas {
   position: relative;
-  width: 100%;
-  height: 100%;
+  width: 100cqw;
+  aspect-ratio: 3 / 4;
+  container-type: inline-size;
+  --u: calc(100cqw / 768);
   opacity: 0;
 }
-.mo-stats.is-in .stats-wrap { animation: statsIn 0.45s var(--ease) both; }
-@keyframes statsIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+.mo-stats.is-in .binder-canvas { opacity: 1; }
+.mo-stats.is-open .binder-canvas { animation: binderOpen 0.62s var(--ease) both; }
+@keyframes binderOpen {
+  from { opacity: 0; transform: scale(1.028); }
+  to { opacity: 1; transform: none; }
 }
-.mo-stats .bvm-stage {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  height: 100%;
-  aspect-ratio: 895 / 1120;
-  transform: translateX(-50%);
-  z-index: 1;
-}
-.mo-stats .bvm-img {
+.binder-bg {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1551,308 +1566,407 @@ button.cal-cell:active { transform: scale(0.965); }
   user-select: none;
 }
 
-/* ---------- CRT glass overlays (live HTML numbers on clean static glass) ---------- */
-.mo-stats .crt-screen {
+/* ---------- right-edge die-cut tabs (buttons over the photo's 5 cream tabs) ---------- */
+.binder-tabs {
   position: absolute;
+  inset: 0;
+  z-index: 400;
+  pointer-events: none;
+}
+.bd-tab {
+  position: absolute;
+  left: calc(588 * var(--u));
+  width: calc(42 * var(--u));
+  height: calc(108 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+  cursor: pointer;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-family: var(--bd-mono);
+  font-size: calc(8.5 * var(--u));
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  color: rgba(42, 32, 24, 0.66);
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.28s var(--ease);
+}
+.bd-tab-talk { top: calc(242 * var(--u)); }
+.bd-tab-call { top: calc(353 * var(--u)); }
+.bd-tab-games { top: calc(462 * var(--u)); }
+.bd-tab-table { top: calc(569.5 * var(--u)); }
+.bd-tab-stay { top: calc(677.5 * var(--u)); }
+.bd-tab.is-active { color: var(--bd-hot); font-weight: 600; }
+.bd-tab:focus-visible { outline: 1px solid rgba(110, 27, 34, 0.65); outline-offset: calc(-4 * var(--u)); border-radius: calc(4 * var(--u)); }
+
+/* ---------- double-spread sheets ---------- */
+.binder-sheets {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  perspective: calc(1700 * var(--u));
+  perspective-origin: 50% 46%;
+  pointer-events: none;
+}
+.bd-sheet {
+  position: absolute;
+  left: calc(244 * var(--u));
+  top: calc(224 * var(--u));
+  width: calc(346 * var(--u));
+  height: calc(577 * var(--u));
+  margin: 0;
+  transform-origin: 0% 50%;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg) translateX(0px) translateY(0px);
+  transition: transform 0.82s cubic-bezier(0.22, 0.68, 0.24, 1);
+  will-change: transform;
+  pointer-events: auto;
+}
+/* only the two faces hide their back side; the sheet itself must stay visible while it is
+   turned 180deg (its .bd-back face is the one facing the viewer then) */
+.bd-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: calc(2 * var(--u));
   overflow: hidden;
-  container-type: size;
-  z-index: 1;
 }
-.mo-stats .crt-top {
-  left: 16.7598%;
-  top: 12.2321%;
-  width: 29.9441%;
-  height: 17.4107%;
+.bd-front {
+  background: #e7e1d3 url("./assets/binder/paper.jpg") center / 100% 100% no-repeat;
 }
-.mo-stats .crt-mid {
-  left: 24.3575%;
-  top: 38.4821%;
-  width: 29.6089%;
-  height: 14.1071%;
+.bd-back {
+  transform: rotateY(180deg);
+  background: #e3ddcf url("./assets/binder/paper.jpg") center / 100% 100% no-repeat;
 }
-/* faint scanlines + curved-glass vignette above the live numbers */
-.mo-stats .crt-screen::after {
+/* turned-page back: paper edge shadow + spine shadow (symmetric box-shadow so the 180deg
+   rotation never flips the light direction) */
+.bd-back::after {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: 3;
   pointer-events: none;
   background:
-    repeating-linear-gradient(180deg,
-      rgba(0, 0, 0, 0.07) 0, rgba(0, 0, 0, 0.07) 1px,
-      rgba(255, 255, 255, 0) 1px, rgba(255, 255, 255, 0) 3px),
-    radial-gradient(125% 125% at 50% 50%, rgba(20, 20, 22, 0) 56%, rgba(20, 20, 22, 0.30) 100%);
+    linear-gradient(to right, rgba(46, 30, 20, 0.30) 0%, rgba(46, 30, 20, 0.10) 5%, rgba(46, 30, 20, 0) 15%),
+    linear-gradient(to bottom, rgba(46, 30, 20, 0.05) 0%, rgba(46, 30, 20, 0) 6%, rgba(46, 30, 20, 0) 96%, rgba(46, 30, 20, 0.26) 100%);
 }
-.mo-stats .crt-big,
-.mo-stats .crt-label {
+/* the turned top leaf: soft halo shadow so the stack of paper edges under it reads */
+.bd-sheet.is-turned .bd-back { box-shadow: 0 0 calc(6 * var(--u)) rgba(18, 12, 8, 0.36); }
+
+/* V34 open animation: the whole stack fans down from the spine as the binder opens */
+.mo-stats.is-opening .bd-sheet {
+  animation: bdFanIn 0.9s cubic-bezier(0.16, 0.84, 0.32, 1) both;
+  animation-delay: calc(var(--bd-i, 0) * 55ms);
+}
+.bd-sheet[data-index="1"] { --bd-i: 1; }
+.bd-sheet[data-index="2"] { --bd-i: 2; }
+.bd-sheet[data-index="3"] { --bd-i: 3; }
+.bd-sheet[data-index="4"] { --bd-i: 4; }
+.bd-sheet[data-index="5"] { --bd-i: 5; }
+@keyframes bdFanIn {
+  0% { transform: rotateY(-16deg); }
+  100% { transform: rotateY(0deg); }
+}
+
+/* ---------- left page stack (turned sheets) tap target ---------- */
+.binder-left {
   position: absolute;
-  left: 50%;
-  color: #131315;
+  left: 0;
+  top: calc(224 * var(--u));
+  width: calc(172 * var(--u));
+  height: calc(577 * var(--u));
+  z-index: 300;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.32s var(--ease-soft), visibility 0s linear 0.32s;
+  -webkit-tap-highlight-color: transparent;
+}
+.mo-stats.has-left .binder-left {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.32s var(--ease-soft), visibility 0s linear 0s;
+}
+.binder-left:focus-visible { outline: 1px solid rgba(110, 27, 34, 0.55); outline-offset: calc(-6 * var(--u)); }
+.binder-left-lbl {
+  position: absolute;
+  left: calc(26 * var(--u));
+  bottom: calc(36 * var(--u));
+  font-family: var(--bd-mono);
+  font-size: calc(8 * var(--u));
+  letter-spacing: 0.18em;
   line-height: 1;
-  white-space: nowrap;
-  transform-origin: 50% 50%;
-  font-synthesis: none;
+  color: rgba(33, 28, 23, 0.36);
+}
+
+/* ---------- page content (cream paper, IBM Plex Mono + Playfair Display) ---------- */
+.bd-page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(24 * var(--u)) calc(14 * var(--u)) calc(27 * var(--u)) calc(22 * var(--u));
+  color: var(--bd-ink);
+  font-family: var(--bd-mono);
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   text-rendering: geometricPrecision;
-  pointer-events: none;
 }
-/* Top BVM: heavy grotesque number + regular caps (mockup ink targets: cx 50.19%, cy 43.85%,
-   h 27.7% of glass, w 64.9%; label cx 50.37%, cy 66.92%, h 10.3%, w 50.4%). */
-.mo-stats .crt-big-top {
-  top: 41.1%;
-  font-family: Inter, "Helvetica Neue", Arial, sans-serif;
-  font-weight: 800;
-  font-size: 21.47cqw;
-  letter-spacing: -0.025em;
-  color: #0F0F11;
-  transform: translate(-50%, -50%) scaleX(1.059);
-}
-.mo-stats .crt-label-top {
-  top: 66.83%;
-  font-family: Inter, "Helvetica Neue", Arial, sans-serif;
-  font-weight: 600;
-  font-size: 9.55cqw;
-  letter-spacing: 0.005em;
-  color: #161618;
-  transform: translate(-50%, -50%) scaleX(0.9625);
-}
-/* Middle BVM: bold book serif line (Libre Baskerville 700, lining figures like the
-   mockup) + regular caps (ink targets: cx 50.38%, cy 39.87%, h 25.9% of glass,
-   w 69.4%; label cx 50.57%, cy 66.14%, h 11.4%, w 43.4%). */
-.mo-stats .crt-big-mid {
-  top: 42.03%;
-  font-family: "Libre Baskerville", "Times New Roman", Georgia, serif;
-  font-weight: 700;
-  font-size: 18.24cqw;
-  letter-spacing: -0.01em;
-  color: #101012;
-  transform: translate(-50%, -50%) scaleX(0.889);
-}
-.mo-stats .crt-label-mid {
-  top: 67.33%;
-  font-family: Inter, "Helvetica Neue", Arial, sans-serif;
-  font-weight: 600;
-  font-size: 8.84cqw;
-  letter-spacing: 0.005em;
-  color: #161618;
-  transform: translate(-50%, -50%) scaleX(0.953);
-}
-
-/* ---------- bottom Sony PVM: muted looping IMG_7732 inside the exact glass rect ---------- */
-.mo-stats .crt-bottom {
-  position: absolute;
-  left: 8.1564%;
-  top: 62.7679%;
-  width: 45.6983%;
-  height: 26.5179%;
-  overflow: hidden;
-  border-radius: 1.4% / 1.9%;
-  background: #0B0B0D;
-  z-index: 1;
-  container-type: size;
-}
-.mo-stats .crt-video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  filter: grayscale(1) contrast(1.06) brightness(0.96);
-  pointer-events: none;
-}
-.mo-stats .crt-scan {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  opacity: 0.6;
-  background: repeating-linear-gradient(180deg,
-    rgba(0, 0, 0, 0.20) 0, rgba(0, 0, 0, 0.20) 1px,
-    rgba(255, 255, 255, 0) 1px, rgba(255, 255, 255, 0) 3px);
-}
-.mo-stats .crt-vig {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background: radial-gradient(118% 118% at 50% 48%, rgba(0, 0, 0, 0) 56%, rgba(0, 0, 0, 0.42) 100%);
-  box-shadow: inset 0 0 2cqw rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  border-radius: 1.4% / 1.9%;
-}
-
-/* ---------- V17 steering #40956: subtle CRT power-on flicker on Section 4 entry ----------
-   JS toggles .is-boot when #moStats enters the viewport (and removes it on leave, so
-   every re-entry replays cleanly). A ~1.05s analog static/phosphor micro-flicker on the
-   CRT glass screens and the PVM video; after it settles only the calm steady scanlines
-   (.crt-screen::after and .crt-scan) remain. No endless strobe. */
-.mo-stats .crt-screen::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  opacity: 0;
-  background:
-    var(--grain),
-    radial-gradient(120% 120% at 50% 46%, #F2F1ED 0%, #E6E5E1 62%, #D2D1CC 100%);
-  background-size: 130px 130px, cover;
-}
-.mo-stats.is-boot .crt-screen::before { animation: crtStaticFlash 1.05s linear both; }
-.mo-stats.is-boot .crt-big,
-.mo-stats.is-boot .crt-label { animation: crtInkBoot 1.05s steps(1, end) both; }
-.mo-stats.is-boot .crt-bottom { animation: crtBottomBoot 1.05s linear both; }
-@keyframes crtStaticFlash {
-  0% { opacity: 0.92; }
-  6% { opacity: 0.45; }
-  12% { opacity: 0.85; }
-  19% { opacity: 0.35; }
-  27% { opacity: 0.66; }
-  36% { opacity: 0.26; }
-  46% { opacity: 0.48; }
-  58% { opacity: 0.18; }
-  72% { opacity: 0.22; }
-  86% { opacity: 0.08; }
-  100% { opacity: 0; }
-}
-@keyframes crtInkBoot {
-  0% { opacity: 0; }
-  8% { opacity: 0.45; }
-  14% { opacity: 0.18; }
-  22% { opacity: 0.95; }
-  30% { opacity: 0.55; }
-  40% { opacity: 1; }
-  50% { opacity: 0.62; }
-  60% { opacity: 1; }
-  68% { opacity: 0.86; }
-  80% { opacity: 1; }
-  100% { opacity: 1; }
-}
-@keyframes crtBottomBoot {
-  0% { opacity: 0.3; filter: brightness(1.5) contrast(0.85); }
-  7% { opacity: 0.95; filter: brightness(1.08); }
-  13% { opacity: 0.45; filter: brightness(0.8); }
-  20% { opacity: 0.92; filter: brightness(1.22); }
-  28% { opacity: 0.62; filter: brightness(0.96); }
-  38% { opacity: 1; filter: brightness(1.12); }
-  50% { opacity: 0.86; filter: brightness(1); }
-  64% { opacity: 1; filter: brightness(1.06); }
-  100% { opacity: 1; filter: none; }
-}
-
-/* ---------- right-margin IBM Plex Mono stats column (ALL ENGLISH) ---------- */
-.mo-stats .stats-side {
-  position: absolute;
-  top: 11.979cqw;
-  right: 4.167cqw;
-  width: 35.677cqw;
-  z-index: 2;
-  color: var(--st-ink);
-  font-family: var(--st-mono);
-  font-variant-numeric: tabular-nums;
-}
-.mo-stats .st-period {
-  font-size: 1.302cqw;
-  letter-spacing: 0.22em;
-  line-height: 1.2;
-  color: rgba(244, 242, 237, 0.48);
-  padding-bottom: 1.823cqw;
-  border-bottom: 1px solid rgba(244, 242, 237, 0.18);
-  white-space: nowrap;
-}
-.mo-stats .st-grp { margin-top: 2.604cqw; }
-/* V19: wider break between the TALK group and the MONTHLY CALL group */
-.mo-stats .st-grp + .st-grp { margin-top: 4.6cqw; }
-.mo-stats .st-gtitle {
-  font-size: 1.302cqw;
-  letter-spacing: 0.24em;
-  line-height: 1.2;
-  color: rgba(244, 242, 237, 0.42);
-  margin-bottom: 1.563cqw;
-  white-space: nowrap;
-}
-.mo-stats .st-row {
+.bd-kicker {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  padding: 0.651cqw 0;
-  border-bottom: 1px dashed rgba(244, 242, 237, 0.12);
-  font-size: 1.563cqw;
-  line-height: 1.25;
+  gap: calc(8 * var(--u));
+  flex: 0 0 auto;
+  padding-bottom: calc(8 * var(--u));
+  border-bottom: 1px solid var(--bd-rule);
+  font-size: calc(8.5 * var(--u));
+  letter-spacing: 0.18em;
+  line-height: 1;
+  color: var(--bd-ink-2);
+  white-space: nowrap;
 }
-.mo-stats .st-row:last-child,
-.mo-stats .st-row.is-last { border-bottom: none; }
-.mo-stats .st-k {
-  color: rgba(244, 242, 237, 0.52);
-  letter-spacing: 0.1em;
-}
-.mo-stats .st-v { color: rgba(244, 242, 237, 0.92); }
-.mo-stats .st-v.is-hot { color: var(--st-pink); }
-.mo-stats .st-msgs {
-  margin-top: 0.65cqw;
-  padding-top: 0.85cqw;
-  border-top: 1px solid rgba(244, 242, 237, 0.14); /* V19: single solid divider, same as .st-note */
+.bd-kicker-r { display: inline-block; }
+.bd-mid {
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 1.302cqw;
-  row-gap: 0.2cqw;
-  font-size: 1.302cqw;
-  line-height: 1.4;
-  color: rgba(244, 242, 237, 0.52);
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(18 * var(--u));
+  padding: calc(12 * var(--u)) 0;
+}
+.bd-head { flex: 0 0 auto; }
+.bd-big {
+  font-family: var(--bd-serif);
+  font-weight: 500;
+  font-size: calc(46 * var(--u));
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  color: #1b1612;
+  white-space: nowrap;
+}
+.bd-sub {
+  margin-top: calc(6 * var(--u));
+  font-size: calc(9.5 * var(--u));
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  line-height: 1.1;
+  color: var(--bd-hot);
+  white-space: nowrap;
+}
+.bd-barsblk { flex: 0 0 auto; }
+.bd-lbl {
+  margin-bottom: calc(9 * var(--u));
+  font-size: calc(8.5 * var(--u));
+  letter-spacing: 0.18em;
+  line-height: 1;
+  color: rgba(33, 28, 23, 0.48);
+  white-space: nowrap;
+}
+.bd-bars {
+  display: grid;
+  grid-template-columns: calc(94 * var(--u)) 1fr auto;
+  column-gap: calc(8 * var(--u));
+  row-gap: calc(8.5 * var(--u));
+  align-items: center;
+}
+.bd-brow { display: contents; }
+.bd-bm {
+  font-size: calc(8.2 * var(--u));
   letter-spacing: 0.04em;
+  line-height: 1.2;
+  color: rgba(33, 28, 23, 0.74);
   white-space: nowrap;
 }
-.mo-stats .st-msgs .st-mk { letter-spacing: 0.16em; }
-.mo-stats .st-msgs .st-mv { color: rgba(244, 242, 237, 0.62); letter-spacing: 0.06em; }
-.mo-stats .st-msgs .st-mv b { font-weight: 500; color: var(--st-ink); }
-.mo-stats .st-note {
-  margin-top: 0.9cqw; /* V19: sits neatly right under the MONTHLY CALL solid line */
-  padding-top: 1.0cqw;
-  border-top: 1px solid rgba(244, 242, 237, 0.14);
-  font-size: 1.432cqw;
-  line-height: 1.75;
-  color: rgba(244, 242, 237, 0.54);
-  letter-spacing: 0.02em;
+.bd-btrack {
+  display: block;
+  height: calc(5 * var(--u));
+  border-radius: calc(1 * var(--u));
+  background: rgba(33, 28, 23, 0.11);
+  overflow: hidden;
+}
+.bd-bfill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #26201a;
+}
+.bd-bfill.is-hot { background: var(--bd-hot); }
+.bd-bv {
+  text-align: right;
+  font-size: calc(9.5 * var(--u));
+  line-height: 1.1;
+  color: #211c17;
   white-space: nowrap;
 }
-.mo-stats .st-note b { font-weight: 500; color: var(--st-ink); }
-.mo-stats .st-note .st-gap { display: inline-block; width: 0.9em; }
+.bd-bv.is-hot { color: var(--bd-hot); font-weight: 500; }
 
-/* phone portrait: stack the monitor above the monospace column so nothing clips */
+.bd-foot {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: calc(8 * var(--u));
+  padding-top: calc(10 * var(--u));
+  border-top: 1px solid var(--bd-rule);
+  font-size: calc(8.5 * var(--u));
+  letter-spacing: 0.14em;
+  line-height: 1.45;
+  color: var(--bd-ink-2);
+  white-space: nowrap;
+}
+.bd-foot b { font-weight: 500; color: rgba(33, 28, 23, 0.8); }
+.bd-foot-l { display: inline-block; }
+.bd-foot-r { text-align: right; }
+.bd-fpair { display: inline-flex; align-items: baseline; gap: calc(12 * var(--u)); }
+.bd-foot-2 { display: block; }
+.bd-frow { display: flex; justify-content: space-between; align-items: baseline; gap: calc(8 * var(--u)); }
+.bd-arrow { font-family: var(--bd-mono); }
+
+/* warm vintage film color grade — applied to EVERY photo in the binder (no B&W anywhere) */
+.bd-vin { filter: sepia(0.14) saturate(0.82) contrast(0.96) brightness(0.99); }
+.bd-pos-20 { object-position: 50% 20%; }
+.bd-pos-25 { object-position: 50% 25%; }
+.bd-pos-35 { object-position: 50% 35%; }
+.bd-pos-45 { object-position: 50% 45%; }
+
+/* ---------- cover page ---------- */
+.bd-mid-cover { align-items: center; text-align: center; gap: calc(14 * var(--u)); }
+.bd-photo { position: relative; width: calc(226 * var(--u)); height: calc(266 * var(--u)); flex: 0 0 auto; }
+.bd-polaroid {
+  position: absolute;
+  inset: 0;
+  padding: calc(10 * var(--u)) calc(10 * var(--u)) calc(30 * var(--u));
+  background: #fcfaf4;
+  box-shadow: 0 calc(10 * var(--u)) calc(24 * var(--u)) rgba(24, 18, 12, 0.18);
+  transform: rotate(-1.6deg);
+}
+.bd-polaroid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bd-vellum {
+  position: absolute;
+  left: calc(16 * var(--u));
+  top: calc(20 * var(--u));
+  width: calc(192 * var(--u));
+  height: calc(158 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(249, 245, 238, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: inset 0 0 calc(14 * var(--u)) rgba(255, 255, 255, 0.35);
+  transform: rotate(1.6deg);
+}
+.bd-script {
+  font-family: "Mrs Saint Delafield", cursive;
+  font-size: calc(52 * var(--u));
+  line-height: 0.9;
+  color: #1f1a16;
+  white-space: nowrap;
+}
+.bd-vsub {
+  margin-top: calc(6 * var(--u));
+  font-size: calc(8 * var(--u));
+  letter-spacing: 0.18em;
+  line-height: 1.1;
+  color: rgba(33, 28, 23, 0.72);
+  white-space: nowrap;
+}
+.bd-cover-title {
+  font-family: var(--bd-serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: calc(40 * var(--u));
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: #1b1612;
+  text-align: center;
+  margin-top: calc(6 * var(--u));
+}
+
+/* ---------- interior polaroids (captions are DATE ONLY) ---------- */
+.bd-polrow { display: flex; align-items: flex-start; justify-content: center; flex: 0 0 auto; }
+.bd-polrow-2 { gap: calc(10 * var(--u)); }
+.bd-polrow-3 { gap: calc(6 * var(--u)); }
+.bd-pol {
+  margin: 0;
+  padding: calc(6 * var(--u)) calc(6 * var(--u)) calc(18 * var(--u));
+  background: #fcfaf4;
+  box-shadow: 0 calc(7 * var(--u)) calc(16 * var(--u)) rgba(24, 18, 12, 0.16);
+  flex: 0 0 auto;
+}
+.bd-pol-box { display: block; overflow: hidden; }
+.bd-pol-box img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.bd-cap {
+  margin-top: calc(4 * var(--u));
+  font-family: var(--bd-serif);
+  font-style: italic;
+  font-size: calc(7.5 * var(--u));
+  line-height: 1.1;
+  color: rgba(33, 28, 23, 0.62);
+  text-align: center;
+  white-space: nowrap;
+}
+.bd-pol-ga { width: calc(128 * var(--u)); transform: rotate(-3.5deg); }
+.bd-pol-ga .bd-pol-box { width: calc(116 * var(--u)); height: calc(126 * var(--u)); }
+.bd-pol-gb { width: calc(118 * var(--u)); transform: rotate(2.8deg); }
+.bd-pol-gb .bd-pol-box { width: calc(106 * var(--u)); height: calc(126 * var(--u)); }
+.bd-pol-ta, .bd-pol-tb, .bd-pol-tc { width: calc(92 * var(--u)); }
+.bd-pol-ta .bd-pol-box, .bd-pol-tb .bd-pol-box, .bd-pol-tc .bd-pol-box { width: calc(80 * var(--u)); height: calc(102 * var(--u)); }
+.bd-pol-ta { transform: rotate(-3.5deg); }
+.bd-pol-tb { transform: rotate(-1.5deg); }
+.bd-pol-tc { transform: rotate(2.8deg); }
+
+/* ---------- STAY page ---------- */
+.bd-mid-stay { align-items: center; text-align: center; gap: calc(12 * var(--u)); }
+.bd-stay-head { flex: 0 0 auto; }
+.bd-big-stay { font-size: calc(58 * var(--u)); }
+.bd-staypols { position: relative; width: calc(274 * var(--u)); height: calc(224 * var(--u)); flex: 0 0 auto; }
+.bd-sp { position: absolute; }
+.bd-sp1 { left: 0; top: calc(24 * var(--u)); width: calc(118 * var(--u)); transform: rotate(-3.5deg); z-index: 1; }
+.bd-sp1 .bd-pol-box { width: calc(106 * var(--u)); height: calc(128 * var(--u)); }
+.bd-sp2 { right: 0; top: 0; width: calc(118 * var(--u)); transform: rotate(2.8deg); z-index: 2; }
+.bd-sp2 .bd-pol-box { width: calc(106 * var(--u)); height: calc(122 * var(--u)); }
+/* V34: the centre polaroid is a touch narrower and sits 84px in so the 2026.10.03 and
+   2026.09.26 date captions of its two neighbours stay fully visible */
+.bd-sp3 { left: calc(84 * var(--u)); bottom: 0; width: calc(104 * var(--u)); transform: rotate(-1.5deg); z-index: 3; }
+.bd-sp3 .bd-pol-box { width: calc(92 * var(--u)); height: calc(112 * var(--u)); }
+
+/* ---------- phone portrait (390x844): the 3:4 binder scales to 0.508 so the small mono
+   labels get a legible minimum size and the bar labels take the width they need ---------- */
 @media (max-width: 600px) {
-  .mo-stats .stats-wrap {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    padding: calc(var(--mo-bar-h) + 4px) 16px 12px;
-  }
-  .mo-stats .bvm-stage {
-    position: relative;
-    left: auto;
-    top: auto;
-    transform: none;
-    /* height-capped so the whole stack + column still fits with a notch safe-area */
-    width: auto;
-    height: min(calc((100vw - 32px) * 1.2514), calc(100dvh - var(--mo-bar-h) - 351px), 428px);
-    max-width: 100%;
-    aspect-ratio: 895 / 1120;
-    flex: 0 0 auto;
-  }
-  .mo-stats .stats-side {
-    position: static;
-    width: min(100%, 342px);
-    flex: 0 0 auto;
-  }
-  .mo-stats .st-period { font-size: 8.6px; letter-spacing: 0.18em; padding-bottom: 7px; }
-  .mo-stats .st-grp { margin-top: 10px; }
-  .mo-stats .st-grp + .st-grp { margin-top: 26px; }
-  .mo-stats .st-gtitle { font-size: 8.4px; letter-spacing: 0.2em; margin-bottom: 5px; }
-  .mo-stats .st-row { padding: 2.6px 0; font-size: 10px; }
-  .mo-stats .st-msgs { margin-top: 3px; padding-top: 5px; font-size: 8.8px; column-gap: 9px; }
-  .mo-stats .st-note { margin-top: 6px; padding-top: 10px; font-size: 9.2px; line-height: 1.65; }
+  .bd-kicker { font-size: 7px; letter-spacing: 0.12em; padding-bottom: 4px; }
+  .bd-sub { font-size: 7px; letter-spacing: 0.12em; margin-top: 3px; }
+  .bd-lbl { font-size: 7px; letter-spacing: 0.12em; margin-bottom: 5px; }
+  .bd-bars { grid-template-columns: max-content 1fr auto; column-gap: 5px; row-gap: 5px; }
+  .bd-bm { font-size: 6.4px; letter-spacing: 0.02em; }
+  .bd-bv { font-size: 7px; }
+  .bd-btrack { height: 3px; }
+  .bd-foot { font-size: 6.6px; letter-spacing: 0.06em; padding-top: 5px; }
+  .bd-fpair { gap: 7px; }
+  .bd-cap { font-size: 5.6px; }
+  .bd-vsub { font-size: 5.8px; letter-spacing: 0.1em; }
+  .bd-tab { font-size: 7px; letter-spacing: 0.08em; }
+  .binder-left-lbl { font-size: 6px; }
+  /* phone: the three STAY polaroids step down one row so every date caption stays clear
+     (the floored caption type is wider than its 768 design width) */
+  .bd-staypols { height: calc(326 * var(--u)); }
+  .bd-sp3 { left: calc(81 * var(--u)); top: calc(178 * var(--u)); bottom: auto; }
 }
 
 /* ---------- archive section sub-page (temporary coming-soon) ---------- */
@@ -3016,27 +3130,6 @@ body.is-in-chat .player-bar {
   letter-spacing: 0.08em;
   line-height: 1.25;
   color: rgba(244, 242, 237, 0.44);
-}
-
-/* ---------- V22: CRT bottom PVM tap-to-play fallback ---------- */
-.mo-stats .crt-bottom { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.mo-stats .crt-bottom:focus-visible { outline: 1px solid rgba(244, 155, 180, 0.7); outline-offset: 2px; }
-.mo-stats .crt-play {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.25s var(--ease);
-}
-.mo-stats .crt-bottom.is-paused .crt-play { opacity: 1; }
-.mo-stats .crt-play svg {
-  width: 16cqw;
-  height: 16cqw;
-  fill: rgba(244, 242, 237, 0.92);
-  filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.7));
 }
 
 /* ---------- V22: movie detail modal ---------- */

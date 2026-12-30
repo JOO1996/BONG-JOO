@@ -77,16 +77,18 @@ function makeHaAvatar(alt) {
 }
 
 /* =========================================================
-   V17: 2026 STATS DATA — the single place to update the Section 4 numbers.
-   Change any value here (e.g. on 12/30 night) and renderStats() refreshes both
-   the CRT glass overlays and the IBM Plex Mono column. ALL ENGLISH labels.
+   V34: 2026 STATS DATA — the single place to update the Section 4 numbers.
+   Change any value here and renderStats() refreshes the archive binder's TALK and CALL
+   sheets (big number, sub label, monthly bars, footer pair, longest call) and the cover
+   vellum date range. ALL ENGLISH labels.
    ========================================================= */
 window.STATS_DATA = {
-  period: "2026.08.24 - 12.28",
-  messagesBig: "19,135",        // top BVM CRT
+  period: "2026.08.24 - 12.28",  // cover vellum caption
+  range: "2026.08 - 12",         // TALK / CALL kicker right label
+  messagesBig: "19,135",
   messagesLabel: "MESSAGES",
-  callsBig: "79h 13m",           // middle BVM CRT
-  callsLabel: "133 CALLS",
+  callsBig: "79h 13m",
+  callsLabel: "133 CALLS RECORDED",
   talkTitle: "MONTHLY TALK",
   talk: [
     { month: "AUG", value: "1,760" },
@@ -106,7 +108,7 @@ window.STATS_DATA = {
   ],
   noteRow: [
     { k: "PHONE", v: "80" },
-    { k: "VOICE TALK", v: "53" },
+    { k: "VOICE", v: "53" },
   ],
   longest: { k: "LONGEST", v: "08.29 (2h 46m)" },
 };
@@ -114,35 +116,154 @@ window.STATS_DATA = {
 function renderStats() {
   const D = window.STATS_DATA;
   if (!D) return;
-  const $t = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-  $t("crtMsgBig", D.messagesBig);
-  $t("crtMsgLabel", D.messagesLabel);
-  $t("crtCallBig", D.callsBig);
-  $t("crtCallLabel", D.callsLabel);
-  const side = document.getElementById("statsSide");
-  if (!side) return;
   const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
-  const rows = (list) => list.map((r, i) =>
-    `<div class="st-row${i === list.length - 1 ? " is-last" : ""}"><span class="st-k">${esc(r.month)}</span><span class="st-v${r.hot ? " is-hot" : ""}">${esc(r.value)}</span></div>`
-  ).join("");
-  const noteGap = ` <span class="st-gap"></span> `;
-  side.innerHTML =
-    `<div class="st-period">${esc(D.period)}</div>` +
-    `<div class="st-grp">` +
-      `<div class="st-gtitle">${esc(D.talkTitle)}</div>` +
-      rows(D.talk) +
-      `<div class="st-msgs"><span class="st-mk">${esc(D.messages.label)}</span>` +
-        `<span class="st-mv">BONG <b>${esc(D.messages.bong)}</b></span>` +
-        `<span class="st-mv">JOO <b>${esc(D.messages.joo)}</b></span></div>` +
-    `</div>` +
-    `<div class="st-grp">` +
-      `<div class="st-gtitle">${esc(D.callTitle)}</div>` +
-      rows(D.calls) +
-    `</div>` +
-    `<div class="st-note">` +
-      `<div>${D.noteRow.map((n) => `${esc(n.k)} <b>${esc(n.v)}</b>`).join(noteGap)}</div>` +
-      `<div>${esc(D.longest.k)} <b>${esc(D.longest.v)}</b></div>` +
-    `</div>`;
+  const $t = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+  const $h = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+  const num = (v) => parseFloat(String(v).replace(/,/g, "")) || 0;
+  const minutes = (v) => {
+    const m = String(v).match(/(\d+)\s*h\s*(\d+)?\s*m?/i);
+    return m ? parseInt(m[1], 10) * 60 + parseInt(m[2] || "0", 10) : num(v);
+  };
+  // one row per month: label / bar (width = share of the hottest month) / value
+  const bars = (list, parse) => {
+    const vals = list.map((r) => parse(r.value));
+    const max = Math.max.apply(null, vals.concat([1]));
+    return list.map((r, i) => {
+      const w = Math.max(2, Math.round((vals[i] / max) * 1000) / 10);
+      return `<div class="bd-brow"><span class="bd-bm">${esc(r.month)}</span>` +
+        `<span class="bd-btrack"><i class="bd-bfill${r.hot ? " is-hot" : ""}" style="width:${w}%"></i></span>` +
+        `<span class="bd-bv${r.hot ? " is-hot" : ""}">${esc(r.value)}</span></div>`;
+    }).join("");
+  };
+  const pair = (id, item) => { if (item) $h(id, esc(item.k) + " <b>" + esc(item.v) + "</b>"); };
+  // cover
+  $t("bdCoverPeriod", D.period);
+  // TALK sheet
+  $t("bdTalkRange", D.range);
+  $t("bdTalkBig", D.messagesBig);
+  $t("bdTalkSub", D.messagesLabel);
+  $t("bdTalkLbl", D.talkTitle);
+  $t("bdTalkBong", D.messages.bong);
+  $t("bdTalkJoo", D.messages.joo);
+  $h("bdTalkBars", bars(D.talk, num));
+  // CALL sheet
+  $t("bdCallRange", D.range);
+  $t("bdCallBig", D.callsBig);
+  $t("bdCallSub", D.callsLabel);
+  $t("bdCallLbl", D.callTitle);
+  $h("bdCallBars", bars(D.calls, minutes));
+  const nr = D.noteRow || [];
+  pair("bdCallPhone", nr[0]);
+  pair("bdCallVoice", nr[1]);
+  pair("bdCallLongest", D.longest);
+}
+
+/* =========================================================
+   V34 Section 4 — Matte Black Pebbled Leather 6-Ring Archive Binder
+   The ordered sheet stack is [cover, talk, call, games, table, stay]; the 5 right-edge
+   die-cut tabs map to sheet index 1..5. Tapping tab k flips EVERY earlier sheet over the
+   silver 6-ring spine (rotateY(-180deg) about the sheet's left edge at x 244) and then
+   slides it 72 design px in its own flipped axis so it rests on the LEFT page (x 0..172),
+   clear of the silver spine. Deeper turned sheets drop 2.6 design px each so the paper
+   edges read as a stack. Tapping the left page stack flips one sheet back to the right;
+   tapping an earlier tab flips back to that tab. Entering #moStats resets to the cover and
+   plays the opening fan (binderOpen + bdFanIn).
+   ========================================================= */
+const BINDER_DUR = 820;         // must match .bd-sheet transition-duration (0.82s)
+const BINDER_STAGGER = 55;      // ms between consecutive leaves in one multi-sheet flip
+const BINDER_HINGE_SHIFT = 72;  // design px: 244 (sheet hinge) -> 172 (left edge of the spine)
+const BINDER_DEPTH_DY = 3.0;    // design px each deeper turned leaf drops (paper thickness)
+const BINDER_OPEN_MS = 1300;    // opening fan length (5 x 55ms stagger + 900ms + margin)
+const binderState = { idx: 0, sheets: [], tabs: [], timer: 0, openTimer: 0, ready: false };
+
+function binderSheetZ(k, idx) {
+  return k < idx ? 20 + k : 100 - k;
+}
+
+function binderTransform(k, idx) {
+  if (k >= idx) return "rotateY(0deg) translateX(0px) translateY(0px)";
+  const depth = idx - 1 - k;
+  const dy = (depth * BINDER_DEPTH_DY).toFixed(2);
+  return "rotateY(-180deg) translateX(calc(" + BINDER_HINGE_SHIFT + " * var(--u))) translateY(calc(" + dy + " * var(--u)))";
+}
+
+function binderPaint() {
+  const idx = binderState.idx;
+  const stats = document.getElementById("moStats");
+  binderState.tabs.forEach((t, i) => {
+    const on = (i + 1) === idx;
+    t.classList.toggle("is-active", on);
+    t.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  if (stats) stats.classList.toggle("has-left", idx > 0);
+  binderState.sheets.forEach((sh, k) => sh.classList.toggle("is-turned", k < idx));
+}
+
+function binderSet(idx, instant) {
+  const sheets = binderState.sheets;
+  if (!sheets.length) return;
+  idx = Math.max(0, Math.min(sheets.length - 1, idx));
+  const prev = binderState.idx;
+  if (!instant && idx === prev && binderState.ready) return;
+  const stats = document.getElementById("moStats");
+  // the user takes over: stop the opening fan so inline transforms apply immediately
+  if (stats && !instant) stats.classList.remove("is-opening");
+  clearTimeout(binderState.timer);
+  const lo = Math.min(prev, idx), hi = Math.max(prev, idx);
+  let maxEnd = 0;
+  sheets.forEach((sh, k) => {
+    const flipping = !instant && k >= lo && k < hi;
+    let delay = 0;
+    if (flipping) delay = idx > prev ? (k - prev) * BINDER_STAGGER : (prev - 1 - k) * BINDER_STAGGER;
+    if (instant) sh.style.transition = "none";
+    sh.style.transitionDelay = flipping ? delay + "ms" : "0ms";
+    sh.style.zIndex = String(flipping ? 200 + k : binderSheetZ(k, idx));
+    sh.style.transform = binderTransform(k, idx);
+    if (flipping) maxEnd = Math.max(maxEnd, delay + BINDER_DUR);
+  });
+  binderState.idx = idx;
+  binderPaint();
+  if (instant) {
+    // flush the jump (cover reset) with no transition, then restore the flip transition
+    void (stats ? stats.offsetWidth : 0);
+    sheets.forEach((sh) => { sh.style.transition = ""; });
+  } else if (maxEnd > 0) {
+    binderState.timer = setTimeout(() => {
+      sheets.forEach((sh, k) => {
+        sh.style.transitionDelay = "0ms";
+        sh.style.zIndex = String(binderSheetZ(k, binderState.idx));
+      });
+    }, maxEnd + 140);
+  }
+  binderState.ready = true;
+}
+
+/* Entering #moStats: jump to the cover, then play the opening fan (binderOpen + bdFanIn). */
+function binderOpen() {
+  const stats = document.getElementById("moStats");
+  if (!stats) return;
+  binderSet(0, true);
+  stats.classList.remove("is-opening", "is-open");
+  void stats.offsetWidth;
+  // .is-open = the canvas fade/scale-in (binderOpen); .is-opening = the leaf fan (bdFanIn)
+  stats.classList.add("is-open", "is-opening");
+  clearTimeout(binderState.openTimer);
+  binderState.openTimer = setTimeout(() => {
+    stats.classList.remove("is-opening");
+  }, BINDER_OPEN_MS);
+}
+
+function initBinder() {
+  const stats = document.getElementById("moStats");
+  if (!stats) return;
+  binderState.sheets = Array.from(stats.querySelectorAll(".bd-sheet"));
+  binderState.tabs = Array.from(stats.querySelectorAll(".bd-tab"));
+  binderState.tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => binderSet(i + 1));
+  });
+  const left = document.getElementById("binderLeft");
+  if (left) left.addEventListener("click", () => binderSet(binderState.idx - 1));
+  binderSet(0, true);
 }
 
 // PIN: 4 digits written on the torn paper. Stored only as a salted SHA-256 hash (never plaintext).
@@ -972,13 +1093,12 @@ function updateMochungSections() {
     const wasIn = stats.classList.contains("is-in");
     const nowIn = active === stats;
     stats.classList.toggle("is-in", nowIn);
-    // V17 steering #40956: replay the subtle ~1.05s CRT power-on flicker on every entry
+    // V34: every entry opens the archive binder at the cover and replays the opening fan
     if (nowIn && !wasIn) {
-      stats.classList.remove("is-boot");
-      void stats.offsetWidth;
-      stats.classList.add("is-boot");
+      binderOpen();
     } else if (!nowIn && wasIn) {
-      stats.classList.remove("is-boot");
+      stats.classList.remove("is-opening", "is-open");
+      clearTimeout(binderState.openTimer);
     }
     // V22: kick the bottom PVM video whenever Section 4 is on screen (iOS blocks the
     // offscreen autoplay inside scroll-snap); pause it again when the section leaves.
@@ -3378,27 +3498,30 @@ function initHoldem() {
 /* =========================================================
    V33: Section 6 — VOICE TRACKS (Vinyl LP, 6 recorded voice clips)
    iOS/iPadOS Safari fix (#43343: voice silent AND BGM never ducked).
-   - Voice clips play through Web Audio: AudioBufferSourceNode -> GainNode(1.25)
+   - Voice clips play through Web Audio: AudioBufferSourceNode -> GainNode(1.2)
      -> destination. The 6 tiny AAC clips (30-193 KB) are fetched + decoded once and
-     cached in memory. The shared AudioContext is created lazily and resume() is called
+     cached in memory. V34: the clips are re-normalised (mean -14.5..-15.7 dB, peaks
+     <= -1.7 dBFS) so 1.2 sits them at about -13 dB. The <audio id="voiceAudio">
+     fallback plays at volume 1. The shared AudioContext is created lazily and resume() is called
      SYNCHRONOUSLY inside the row tap gesture. If Web Audio / decode fails, playback
      falls back to <audio id="voiceAudio">.
    - BGM ducking without touching the main audio element's Web Audio graph:
-     * desktop/Android: audio.volume is writable -> ramp 1.0 -> 0.18 (200ms) while the
-       voice plays, back 0.18 -> 1.0 (300ms) on pause / ended / leave.
+     * desktop/Android: audio.volume is writable -> ramp 1.0 -> 0.06 (200ms) while the
+       voice plays, back 0.06 -> 1.0 (300ms) on pause / ended / leave.
      * iOS/iPadOS Safari: audio.volume is read-only -> seamless handoff to the
        pre-rendered <audio id="bgmLowAudio" src="./assets/bgm-115-low.mp3"> (same song,
-       -15 dB, 64k mp3, identical duration) starting at the exact same currentTime, and
+       -25 dB re-render at volume 0.06 = mean -33.4 dB, 64k mp3, identical duration)
+       starting at the exact same currentTime, and
        the main audio is paused while ducked. The top player button / scrub stay tied to
        the ducked source (never flicker to paused). On pause / ended / leave the main
        audio resumes at the ducked position; a manual pause of the BGM while ducked
        pauses both and is not undone on restore.
    - The LP spins with animation-play-state (paused <-> running), zero snap-back.
    ========================================================= */
-const VOICE_BGM_DUCK = 0.18;
+const VOICE_BGM_DUCK = 0.06;
 const VOICE_DUCK_DOWN_MS = 200;
 const VOICE_DUCK_UP_MS = 300;
-const VOICE_GAIN = 1.25;
+const VOICE_GAIN = 1.2;
 const voiceState = {
   audio: null,          // <audio id="voiceAudio"> fallback element
   bgmLow: null,         // <audio id="bgmLowAudio"> pre-rendered ducked BGM (iOS swap path)
@@ -3631,6 +3754,8 @@ function voicePlayElement(row, token) {
   const src = row.dataset.src || "";
   a.playsInline = true;
   a.setAttribute("playsinline", "");
+  // V34: the fallback element plays at full volume (1.0) — the loudness lives in the files
+  try { a.volume = 1; } catch (e) { /* ignore */ }
   if (a.getAttribute("src") !== src) a.setAttribute("src", src);
   try { a.currentTime = voiceState.offset > 0 ? voiceState.offset : 0; } catch (e) { /* ignore */ }
   let p = null;
@@ -3835,6 +3960,7 @@ function init() {
   initChatRoom();
   initCalendar();
   renderStats();
+  initBinder();
   initCrtVideo();
   initMovies();
   initLetter();
