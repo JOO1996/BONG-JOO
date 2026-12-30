@@ -1470,13 +1470,13 @@ function calCell(m, d, heart, items) {
      (full-bleed cover thumb, pink heart #F49BB4, count badge when > 1).
    - Tapping the empty cell opens the ultra-minimal darkroom camera modal;
      tapping a captured cell opens the standard lightbox (with a small camera
-     button in its footer to take another shot).
+     button in its footer to take another shot, plus V20 delete button).
    ========================================================= */
 const DEC31_DB = "bong-joo-dec31-photos";
 const DEC31_STORE = "photos";
 const DEC31_LS_KEY = "bong-joo-dec31-photos";
 const DEC31_CAM_PATH = "M4 8.5h3l1.6-2h6.8l1.6 2h3A1.5 1.5 0 0 1 21.5 10v8A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18v-8A1.5 1.5 0 0 1 4 8.5Z";
-const dec31 = { photos: [], loaded: false, loading: null, busy: false, camOpen: false, stream: null, facing: "user", fly: null };
+const dec31 = { photos: [], loaded: false, loading: null, busy: false, deleting: false, camOpen: false, stream: null, facing: "user", fly: null };
 
 function dec31CamSvg(cls) {
   const svg = document.createElementNS(SVG_NS, "svg");
@@ -1586,6 +1586,83 @@ function dec31Persist(dataUrl) {
 
 function dec31Items() {
   return dec31.photos.map((u) => ({ type: "image", hi: u, thumb: u, dec31: true }));
+}
+
+/* V20: delete one captured 12/31 photo from IndexedDB, localStorage fallback and memory. */
+function dec31IdbDelete(targetData, orderIndex) {
+  return dec31IdbOpen().then((db) => new Promise((resolve, reject) => {
+    try {
+      const tx = db.transaction(DEC31_STORE, "readwrite");
+      const store = tx.objectStore(DEC31_STORE);
+      const req = store.getAll();
+      req.onsuccess = () => {
+        try {
+          const rows = (req.result || []).map((r, i) => ({ r, i }));
+          // mirror dec31Load order: ts ascending (stable), then newest-first
+          rows.sort((a, b) => (((a.r && a.r.ts) || 0) - ((b.r && b.r.ts) || 0)) || (a.i - b.i));
+          const desc = rows.slice().reverse();
+          let hit = desc[orderIndex];
+          if (!hit || !hit.r || hit.r.data !== targetData) {
+            hit = desc.find((x) => x.r && x.r.data === targetData) || null;
+          }
+          if (hit && hit.r) store.delete(hit.r.id);
+        } catch (e) { /* ignore */ }
+      };
+      tx.oncomplete = () => resolve("indexeddb");
+      tx.onerror = () => reject(tx.error || new Error("idb-delete-failed"));
+      tx.onabort = () => reject(tx.error || new Error("idb-abort"));
+    } catch (e) { reject(e); }
+  }).finally(() => { try { db.close(); } catch (e) { /* ignore */ } }));
+}
+
+function dec31DeleteAt(index) {
+  const target = dec31.photos[index];
+  if (!dec31Valid(target)) return Promise.resolve(false);
+  dec31.photos.splice(index, 1);
+  // localStorage fallback stores oldest first; dec31.photos is newest first
+  try {
+    const raw = localStorage.getItem(DEC31_LS_KEY);
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) {
+        const li = arr.length - 1 - index;
+        let at = (li >= 0 && arr[li] === target) ? li : arr.lastIndexOf(target);
+        if (at < 0) at = arr.indexOf(target);
+        if (at >= 0) arr.splice(at, 1);
+        if (arr.length) localStorage.setItem(DEC31_LS_KEY, JSON.stringify(arr));
+        else localStorage.removeItem(DEC31_LS_KEY);
+      }
+    }
+  } catch (e) { /* ignore */ }
+  return dec31IdbDelete(target, index).then(() => true, () => true);
+}
+
+function dec31DeleteLightboxPhoto() {
+  if (dec31.deleting) return;
+  if (!calState.lbOpen || !calState.lbMonth) return;
+  if (!(calState.lbMonth.month === 12 && calState.lbDay === 31)) return;
+  const item = calState.lbItems[calState.lbIndex];
+  if (!item || !item.dec31 || !dec31Valid(item.hi)) return;
+  let yes = false;
+  try { yes = window.confirm("이 사진을 삭제할까요?"); } catch (e) { yes = false; }
+  if (!yes) return;
+  const idx = calState.lbIndex;
+  const pi = dec31.photos[idx] === item.hi ? idx : dec31.photos.findIndex((u) => u === item.hi);
+  if (pi < 0) return;
+  dec31.deleting = true;
+  const done = () => {
+    calState.lbItems = dec31Items();
+    if (!calState.lbItems.length) {
+      closeLightbox();
+      updateDec31Cell(false);
+    } else {
+      calState.lbIndex = Math.max(0, Math.min(calState.lbItems.length - 1, idx));
+      renderLightbox();
+      updateDec31Cell(false);
+    }
+    dec31.deleting = false;
+  };
+  dec31DeleteAt(pi).then(done, done);
 }
 
 function buildDec31Cell(m) {
@@ -1933,8 +2010,11 @@ function openLightbox(m, day, idx, itemsOverride) {
   calState.lbDay = day;
   calState.lbItems = items;
   calState.lbIndex = Math.max(0, Math.min(items.length - 1, idx || 0));
+  const isDec31 = m.month === 12 && day === 31;
   const camBtn = $("#calLbCam");
-  if (camBtn) camBtn.hidden = !(m.month === 12 && day === 31);
+  if (camBtn) camBtn.hidden = !isDec31;
+  const delBtn = $("#calLbDel");
+  if (delBtn) delBtn.hidden = !isDec31;
   lb.hidden = false;
   requestAnimationFrame(() => { if (calState.lbOpen) lb.classList.add("is-open"); });
   renderLightbox();
@@ -2024,6 +2104,8 @@ function closeLightbox() {
   calState.lbDay = 0;
   const camBtn = $("#calLbCam");
   if (camBtn) camBtn.hidden = true;
+  const delBtn = $("#calLbDel");
+  if (delBtn) delBtn.hidden = true;
   const stage = $("#calLbStage");
   if (stage) stage.innerHTML = "";
 }
@@ -2038,6 +2120,9 @@ function initCalendar() {
   // V19: small camera button in the lightbox footer (12/31 captured photos only)
   const lbCam = $("#calLbCam");
   if (lbCam) lbCam.addEventListener("click", () => { closeLightbox(); openDec31Camera(); });
+  // V20: minimal trash-can button next to it deletes the viewed 12/31 photo
+  const lbDel = $("#calLbDel");
+  if (lbDel) lbDel.addEventListener("click", () => dec31DeleteLightboxPhoto());
   // V19: 12/31 camera modal wiring + load any photos saved in this browser
   const dcClose = $("#dcClose"), dcShutter = $("#dcShutter"), dcFlip = $("#dcFlip");
   if (dcClose) dcClose.addEventListener("click", () => dec31CloseCamera());

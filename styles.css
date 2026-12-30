@@ -2345,6 +2345,13 @@ body.is-in-chat .player-bar {
   transition: background 0.2s, transform 0.2s var(--ease);
 }
 .cal-lb-dot.is-active { background: #F49BB4; transform: scale(1.25); }
+.cal-lb-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  pointer-events: none;
+}
 .cal-lb-cam {
   pointer-events: auto;
   width: 40px;
@@ -2357,10 +2364,28 @@ body.is-in-chat .player-bar {
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
   color: rgba(242, 240, 236, 0.92);
-  transition: transform 0.18s var(--ease), background 0.2s;
+  transition: transform 0.18s var(--ease), background 0.2s, border-color 0.2s, color 0.2s;
 }
 .cal-lb-cam svg { width: 18px; height: 18px; }
-.cal-lb-cam:active { transform: scale(0.92); }
+.cal-lb-cam:hover { background: rgba(40, 40, 45, 0.72); border-color: rgba(255, 255, 255, 0.2); }
+.cal-lb-cam:active { transform: scale(0.92); background: rgba(54, 54, 60, 0.82); }
+.cal-lb-del {
+  pointer-events: auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(23, 23, 26, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  color: rgba(242, 240, 236, 0.92);
+  transition: transform 0.18s var(--ease), background 0.2s, border-color 0.2s, color 0.2s;
+}
+.cal-lb-del svg { width: 18px; height: 18px; }
+.cal-lb-del:hover { background: rgba(40, 40, 45, 0.72); border-color: rgba(255, 255, 255, 0.2); color: #FFFFFF; }
+.cal-lb-del:active { transform: scale(0.92); background: rgba(54, 54, 60, 0.82); }
 
 /* =========================================================
    V19: ULTRA-MINIMAL VINTAGE 12/31 CAMERA MODAL
