@@ -466,7 +466,7 @@ function resetMarqueePos() {
    after the other. Tapping a card parts the cards outward to
    reveal Screen 3 (coming soon); back glides them together.
    ========================================================= */
-const timers = { deal: 0, part: 0, ret: 0, page: 0, sub: 0 };
+const timers = { deal: 0, part: 0, ret: 0, page: 0, sub: 0, letter: 0 };
 
 function syncChrome() {
   // V9: the Screen 1 bottom player and the Screen 2+ top pill are the SAME element
@@ -745,7 +745,18 @@ function closeToMenu() {
   if (a) a.classList.remove("is-sub-hidden");
   setHeroPlaying(false);
   setStatsPlaying(false);
-  setLetterOpen(false);
+  // V28 (#42699): do NOT reset #moLetter back to the notification banner while the archive is
+  // still fading out — the Kakao banner flashed for a split second on the way from the open
+  // letter card to the card menu / 2027. Reset it once the 0.42s archive fade-out is over.
+  clearTimeout(timers.letter);
+  if (cur === "2026") {
+    timers.letter = setTimeout(() => {
+      timers.letter = 0;
+      setLetterOpen(false);
+    }, LETTER_RESET_AFTER_EXIT_MS);
+  } else {
+    setLetterOpen(false);
+  }
 
   clearTimeout(timers.part);
   vm.classList.remove("is-parting", "is-parted", "is-returning");
@@ -2450,7 +2461,7 @@ window.MOVIES_DATA = [
     director: "후지노 토모아키", cast: "후지노 가족",
     synopsis: "스물넷, 다정하고 촉망받던 누나에게 조현병 증상이 나타난다. 부모님은 병원 대신 현관문에 자물쇠를 채우는 것을 택하고, 더는 외면할 수 없었던 남동생은 20여 년간의 침묵 속으로 카메라를 든다.",
     jooRating: 3.0, bongCanRate: true,
-    poster: "./assets/movies/how.jpg", heroPos: "50% 22%",
+    poster: "./assets/movies/how.jpg", heroPos: "50% 100%",
   },
   {
     id: "lookback", group: "cinema", title: "룩백", en: "ルックバック",
@@ -2487,7 +2498,7 @@ window.MOVIES_DATA = [
     director: "미키 타카히로", cast: "후쿠시 소타, 고마츠 나나",
     synopsis: "스무 살 '타카토시'는 지하철에서 만난 '에미'에게 첫눈에 반한다. 서로 반대로 흐르는 시간 속에서 두 사람에게 허락된 시간은 오직 30일뿐이다.",
     jooRating: 3.0, bongCanRate: true,
-    poster: "./assets/movies/tomorrow.jpg", heroPos: "50% 20%",
+    poster: "./assets/movies/tomorrow.jpg", heroPos: "50% 62%",
   },
   {
     id: "newkids", group: "home", title: "뉴키즈 인 타운", en: "New Kids in Town",
@@ -2821,11 +2832,15 @@ function initLetter() {
 }
 
 /* =========================================================
-   V27: 2027 AMERICAN VINTAGE HOLD'EM BUCKET TABLE
+   V27/V28: 2027 BUCKET LIST — VINTAGE HOLD'EM TABLE
    Approved mockups: work/bong-event-design/holdem2027/mockup-final-table-v3.png
-   and mockup-final-10c-open-v2.png, with the #42570 color update (JOO heart icon
-   and bottom J chip = deeper vintage oxblood burgundy #6E1B22).
-   - 15 cards: 3 rows (BONG club / JOO heart / COUPLE diamond) x 5 ranks 10 J Q K A.
+   and mockup-final-10c-open-v2.png, with the #42570 color update (JOO row icon and
+   bottom J chip = deeper vintage oxblood burgundy #6E1B22).
+   V28: header = "2027 BUCKET LIST"; chip-bar centre = "EACH +5 / COUPLE +10";
+   BONG ♣ / JOO ♦ / COUPLE ♥ (#42710); dealer-throw deal motion from one top-centre
+   shoe with spinning burn cards (180ms stagger, 540ms flight); J/Q rank glyphs shortened
+   so they clear the suit pip (#42651).
+   - 15 cards: 3 rows (BONG club / JOO diamond / COUPLE heart) x 5 ranks 10 J Q K A.
    - Sequential deal whenever #view2027 opens: row 1 -> row 2 -> row 3, each row in
      authentic Texas Hold'em order: burn 1 -> flop 3 -> burn 1 -> turn -> burn 1 -> river.
    - 1st tap flips a card (3D rotateY 180deg); flipped states persist in localStorage
@@ -2834,10 +2849,14 @@ function initLetter() {
    - 취소 unmarks a completed card (chips deducted) or simply closes the modal.
    ========================================================= */
 const HOLDEM_LS_KEY = "bong-joo-2027-holdem";
-const HOLDEM_DEAL_STAGGER_MS = 110;
-const HOLDEM_DEAL_ANIM_MS = 420;
+// V28: slower, readable dealer pitch — 180ms stagger, 540ms flight per card
+// (total 480 + 23*180 + 540 = 5160ms from the 2027 card; 4680ms of dealing)
+const HOLDEM_DEAL_STAGGER_MS = 180;
+const HOLDEM_DEAL_ANIM_MS = 540;
 const HOLDEM_DEAL_OPEN_DELAY_MS = 480;
 const HOLDEM_DEAL_NAV_DELAY_MS = 280;
+// V28 (#42699): #moLetter resets to the notification banner only after the archive has faded out
+const LETTER_RESET_AFTER_EXIT_MS = 520;
 
 const HOLDEM_SUIT_SVG = {
   club: '<svg class="hem-suit hc-suit" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.4" r="4.55"/><circle cx="7.4" cy="13.2" r="4.55"/><circle cx="16.6" cy="13.2" r="4.55"/><path d="M11.1 12.6v2.9c0 3.1-1 5.4-2.9 6.5-.7.4-.4 1.2.5 1.2h6.6c.9 0 1.2-.8.5-1.2-1.9-1.1-2.9-3.4-2.9-6.5v-2.9Z"/></svg>',
@@ -2845,10 +2864,12 @@ const HOLDEM_SUIT_SVG = {
   diamond: '<svg class="hem-suit hc-suit" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8 21 12l-9 10.2L3 12Z"/></svg>',
 };
 
+// V28 (#42710): JOO and COUPLE swap suits — BONG ♣ (charcoal indices), JOO ♦ (burgundy
+// row icon + burgundy indices), COUPLE ♥ (cream row icon + burgundy indices).
 const HOLDEM_ROWS = [
   { key: "bong", name: "BONG", suit: "club", glyph: "♣", header: "#efe6d5", ink: "#3d2e22", pts: 5, reward: { bong: 5, joo: 0 } },
-  { key: "joo", name: "JOO", suit: "heart", glyph: "♥", header: "#6E1B22", ink: "#6E1B22", pts: 5, reward: { bong: 0, joo: 5 } },
-  { key: "couple", name: "COUPLE", suit: "diamond", glyph: "♦", header: "#efe6d5", ink: "#6E1B22", pts: 10, reward: { bong: 10, joo: 10 } },
+  { key: "joo", name: "JOO", suit: "diamond", glyph: "♦", header: "#6E1B22", ink: "#6E1B22", pts: 5, reward: { bong: 0, joo: 5 } },
+  { key: "couple", name: "COUPLE", suit: "heart", glyph: "♥", header: "#efe6d5", ink: "#6E1B22", pts: 10, reward: { bong: 10, joo: 10 } },
 ];
 const HOLDEM_RANKS = ["10", "J", "Q", "K", "A"];
 const HOLDEM_BACK = "./assets/holdem2027/card-back-us-vintage-clean.png";
@@ -2900,8 +2921,11 @@ function holdemFrontHtml(row, rank) {
     '</span>';
   }
   const svg = HOLDEM_SUIT_SVG[row.suit];
-  const idx = '<span class="hc-idx hc-idx-tl" aria-hidden="true"><span class="hc-rank">' + rank + '</span><span class="hc-suitwrap">' + svg + '</span></span>' +
-              '<span class="hc-idx hc-idx-br" aria-hidden="true"><span class="hc-rank">' + rank + '</span><span class="hc-suitwrap">' + svg + '</span></span>';
+  // V28: per-rank class (hc-rk-j / hc-rk-q ...) so J and Q can use a shorter glyph that
+  // clears the suit pip with the same breathing room as 10 / K / A
+  const rk = '<span class="hc-rank hc-rk-' + rank.toLowerCase() + '">' + rank + '</span>';
+  const idx = '<span class="hc-idx hc-idx-tl" aria-hidden="true">' + rk + '<span class="hc-suitwrap">' + svg + '</span></span>' +
+              '<span class="hc-idx hc-idx-br" aria-hidden="true">' + rk + '<span class="hc-suitwrap">' + svg + '</span></span>';
   return '<span class="hem-face hem-front hc-front hc-blank" style="color:' + row.ink + '">' +
     '<img class="hc-tex hc-tex-blank" src="' + HOLDEM_FRONT_BLANK + '" alt="" draggable="false">' +
     '<span class="hc-frame" aria-hidden="true"></span>' + idx +
@@ -3016,6 +3040,9 @@ function holdemSync() {
     endAt: holdem.endAt,
     total: holdem.dealTotal,
     delay: holdem.dealDelay,
+    stagger: HOLDEM_DEAL_STAGGER_MS,
+    animMs: HOLDEM_DEAL_ANIM_MS,
+    dealerOrigin: window.__holdemDealerOrigin || null,
     events: holdem.events.slice(),
     sequence: holdem.sequence.slice(),
     rows: rows,
@@ -3058,12 +3085,35 @@ function holdemResetDeal() {
   holdem.dealTotal = 0;
   holdem.dealDelay = 0;
   $$("#hemRows .hem-card, #hemRows .hem-bc").forEach((el) => el.classList.remove("is-dealt", "is-burned"));
+  // force a style flush so re-adding the class on replay restarts every animation cleanly
+  const rootEl = $("#hemRows");
+  if (rootEl) void rootEl.offsetWidth;
   holdemSync();
+}
+
+/* V28: dealer-throw motion. Every card / burn card flies out of one common dealer shoe at the
+   top-centre of the felt: its start offset (--hem-dx / --hem-dy) is the vector from the shoe
+   point to the card's resting centre, measured fresh before each deal (final layout). */
+function holdemSetFlightVars() {
+  const rows = $("#hemRows"), stage = $("#hemStage");
+  if (!rows || !stage) return;
+  const rr = rows.getBoundingClientRect();
+  const sr = stage.getBoundingClientRect();
+  const originX = rr.left + rr.width * 0.5;
+  const originY = rr.top - rr.width * 0.028;   // just inside the top rail of the felt, centred
+  window.__holdemDealerOrigin = { x: +(originX - sr.left).toFixed(1), y: +(originY - sr.top).toFixed(1) };
+  $$("#hemRows .hem-card, #hemRows .hem-bc").forEach((el) => {
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    el.style.setProperty("--hem-dx", (originX - cx).toFixed(1) + "px");
+    el.style.setProperty("--hem-dy", (originY - cy).toFixed(1) + "px");
+  });
 }
 
 function holdemStartDeal(delay) {
   if (!holdem.built) return;
   holdemResetDeal();
+  holdemSetFlightVars();
   const seq = holdemRunSequence();
   holdem.sequence = seq;
   holdem.dealDelay = delay;

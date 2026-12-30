@@ -339,7 +339,7 @@
                 <div class="lt-lines" id="ltLines">
                   <p class="lt-line">오빠 올해 나랑 함께해줘서 고마워</p>
                   <p class="lt-line">오빠 덕분에 힘든 일도 슬픈 일도 잘 이겨낼 수 있었어</p>
-                  <p class="lt-line">나도 오빠에게 그런 사람이 될게</p>
+                  <p class="lt-line">나도 오빠가 기댈 수 있는 든든한 사람이 될게</p>
                   <p class="lt-line">2027년에도 추억 많이 쌓자</p>
                   <p class="lt-line">서로 없었던 시간만큼 꽉꽉! 행복으로 채우자</p>
                   <p class="lt-line lt-line-love">내가 정말 많이 사랑해<span class="lt-cursor" aria-hidden="true"></span></p>
@@ -361,19 +361,24 @@
       </div>
     </section>
 
-    <!-- ============ V27: 2027 AMERICAN VINTAGE HOLD'EM BUCKET TABLE ============
+    <!-- ============ V27/V28: 2027 BUCKET LIST — VINTAGE HOLD'EM TABLE ============
          Approved mockups: work/bong-event-design/holdem2027/mockup-final-table-v3.png
-         and mockup-final-10c-open-v2.png, with the #42570 color update (JOO heart +
-         bottom J chip = deep oxblood burgundy #6E1B22). The 3 rows x 5 cards, the BURN
-         piles and their sequential deal are rendered by initHoldem() in app.js. -->
-    <section id="view2027" class="view holdem-view" aria-label="2027 홀덤 버킷리스트">
+         and mockup-final-10c-open-v2.png, with the #42570 color update (JOO row icon +
+         bottom J chip = deep oxblood burgundy #6E1B22). V28 (#42651/#42678/#42710): the
+         header is the English title "2027 BUCKET LIST" (no hold'em subtitle), the chip-bar
+         centre reads "EACH +5 / COUPLE +10" (replay button), BONG ♣ / JOO ♦ / COUPLE ♥.
+         The 3 rows x 5 cards, the BURN piles and the dealer-throw sequential deal are
+         rendered by initHoldem() in app.js. -->
+    <section id="view2027" class="view holdem-view" aria-label="2027 버킷리스트 테이블">
       <div class="hem-stage" id="hemStage">
         <header class="hem-top">
-          <h1 class="hem-year">2027</h1>
+          <h1 class="hem-title">
+            <span class="hem-year">2027</span>
+            <span class="hem-sub mono">BUCKET LIST</span>
+          </h1>
           <button id="hemHome" class="hem-home" type="button" aria-label="카드 메뉴로 이동" title="카드 메뉴로">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.4"/><path d="M11.2 5.8 5 12l6.2 6.2"/></svg>
           </button>
-          <p class="hem-sub mono">AMERICAN VINTAGE HOLD'EM TABLE</p>
         </header>
         <div class="hem-felt" aria-hidden="true"></div>
         <div class="hem-burnlbl mono" aria-hidden="true">BURN</div>
@@ -386,7 +391,7 @@
               <div class="hem-pv mono"><span id="hemBongChips">0</span><span class="hem-pu">CHIPS</span></div>
             </div>
           </div>
-          <button id="hemReplay" class="hem-mid mono" type="button" aria-label="딜 다시보기">TOP &rarr; MID &rarr; BOT &nbsp;/&nbsp; SEQUENTIAL DEAL</button>
+          <button id="hemReplay" class="hem-mid mono" type="button" aria-label="딜 다시보기">EACH +5 / COUPLE +10</button>
           <div class="hem-player hem-player-r">
             <div class="hem-pvbox">
               <div class="hem-pn mono">JOO</div>
