@@ -27,6 +27,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=Noto+Sans+KR:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=Libre+Baskerville:wght@700&display=swap" rel="stylesheet">
+  <!-- V27: condensed vintage serif for the 2027 hold'em card indices (Noto Serif Display width 62.5, weight 700) -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Display:wdth,wght@62.5,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="./styles.css">
 </head>
@@ -350,12 +352,49 @@
       </div>
     </section>
 
-    <!-- ============ SCREEN 3b: 2027 COMING-SOON ============ -->
+    <!-- ============ SCREEN 3b: 2027 COMING-SOON (kept for legacy selectors, no longer shown) ============ -->
     <section id="view-soon" class="view soon-view" aria-label="2027 준비 중">
       <div class="soon-inner">
         <h1 class="soon-title display" id="soonTitle">2027</h1>
         <span class="soon-rule" aria-hidden="true"></span>
         <p class="soon-line" id="soonLine">준비 중</p>
+      </div>
+    </section>
+
+    <!-- ============ V27: 2027 AMERICAN VINTAGE HOLD'EM BUCKET TABLE ============
+         Approved mockups: work/bong-event-design/holdem2027/mockup-final-table-v3.png
+         and mockup-final-10c-open-v2.png, with the #42570 color update (JOO heart +
+         bottom J chip = deep oxblood burgundy #6E1B22). The 3 rows x 5 cards, the BURN
+         piles and their sequential deal are rendered by initHoldem() in app.js. -->
+    <section id="view2027" class="view holdem-view" aria-label="2027 홀덤 버킷리스트">
+      <div class="hem-stage" id="hemStage">
+        <header class="hem-top">
+          <h1 class="hem-year">2027</h1>
+          <button id="hemHome" class="hem-home" type="button" aria-label="카드 메뉴로 이동" title="카드 메뉴로">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.4"/><path d="M11.2 5.8 5 12l6.2 6.2"/></svg>
+          </button>
+          <p class="hem-sub mono">AMERICAN VINTAGE HOLD'EM TABLE</p>
+        </header>
+        <div class="hem-felt" aria-hidden="true"></div>
+        <div class="hem-burnlbl mono" aria-hidden="true">BURN</div>
+        <div class="hem-rows" id="hemRows"></div>
+        <div class="hem-chipbar" id="hemChipBar">
+          <div class="hem-player">
+            <div class="hem-ci mono" aria-hidden="true">B</div>
+            <div>
+              <div class="hem-pn mono">BONG</div>
+              <div class="hem-pv mono"><span id="hemBongChips">0</span><span class="hem-pu">CHIPS</span></div>
+            </div>
+          </div>
+          <button id="hemReplay" class="hem-mid mono" type="button" aria-label="딜 다시보기">TOP &rarr; MID &rarr; BOT &nbsp;/&nbsp; SEQUENTIAL DEAL</button>
+          <div class="hem-player hem-player-r">
+            <div class="hem-pvbox">
+              <div class="hem-pn mono">JOO</div>
+              <div class="hem-pv mono"><span id="hemJooChips">0</span><span class="hem-pu">CHIPS</span></div>
+            </div>
+            <div class="hem-ci hem-ci-j mono" aria-hidden="true">J</div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -510,6 +549,27 @@
   <div id="movieModal" class="movie-modal" role="dialog" aria-modal="true" aria-label="영화 상세" hidden>
     <div class="mm-backdrop" id="mmBackdrop" aria-hidden="true"></div>
     <div class="mm-card" id="mmCard" role="document"></div>
+  </div>
+
+  <!-- ============ V27: 2027 HOLD'EM BUCKET CARD MODAL (mockup-final-10c-open-v2.png) ============ -->
+  <div id="hemModal" class="hem-modal" role="dialog" aria-modal="true" aria-label="버킷리스트 카드" hidden>
+    <div class="hem-modal-scrim" id="hemScrim" aria-hidden="true"></div>
+    <div class="hem-modal-wrap" id="hemWrap" role="document">
+      <div class="hem-bigcard" id="hemBigCard"></div>
+      <aside class="hem-side">
+        <div class="hem-meta">
+          <div class="hem-ml mono">DIFFICULTY</div>
+          <div class="hem-mv mono" id="hemMetaDiff"></div>
+          <div class="hem-mr">
+            <span class="hem-ml mono">REWARD</span>
+            <span class="hem-mreward mono" id="hemMetaReward"></span>
+          </div>
+          <div class="hem-mstate mono" id="hemMetaState" hidden>완료됨</div>
+        </div>
+        <button id="hemBtnOk" class="hem-btn hem-btn-ok" type="button">완료</button>
+        <button id="hemBtnNo" class="hem-btn hem-btn-no" type="button">취소</button>
+      </aside>
+    </div>
   </div>
 
   <script src="./data.js"></script>

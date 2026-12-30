@@ -476,12 +476,15 @@ function syncChrome() {
   if (bar) bar.classList.toggle("is-pill", state.view !== "cassette");
   // V13: the icon bar is temporarily removed on the 2026 page (it covered the hero video);
   // the 2027 page and the section sub-page keep it (heart / Home / clover return paths)
-  const inner = state.view === "2027" || state.view === "sub";
+  const inner = state.view === "sub";
   const nav = $("#topNav");
   if (nav) {
     nav.classList.toggle("show", inner);
-    nav.classList.toggle("is-suppressed", state.view === "2026");
+    nav.classList.toggle("is-suppressed", state.view === "2026" || state.view === "2027");
   }
+  // V27: the 2027 hold'em table has its own header + home button, so the global pill player
+  // tucks away while the table is on screen (audio keeps playing; styles.css body.is-2027)
+  document.body.classList.toggle("is-2027", state.view === "2027");
   const n26 = $("#nav2026"), n27 = $("#nav2027");
   const on26 = state.view === "2026" || state.view === "sub";
   const on27 = state.view === "2027";
@@ -577,7 +580,7 @@ function resetArchiveScroll() {
 }
 
 function enterMenu(fromCassette) {
-  const vc = $("#view-cassette"), vm = $("#view-menu"), vs = $("#view-soon");
+  const vc = $("#view-cassette"), vm = $("#view-menu"), vs = $("#view2027");
   const va = $("#view-2026"), vsub = $("#view-sub");
   state.view = "menu";
   state.cardBusy = true;
@@ -588,6 +591,7 @@ function enterMenu(fromCassette) {
   closeLightbox();
   closeMovieModal();
   stopChatRoom();
+  holdemLeave();
 
   // Screen 3 off (V11: 2027 soon, the 2026 archive and any section sub-page)
   if (vs) vs.classList.remove("is-on", "is-leaving");
@@ -629,10 +633,12 @@ function enterMenu(fromCassette) {
   }, fromCassette ? T_DEAL_CLEANUP_FROM_CASSETTE_MS : T_DEAL_CLEANUP_DIRECT_MS);
 }
 
-/* V11: show the 2026 archive or the 2027 coming-soon page beneath the parting cards.
+/* V11: show the 2026 archive or the 2027 page beneath the parting cards.
+   V27: the 2027 destination is the hold'em bucket table (#view2027) — the legacy
+   #view-soon element stays in the DOM but is never shown.
    fresh=true when opened from a card: restart the enter animation and reset the archive scroll. */
 function showMain(dest, fresh) {
-  const a = $("#view-2026"), s = $("#view-soon"), sub = $("#view-sub");
+  const a = $("#view-2026"), s = $("#view2027"), sub = $("#view-sub");
   const cur = state.view;
   clearTimeout(timers.page);
   clearTimeout(timers.sub);
@@ -647,6 +653,8 @@ function showMain(dest, fresh) {
 
   const target = dest === "2026" ? a : s;
   const other = dest === "2026" ? s : a;
+  const wasOn = !!(target && target.classList.contains("is-on") && !target.classList.contains("is-leaving"));
+  const was27 = cur === "2027";
 
   // cross-fade the other main page out when it is on screen right now
   if (other && other.classList.contains("is-on")) {
@@ -661,7 +669,6 @@ function showMain(dest, fresh) {
   }
 
   if (target) {
-    const wasOn = target.classList.contains("is-on") && !target.classList.contains("is-leaving");
     target.classList.remove("is-leaving");
     if (fresh || !wasOn) {
       target.classList.remove("is-on");
@@ -677,21 +684,20 @@ function showMain(dest, fresh) {
   // updateMochungSections() calls setStatsPlaying(true) on #moStats is-in.
   if (dest === "2026") updateMochungSections();
   else setStatsPlaying(false);
+  // V27: the hold'em table replays its sequential Top -> Middle -> Bottom deal whenever it opens
+  if (dest === "2027") {
+    if (fresh || !wasOn) holdemEnter(fresh);
+  } else if (was27) {
+    holdemLeave();
+  }
   syncChrome();
 }
 
 function openFromCard(dest) {
   if (state.view !== "menu" || state.cardBusy) return;
-  const vs = $("#view-soon"), vm = $("#view-menu");
+  const vm = $("#view-menu");
   const page = dest === "2027" ? "2027" : "2026";
   state.cardBusy = true;
-
-  if (page === "2027") {
-    const title = $("#soonTitle"), line = $("#soonLine");
-    if (title) title.textContent = "2027";
-    if (line) line.textContent = SOON_LABEL;
-    if (vs) vs.setAttribute("aria-label", "2027 " + SOON_LABEL);
-  }
 
   // the page underneath becomes visible while the two cards part outward
   showMain(page, true);
@@ -715,7 +721,7 @@ function closeToMenu() {
   const cur = state.view;
   if (!(cur === "2026" || cur === "2027" || cur === "sub")) return;
   const vm = $("#view-menu");
-  const a = $("#view-2026"), s = $("#view-soon"), sub = $("#view-sub");
+  const a = $("#view-2026"), s = $("#view2027"), sub = $("#view-sub");
   state.view = "menu";
   state.cardBusy = true;
   clearTimeout(timers.page);
@@ -723,6 +729,7 @@ function closeToMenu() {
   closeLightbox();
   closeMovieModal();
   stopChatRoom();
+  holdemLeave();
 
   const leaving = cur === "2026" ? a : (cur === "2027" ? s : sub);
   [a, s, sub].forEach((el) => {
@@ -2814,6 +2821,409 @@ function initLetter() {
 }
 
 /* =========================================================
+   V27: 2027 AMERICAN VINTAGE HOLD'EM BUCKET TABLE
+   Approved mockups: work/bong-event-design/holdem2027/mockup-final-table-v3.png
+   and mockup-final-10c-open-v2.png, with the #42570 color update (JOO heart icon
+   and bottom J chip = deeper vintage oxblood burgundy #6E1B22).
+   - 15 cards: 3 rows (BONG club / JOO heart / COUPLE diamond) x 5 ranks 10 J Q K A.
+   - Sequential deal whenever #view2027 opens: row 1 -> row 2 -> row 3, each row in
+     authentic Texas Hold'em order: burn 1 -> flop 3 -> burn 1 -> turn -> burn 1 -> river.
+   - 1st tap flips a card (3D rotateY 180deg); flipped states persist in localStorage
+     bong-joo-2027-holdem. 2nd tap on a flipped card opens the zoomed modal.
+   - 완료 marks the card done: BONG row +5 BONG, JOO row +5 JOO, COUPLE row +10 BOTH.
+   - 취소 unmarks a completed card (chips deducted) or simply closes the modal.
+   ========================================================= */
+const HOLDEM_LS_KEY = "bong-joo-2027-holdem";
+const HOLDEM_DEAL_STAGGER_MS = 110;
+const HOLDEM_DEAL_ANIM_MS = 420;
+const HOLDEM_DEAL_OPEN_DELAY_MS = 480;
+const HOLDEM_DEAL_NAV_DELAY_MS = 280;
+
+const HOLDEM_SUIT_SVG = {
+  club: '<svg class="hem-suit hc-suit" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.4" r="4.55"/><circle cx="7.4" cy="13.2" r="4.55"/><circle cx="16.6" cy="13.2" r="4.55"/><path d="M11.1 12.6v2.9c0 3.1-1 5.4-2.9 6.5-.7.4-.4 1.2.5 1.2h6.6c.9 0 1.2-.8.5-1.2-1.9-1.1-2.9-3.4-2.9-6.5v-2.9Z"/></svg>',
+  heart: '<svg class="hem-suit hc-suit" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.1c-.5 0-.9-.2-1.3-.5C6.4 17.1 2.4 13.6 2.4 8.8 2.4 5.5 4.9 3 8 3c1.7 0 3.1.8 4 2.2.9-1.4 2.3-2.2 4-2.2 3.1 0 5.6 2.5 5.6 5.8 0 4.8-4 8.3-8.3 11.8-.4.3-.8.5-1.3.5Z"/></svg>',
+  diamond: '<svg class="hem-suit hc-suit" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8 21 12l-9 10.2L3 12Z"/></svg>',
+};
+
+const HOLDEM_ROWS = [
+  { key: "bong", name: "BONG", suit: "club", glyph: "♣", header: "#efe6d5", ink: "#3d2e22", pts: 5, reward: { bong: 5, joo: 0 } },
+  { key: "joo", name: "JOO", suit: "heart", glyph: "♥", header: "#6E1B22", ink: "#6E1B22", pts: 5, reward: { bong: 0, joo: 5 } },
+  { key: "couple", name: "COUPLE", suit: "diamond", glyph: "♦", header: "#efe6d5", ink: "#6E1B22", pts: 10, reward: { bong: 10, joo: 10 } },
+];
+const HOLDEM_RANKS = ["10", "J", "Q", "K", "A"];
+const HOLDEM_BACK = "./assets/holdem2027/card-back-us-vintage-clean.png";
+const HOLDEM_FRONT_10C = "./assets/holdem2027/card-10c-front-v2-clean.png";
+const HOLDEM_FRONT_BLANK = "./assets/holdem2027/card-front-us-vintage.png";
+const HOLDEM_CUTOUT_BOOK = "./assets/holdem2027/cutout-book-dark.png";
+
+const holdem = {
+  built: false,
+  flipped: new Set(),
+  done: new Set(),
+  timers: [],
+  dealing: false,
+  dealt: false,
+  events: [],
+  sequence: [],
+  startAt: 0,
+  endAt: 0,
+  dealTotal: 0,
+  dealDelay: 0,
+  openId: null,
+};
+
+function holdemRowByKey(key) {
+  for (let i = 0; i < HOLDEM_ROWS.length; i++) if (HOLDEM_ROWS[i].key === key) return HOLDEM_ROWS[i];
+  return null;
+}
+function holdemRowOfId(id) {
+  if (typeof id !== "string") return null;
+  const i = id.lastIndexOf("-");
+  if (i < 1) return null;
+  return holdemRowByKey(id.slice(0, i));
+}
+function holdemValidId(id) {
+  const row = holdemRowOfId(id);
+  if (!row) return false;
+  return HOLDEM_RANKS.indexOf(id.slice(id.lastIndexOf("-") + 1)) >= 0;
+}
+
+/* Front of one card: BONG 10♣ uses the baked letterpress asset + the real handwritten
+   cutout (mix-blend-mode: multiply); the other 14 are the blank aged-cream vintage texture
+   with the CSS letterpress index (rank + suit, top-left and rotated bottom-right) and a
+   faint centred diamond mark, ready for tomorrow's handwritten cutouts. */
+function holdemFrontHtml(row, rank) {
+  if (row.key === "bong" && rank === "10") {
+    return '<span class="hem-face hem-front hc-front hc-10c">' +
+      '<img class="hc-tex hc-tex-10c" src="' + HOLDEM_FRONT_10C + '" alt="" draggable="false">' +
+      '<span class="hc-center"><img class="hc-cutout" src="' + HOLDEM_CUTOUT_BOOK + '" alt="책 10권 읽기" draggable="false"></span>' +
+    '</span>';
+  }
+  const svg = HOLDEM_SUIT_SVG[row.suit];
+  const idx = '<span class="hc-idx hc-idx-tl" aria-hidden="true"><span class="hc-rank">' + rank + '</span><span class="hc-suitwrap">' + svg + '</span></span>' +
+              '<span class="hc-idx hc-idx-br" aria-hidden="true"><span class="hc-rank">' + rank + '</span><span class="hc-suitwrap">' + svg + '</span></span>';
+  return '<span class="hem-face hem-front hc-front hc-blank" style="color:' + row.ink + '">' +
+    '<img class="hc-tex hc-tex-blank" src="' + HOLDEM_FRONT_BLANK + '" alt="" draggable="false">' +
+    '<span class="hc-frame" aria-hidden="true"></span>' + idx +
+    '<span class="hc-mark" aria-hidden="true"></span>' +
+  '</span>';
+}
+
+function holdemRender() {
+  const root = $("#hemRows");
+  if (!root) return;
+  let html = "";
+  HOLDEM_ROWS.forEach((row) => {
+    let burn = "";
+    for (let i = 0; i < 3; i++) {
+      burn += '<span class="hem-bc hem-bc-' + (i + 1) + '" data-burn="' + i + '"><img src="' + HOLDEM_BACK + '" alt="" draggable="false"></span>';
+    }
+    let cards = "";
+    HOLDEM_RANKS.forEach((rank) => {
+      const id = row.key + "-" + rank;
+      cards += '<button type="button" class="hem-card" data-id="' + id + '" data-row="' + row.key + '" data-rank="' + rank + '" data-flipped="0" data-done="0" aria-label="' + rank + row.glyph + ' 카드" aria-pressed="false">' +
+        '<span class="hem-card-in">' +
+          '<span class="hem-face hem-back"><img class="hem-backimg" src="' + HOLDEM_BACK + '" alt="" draggable="false"></span>' +
+          holdemFrontHtml(row, rank) +
+        '</span>' +
+        '<span class="hem-done" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5.2 12.6 10.1 17.5 18.9 7.1" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
+      '</button>';
+    });
+    html += '<div class="hem-row" data-row="' + row.key + '">' +
+      '<div class="hem-row-hd">' +
+        '<div class="hem-row-l"><span class="hem-rsuit" style="color:' + row.header + '">' + HOLDEM_SUIT_SVG[row.suit] + '</span><span class="hem-rname mono">' + row.name + '</span></div>' +
+        '<div class="hem-rpts mono">+' + row.pts + ' CHIPS</div>' +
+      '</div>' +
+      '<div class="hem-lane">' +
+        '<div class="hem-burn" aria-hidden="true">' + burn + '</div>' +
+        '<div class="hem-cards" role="group" aria-label="' + row.name + ' 버킷리스트 5장">' + cards + '</div>' +
+      '</div>' +
+    '</div>';
+  });
+  root.innerHTML = html;
+}
+
+function holdemLoad() {
+  holdem.flipped.clear();
+  holdem.done.clear();
+  try {
+    const raw = localStorage.getItem(HOLDEM_LS_KEY);
+    if (!raw) return;
+    const j = JSON.parse(raw);
+    if (j && Array.isArray(j.flipped)) j.flipped.forEach((id) => { if (holdemValidId(id)) holdem.flipped.add(id); });
+    if (j && Array.isArray(j.done)) j.done.forEach((id) => { if (holdemValidId(id)) { holdem.flipped.add(id); holdem.done.add(id); } });
+  } catch (e) { /* missing, blocked or corrupt storage: start clean */ }
+}
+
+function holdemSave() {
+  try {
+    localStorage.setItem(HOLDEM_LS_KEY, JSON.stringify({ flipped: Array.from(holdem.flipped), done: Array.from(holdem.done) }));
+  } catch (e) { /* ignore */ }
+}
+
+function holdemChips() {
+  let bong = 0, joo = 0;
+  holdem.done.forEach((id) => {
+    const row = holdemRowOfId(id);
+    if (!row) return;
+    bong += row.reward.bong;
+    joo += row.reward.joo;
+  });
+  return { bong: bong, joo: joo };
+}
+
+function holdemPaintChips() {
+  const c = holdemChips();
+  const b = $("#hemBongChips"), j = $("#hemJooChips");
+  if (b) b.textContent = String(c.bong);
+  if (j) j.textContent = String(c.joo);
+  const bar = $("#hemChipBar");
+  if (bar) { bar.dataset.bong = String(c.bong); bar.dataset.joo = String(c.joo); }
+}
+
+function holdemCardEl(id) {
+  return $('#hemRows .hem-card[data-id="' + id + '"]');
+}
+
+function holdemPaintCard(id) {
+  const el = holdemCardEl(id);
+  if (!el) return;
+  const flipped = holdem.flipped.has(id), done = holdem.done.has(id);
+  el.classList.toggle("is-flipped", flipped);
+  el.classList.toggle("is-done", done);
+  el.dataset.flipped = flipped ? "1" : "0";
+  el.dataset.done = done ? "1" : "0";
+  el.setAttribute("aria-pressed", flipped ? "true" : "false");
+}
+
+/* Snapshot for verification (window.__holdem): live events and per-row counts. */
+function holdemSync() {
+  const rows = {};
+  $$("#hemRows .hem-row").forEach((r) => {
+    const cards = $$(".hem-card", r);
+    rows[r.dataset.row] = {
+      dealt: cards.filter((c) => c.classList.contains("is-dealt")).length,
+      flipped: cards.filter((c) => c.classList.contains("is-flipped")).length,
+      done: cards.filter((c) => c.classList.contains("is-done")).length,
+      burns: $$(".hem-bc.is-burned", r).length,
+    };
+  });
+  window.__holdem = {
+    built: holdem.built,
+    dealing: holdem.dealing,
+    dealt: holdem.dealt,
+    startAt: holdem.startAt,
+    endAt: holdem.endAt,
+    total: holdem.dealTotal,
+    delay: holdem.dealDelay,
+    events: holdem.events.slice(),
+    sequence: holdem.sequence.slice(),
+    rows: rows,
+    chips: holdemChips(),
+    openId: holdem.openId,
+  };
+}
+
+/* Authentic Hold'em order for one row: burn 1 -> flop 3 -> burn 1 -> turn 1 -> burn 1 -> river 1 */
+function holdemRunSequence() {
+  const seq = [];
+  HOLDEM_ROWS.forEach((row) => {
+    seq.push({ type: "burn", row: row.key, burn: 0 });
+    seq.push({ type: "card", row: row.key, idx: 0 });
+    seq.push({ type: "card", row: row.key, idx: 1 });
+    seq.push({ type: "card", row: row.key, idx: 2 });
+    seq.push({ type: "burn", row: row.key, burn: 1 });
+    seq.push({ type: "card", row: row.key, idx: 3 });
+    seq.push({ type: "burn", row: row.key, burn: 2 });
+    seq.push({ type: "card", row: row.key, idx: 4 });
+  });
+  return seq;
+}
+
+function holdemDealEl(ev) {
+  const rowEl = $('#hemRows .hem-row[data-row="' + ev.row + '"]');
+  if (!rowEl) return null;
+  if (ev.type === "burn") return $('.hem-bc[data-burn="' + ev.burn + '"]', rowEl);
+  return $$(".hem-card", rowEl)[ev.idx] || null;
+}
+
+function holdemResetDeal() {
+  holdem.timers.forEach((t) => clearTimeout(t));
+  holdem.timers = [];
+  holdem.dealing = false;
+  holdem.dealt = false;
+  holdem.events = [];
+  holdem.startAt = 0;
+  holdem.endAt = 0;
+  holdem.dealTotal = 0;
+  holdem.dealDelay = 0;
+  $$("#hemRows .hem-card, #hemRows .hem-bc").forEach((el) => el.classList.remove("is-dealt", "is-burned"));
+  holdemSync();
+}
+
+function holdemStartDeal(delay) {
+  if (!holdem.built) return;
+  holdemResetDeal();
+  const seq = holdemRunSequence();
+  holdem.sequence = seq;
+  holdem.dealDelay = delay;
+  holdem.dealing = true;
+  const base = performance.now() + delay;
+  holdem.startAt = base;
+  seq.forEach((ev, i) => {
+    const t = setTimeout(() => {
+      const el = holdemDealEl(ev);
+      if (el) el.classList.add(ev.type === "burn" ? "is-burned" : "is-dealt");
+      holdem.events.push({
+        i: i,
+        t: Math.round(performance.now() - base),
+        type: ev.type,
+        row: ev.row,
+        burn: ev.burn,
+        idx: ev.idx,
+        key: ev.type === "burn" ? "burn-" + ev.burn : ev.row + "-" + HOLDEM_RANKS[ev.idx],
+      });
+      holdemSync();
+    }, delay + i * HOLDEM_DEAL_STAGGER_MS);
+    holdem.timers.push(t);
+  });
+  const total = delay + (seq.length - 1) * HOLDEM_DEAL_STAGGER_MS + HOLDEM_DEAL_ANIM_MS;
+  holdem.dealTotal = total;
+  holdem.timers.push(setTimeout(() => {
+    holdem.dealing = false;
+    holdem.dealt = true;
+    holdem.endAt = performance.now();
+    holdemSync();
+  }, total));
+  holdemSync();
+}
+
+function holdemEnter(fresh) {
+  if (!holdem.built) return;
+  holdemStartDeal(fresh ? HOLDEM_DEAL_OPEN_DELAY_MS : HOLDEM_DEAL_NAV_DELAY_MS);
+}
+
+function holdemLeave() {
+  holdemResetDeal();
+  holdemCloseModal();
+}
+
+/* Modal (mockup-final-10c-open-v2.png): big card left, DIFFICULTY / REWARD meta + 완료 / 취소 right */
+function holdemOpenModal(id) {
+  const el = holdemCardEl(id);
+  const row = holdemRowOfId(id);
+  if (!el || !row) return;
+  const rank = id.slice(id.lastIndexOf("-") + 1);
+  const modal = $("#hemModal"), big = $("#hemBigCard");
+  if (!modal || !big) return;
+
+  big.innerHTML = "";
+  const front = $(".hem-front", el);
+  if (front) {
+    const clone = front.cloneNode(true);
+    clone.classList.remove("hem-face", "hem-front");
+    clone.classList.add("hem-bigfront");
+    big.appendChild(clone);
+  }
+  const diff = $("#hemMetaDiff"), reward = $("#hemMetaReward"), st = $("#hemMetaState");
+  if (diff) diff.innerHTML = rank + " / " + row.name + " " + HOLDEM_SUIT_SVG[row.suit];
+  if (reward) reward.textContent = "+" + row.pts + " CHIPS";
+  const done = holdem.done.has(id);
+  if (st) st.hidden = !done;
+
+  modal.dataset.id = id;
+  modal.classList.toggle("is-done", done);
+  modal.setAttribute("aria-label", rank + row.glyph + " 버킷리스트 카드");
+  modal.hidden = false;
+  modal.classList.remove("is-open");
+  void modal.offsetWidth;
+  modal.classList.add("is-open");
+  holdem.openId = id;
+  holdemSync();
+}
+
+function holdemCloseModal() {
+  const modal = $("#hemModal");
+  if (!modal) return;
+  if (modal.hidden && !holdem.openId) return;
+  holdem.openId = null;
+  modal.classList.remove("is-open");
+  modal.hidden = true;
+  modal.removeAttribute("data-id");
+  holdemSync();
+}
+
+function holdemComplete() {
+  const id = holdem.openId;
+  if (!id) return;
+  holdem.flipped.add(id);
+  holdem.done.add(id);
+  holdemSave();
+  holdemPaintCard(id);
+  holdemPaintChips();
+  holdemCloseModal();
+}
+
+function holdemCancel() {
+  const id = holdem.openId;
+  if (!id) return;
+  if (holdem.done.has(id)) {
+    holdem.done.delete(id);
+    holdemSave();
+    holdemPaintCard(id);
+    holdemPaintChips();
+  }
+  holdemCloseModal();
+}
+
+function holdemOnCardClick(e) {
+  const el = e.target.closest ? e.target.closest(".hem-card") : null;
+  if (!el || !el.classList.contains("is-dealt") || holdem.dealing) return;
+  const id = el.dataset.id;
+  if (!id) return;
+  if (!holdem.flipped.has(id)) {
+    // 1st tap: flip face-down card -> vintage front
+    holdem.flipped.add(id);
+    holdemSave();
+    holdemPaintCard(id);
+    holdemSync();
+    return;
+  }
+  // 2nd tap on an already flipped card: zoomed modal
+  holdemOpenModal(id);
+}
+
+function initHoldem() {
+  if (holdem.built) return;
+  holdemRender();
+  holdemLoad();
+  holdem.built = true;
+  $$("#hemRows .hem-card").forEach((el) => holdemPaintCard(el.dataset.id));
+  holdemPaintChips();
+
+  const rows = $("#hemRows");
+  if (rows) rows.addEventListener("click", holdemOnCardClick);
+
+  const home = $("#hemHome");
+  if (home) home.addEventListener("click", closeToMenu);
+  const replay = $("#hemReplay");
+  if (replay) replay.addEventListener("click", () => {
+    if (state.view !== "2027") return;
+    holdemCloseModal();
+    holdemStartDeal(0);
+  });
+  const scrim = $("#hemScrim");
+  if (scrim) scrim.addEventListener("click", holdemCloseModal);
+  const ok = $("#hemBtnOk"), no = $("#hemBtnNo");
+  if (ok) ok.addEventListener("click", holdemComplete);
+  if (no) no.addEventListener("click", holdemCancel);
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && holdem.openId) { e.preventDefault(); holdemCloseModal(); }
+  });
+  holdemSync();
+}
+
+/* =========================================================
    BOOT
    ========================================================= */
 let booted = false;
@@ -2830,6 +3240,7 @@ function init() {
   initCrtVideo();
   initMovies();
   initLetter();
+  initHoldem();
   initKmCounter();
   registerServiceWorker();
   startMarquee();

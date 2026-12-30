@@ -1,11 +1,11 @@
-/* 115万キロのフィルム service worker (V26)
+/* 115万キロのフィルム service worker (V27)
    Shell files (index.html, app.js, styles.css, data.js, calendar-data.js) are
    NETWORK-FIRST so a fresh deploy is picked up right away; they only fall back
    to the cache when offline. Images/fonts and other static assets are served
    cache-first with a background refresh. Range/media files (.mp3, .mp4) and
    cross-origin resources (Google Fonts, CDN) are not intercepted. */
 
-const CACHE = "bong-film-v26";
+const CACHE = "bong-film-v27";
 const SHELL_RE = /\/(index\.html|app\.js|styles\.css|data\.js|calendar-data\.js)$/;
 const PRECACHE = [
   "./",
@@ -36,6 +36,10 @@ const PRECACHE = [
   "./assets/movies/friend-still.jpg",
   "./assets/movies/tomorrow.jpg",
   "./assets/movies/newkids.jpg",
+  "./assets/holdem2027/card-back-us-vintage-clean.png",
+  "./assets/holdem2027/card-10c-front-v2-clean.png",
+  "./assets/holdem2027/card-front-us-vintage.png",
+  "./assets/holdem2027/cutout-book-dark.png",
 ];
 
 self.addEventListener("install", (event) => {
