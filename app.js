@@ -2845,6 +2845,8 @@ function initLetter() {
    (4) silky 60fps GPU dealer throw — every card and burn card starts completely
    off-screen above the stage, animating only translate3d + rotate (no box-shadow
    keyframes), 120ms stagger, 660ms cubic-bezier(0.16, 1, 0.3, 1).
+   V30 (#42813): the BONG 10♣ "책 10권 읽기" sample cutout is removed — all 15 cards
+   use the same blank aged-cream vintage front (CSS letterpress index + hairline frame).
    - 15 cards: 3 rows (BONG club / JOO diamond / COUPLE heart) x 5 ranks 10 J Q K A.
    - Sequential deal whenever #view2027 opens: row 1 -> row 2 -> row 3, each row in
      authentic Texas Hold'em order: burn 1 -> flop 3 -> burn 1 -> turn -> burn 1 -> river.
@@ -2879,9 +2881,7 @@ const HOLDEM_ROWS = [
 ];
 const HOLDEM_RANKS = ["10", "J", "Q", "K", "A"];
 const HOLDEM_BACK = "./assets/holdem2027/card-back-us-vintage-clean.png";
-const HOLDEM_FRONT_10C = "./assets/holdem2027/card-10c-front-v2-clean.png";
 const HOLDEM_FRONT_BLANK = "./assets/holdem2027/card-front-us-vintage.png";
-const HOLDEM_CUTOUT_BOOK = "./assets/holdem2027/cutout-book-dark.png";
 
 const holdem = {
   built: false,
@@ -2915,17 +2915,11 @@ function holdemValidId(id) {
   return HOLDEM_RANKS.indexOf(id.slice(id.lastIndexOf("-") + 1)) >= 0;
 }
 
-/* Front of one card: BONG 10♣ uses the baked letterpress asset + the real handwritten
-   cutout (mix-blend-mode: multiply); the other 14 are the blank aged-cream vintage texture
-   with the CSS letterpress index (rank + suit, top-left and rotated bottom-right) and a
-   faint centred diamond mark, ready for tomorrow's handwritten cutouts. */
+/* Front of every card (V30: all 15 alike, BONG 10♣ included): the blank aged-cream
+   vintage texture with the CSS letterpress index (rank + suit, top-left and rotated
+   bottom-right) and a faint centred diamond mark, ready for tomorrow's handwritten
+   cutouts. */
 function holdemFrontHtml(row, rank) {
-  if (row.key === "bong" && rank === "10") {
-    return '<span class="hem-face hem-front hc-front hc-10c">' +
-      '<img class="hc-tex hc-tex-10c" src="' + HOLDEM_FRONT_10C + '" alt="" draggable="false">' +
-      '<span class="hc-center"><img class="hc-cutout" src="' + HOLDEM_CUTOUT_BOOK + '" alt="책 10권 읽기" draggable="false"></span>' +
-    '</span>';
-  }
   const svg = HOLDEM_SUIT_SVG[row.suit];
   // V28: per-rank class (hc-rk-j / hc-rk-q ...) so J and Q can use a shorter glyph that
   // clears the suit pip with the same breathing room as 10 / K / A

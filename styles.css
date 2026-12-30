@@ -3911,12 +3911,11 @@ body.is-2027 .player-bar { opacity: 0; visibility: hidden; pointer-events: none;
 .hem-done svg { width: 62%; height: 62%; display: block; }
 .hem-card.is-done .hem-done { display: flex; }
 
-/* ---- card fronts: the baked 10C asset + CSS letterpress index on the blank texture ----
-   Measured from card-10c-front-v2-clean.png (825x1125): frame inset 16.24% / 8.67% / 8.98%,
-   rank ink 9.78% of card height, suit right below, all comfortably INSET inside the margin. */
+/* ---- card fronts (V30: all 15 cards): CSS letterpress index on the blank cream texture ----
+   Frame inset 16.24% / 8.67% / 8.98% and rank ink 9.78% of card height keep the index
+   comfortably INSET inside the margin. */
 .hc-front { position: absolute; inset: 0; display: block; container-type: inline-size; overflow: hidden; }
 .hc-tex { position: absolute; display: block; max-width: none; }
-.hc-tex-10c { inset: 0; width: 100%; height: 100%; object-fit: fill; }
 .hc-tex-blank { left: -2%; top: -2.6%; width: 104%; height: 105.2%; object-fit: cover; }
 .hc-frame { position: absolute; left: 16.24%; right: 16.24%; top: 8.67%; bottom: 8.98%; border: max(0.5px, 0.36cqw) solid currentColor; opacity: 0.78; }
 .hc-idx { position: absolute; width: 17.2cqw; left: 0; display: flex; flex-direction: column; align-items: center; line-height: 1; }
@@ -3938,8 +3937,6 @@ body.is-2027 .player-bar { opacity: 0; visibility: hidden; pointer-events: none;
 }
 .hc-suitwrap { display: block; width: 13cqw; margin-top: -1cqw; transform: translateX(0.22cqw); }
 .hc-suit { display: block; width: 100%; height: auto; fill: currentColor; }
-.hc-center { position: absolute; inset: 21% 20.7%; display: flex; align-items: center; justify-content: center; z-index: 2; pointer-events: none; }
-.hc-cutout { width: 50cqw; height: auto; display: block; mix-blend-mode: multiply; opacity: 0.88; }
 .hc-mark {
   position: absolute; left: 50%; top: 50%; width: 4.4cqw; height: 4.4cqw; margin: -2.2cqw 0 0 -2.2cqw;
   border: 1px solid rgba(61, 46, 34, 0.20); transform: rotate(45deg); pointer-events: none;
