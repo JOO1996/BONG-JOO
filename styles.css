@@ -1083,36 +1083,40 @@ body.is-in-chat .mo-topbar {
 .mo-hero { background: #0D0D0F; }
 .mo-hero-video {
   position: absolute;
-  left: 0;
-  /* V15: the B&W video starts BELOW the slim matte-black top bar (never under #playerBar),
-     framed with object-position 50% 12% so both faces and the tops of heads stay visible */
-  top: var(--mo-bar-h);
-  width: 100%;
-  height: calc(84% - var(--mo-bar-h));
-  object-fit: cover;
-  object-position: 50% 12%;
+  left: 50%;
+  /* V26 (approved mockup work/bong-event-design/hero-fix/mockup-hero-a.png): the 4-cut
+     kissing video sits as a centred 612x830 block (79.69cqw wide, top = 64px bar + 18px)
+     with object-fit: contain so ALL four panels stay balanced and equal-sized — no cover
+     zoom into the top two panels. On 390x844 it scales proportionally with the width. */
+  top: calc(var(--mo-bar-h) + 18px);
+  transform: translateX(-50%);
+  width: 79.6875cqw;
+  height: auto;
+  aspect-ratio: 796 / 1080;
+  max-height: calc(100% - var(--mo-bar-h) - 112px);
+  object-fit: contain;
+  object-position: 50% 50%;
   filter: grayscale(1) contrast(1.06);
   pointer-events: none;
   z-index: 0;
 }
+/* V26: soft bottom matte-black fade like the original, 260px tall, overlapping the bottom
+   edge of the video so good bye 2026 / AUG 24 - DEC 31 sit gently over it */
 .mo-hero-grad {
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 260px;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(180deg,
-    rgba(13, 13, 15, 0.42) 0%,
-    rgba(13, 13, 15, 0.02) 22%,
-    rgba(13, 13, 15, 0.08) 48%,
-    rgba(13, 13, 15, 0.78) 70%,
-    #0D0D0F 84%,
-    #0D0D0F 100%);
+  background: linear-gradient(to bottom, transparent 0%, rgba(13, 13, 15, 0.62) 60%, #0d0d0f 100%);
 }
 .mo-hero-copy {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: clamp(92px, 13.5dvh, 150px);
+  bottom: clamp(92px, 11.05dvh, 114px);
   z-index: 2;
   display: flex;
   flex-direction: column;
@@ -1124,7 +1128,7 @@ body.is-in-chat .mo-topbar {
   margin: 0 0 clamp(9px, 1.82cqw, 16px);
   font-family: "Pinyon Script", "Great Vibes", cursive;
   font-weight: 400;
-  font-size: clamp(36px, 9.64cqw, 78px);
+  font-size: clamp(36px, 7.16cqw, 56px);
   line-height: 1.02;
   letter-spacing: 0.005em;
   color: #F5F2EB;
@@ -1169,7 +1173,7 @@ body.is-in-chat .mo-topbar {
 .mo-chev:hover { opacity: 1; }
 .mo-chev:active { transform: translateX(-50%) scale(0.9); }
 .mo-hero-chev {
-  bottom: clamp(20px, 3.4cqw, 30px);
+  bottom: clamp(24px, 5.6cqw, 43px);
   /* V15: gentle continuous upward float inviting the swipe to Section 2 */
   animation: swipeHintUp 1.7s ease-in-out infinite;
 }
@@ -2657,6 +2661,18 @@ body.is-in-chat .player-bar {
   .dc-corner.br { bottom: 12px; right: 12px; }
 }
 
+/* V26 phone portrait: the 4-cut video keeps its contain ratio at full width and its bottom edge
+   lines up with the pill (same bottom as .mo-hero-copy), so the 260px gradient and
+   good bye 2026 overlap the video exactly like the approved 768x1024 mockup */
+@media (max-width: 600px) {
+  .mo-hero-video {
+    top: auto;
+    bottom: clamp(92px, 11.05dvh, 114px);
+    width: 100%;
+    max-height: none;
+  }
+}
+
 /* =========================================================
    RESPONSIVE
    ========================================================= */
@@ -2831,9 +2847,11 @@ body.is-in-chat .player-bar {
   margin: 0;
   font-family: var(--serif);
   font-weight: 600;
-  font-size: 2.865cqw;      /* 22px at 768 */
+  /* V26: CINEMA / HOME headings drop to a quiet 14px (was 22px) with airy tracking so they
+     sit sleek and balanced beside the posters */
+  font-size: 1.823cqw;      /* 14px at 768 */
   line-height: 1;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.26em;
   text-transform: uppercase;
   color: rgba(244, 242, 237, 0.94);
 }
@@ -2876,9 +2894,8 @@ body.is-in-chat .player-bar {
   background: #18181B;
   border: 1px solid rgba(244, 242, 237, 0.09);
   box-shadow: 0 1.302cqw 2.865cqw rgba(0, 0, 0, 0.45);
-  transition: transform 0.24s var(--ease);
 }
-.mv-card:hover .mv-poster { transform: translateY(-2px); }
+/* V26: no hover / active / focus lift — the posters stay completely flat and steady when tapped */
 .mv-poster-img {
   display: block;
   width: 100%;
@@ -3261,7 +3278,7 @@ body.is-in-chat .player-bar {
   .mv-group + .mv-group { padding-top: 20px; }
   .mv-group:last-child { padding-bottom: 30px; }
   .mv-sec-hdr { margin-bottom: 10px; }
-  .mv-sec-title { font-size: 19px; letter-spacing: 0.18em; }
+  .mv-sec-title { font-size: 13px; letter-spacing: 0.24em; }
   .mv-sec-sub { font-size: 9.5px; letter-spacing: 0.16em; }
   .mv-grid { gap: 12px; }
   .mv-grid-4, .mv-grid-3 { grid-template-columns: repeat(2, 1fr); max-width: none; }
@@ -3309,8 +3326,9 @@ body.is-in-chat .player-bar {
 }
 
 /* ---------- notification state ---------- */
-/* V25: the notification banner sits at the TOP just below the black top bar and the
-   2026.12.31 23:59 timestamp, where a real iOS Kakao notification drops in from */
+/* V26: the declaration group (2026.12.31 23:59 timestamp + notification banner + TAP TO READ)
+   is back at the vertical CENTER of Section 6, so the Kakao notification comes out from the
+   middle of the screen (user: "카톡은 가운데에서 나왔으면 좋겠음") */
 .lt-notif-view {
   position: absolute;
   inset: 0;
@@ -3318,16 +3336,14 @@ body.is-in-chat .player-bar {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
-  padding: calc(var(--mo-bar-h) + 7.6cqw) 20px 0;
+  justify-content: center;
+  padding: 0 20px;
   transition: opacity 0.28s var(--ease-soft), transform 0.36s var(--ease-soft), visibility 0s linear 0s;
 }
+/* V26: in-flow flex item above the banner (was absolutely pinned to the top in V25) so the
+   timestamp travels with the banner as one centered group */
 .lt-topmeta {
-  position: absolute;
-  top: calc(var(--mo-bar-h) + 4.2cqw);
-  left: 0;
-  right: 0;
-  margin: 0;
+  margin: 0 0 clamp(18px, 4.2cqw, 32px);
   text-align: center;
   font-family: var(--lt-mono);
   font-size: clamp(10px, 1.563cqw, 12px);
@@ -3541,7 +3557,7 @@ body.is-in-chat .player-bar {
   background: rgba(20, 20, 23, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 2.865cqw;  /* 22px */
-  padding: 5.208cqw 5.729cqw 5.469cqw;  /* 40 44 42 */
+  padding: 5.208cqw 5.729cqw 5.208cqw;  /* 40 44 40 — V26: no footer, balanced bottom padding */
   box-shadow: 0 3.646cqw 10.417cqw rgba(0, 0, 0, 0.72);
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
@@ -3591,14 +3607,7 @@ body.is-in-chat .player-bar {
   letter-spacing: -0.01em;
   line-height: 1.25;
   color: #fff;
-  margin-bottom: 0.521cqw;    /* 4px */
-}
-.lt-card-meta {
-  font-family: var(--lt-mono);
-  font-size: 1.432cqw;        /* 11px */
-  letter-spacing: 0.14em;
-  line-height: 1.2;
-  color: rgba(242, 167, 190, 0.85);
+  /* V26: the INCOMING MESSAGE subtitle is gone — the name sits alone, vertically centred beside the avatar */
 }
 .lt-card-date {
   flex: 0 0 auto;
@@ -3647,45 +3656,30 @@ body.is-in-chat .player-bar {
   0%, 55% { opacity: 1; }
   56%, 100% { opacity: 0; }
 }
-.lt-card-foot {
-  margin-top: 4.427cqw;       /* 34px */
-  padding-top: 2.604cqw;      /* 20px */
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.563cqw;
-  font-family: var(--lt-mono);
-  font-size: 1.497cqw;        /* 11.5px */
-  letter-spacing: 0.16em;
-  color: rgba(244, 241, 234, 0.42);
-}
-.lt-foot-end { white-space: nowrap; }
-/* V25: the 2027 next button is removed — the footer keeps END OF 2026 quietly on the left.
-   Swiping up / scrolling past the bottom of #moLetter returns to the card menu instead. */
+/* V26: no footer — the card ends cleanly after the last line with balanced bottom padding.
+   (The END OF 2026 footer and its divider rule are removed; swipe up / wheel down past the
+   bottom of #moLetter still returns to the card menu.) */
 
 /* ---------- V24 phone portrait ---------- */
 @media (max-width: 600px) {
-  .lt-notif-view { padding: calc(var(--mo-bar-h) + 40px) 20px 0; }
-  .lt-topmeta { top: calc(var(--mo-bar-h) + 16px); font-size: 10px; letter-spacing: 0.22em; }
+  .lt-notif-view { padding: 0 20px; }
+  .lt-topmeta { margin-bottom: 18px; font-size: 10px; letter-spacing: 0.22em; }
   .lt-notif-wrap { max-width: none; }
   .lt-tap-hint { font-size: 10px; letter-spacing: 0.18em; text-indent: 0.18em; }
   .lt-letter-view { padding: calc(var(--mo-bar-h) + 8px) 16px 18px; }
   .lt-back { top: calc(var(--mo-bar-h) + 10px); left: 12px; width: 36px; height: 36px; }
   .lt-card {
     width: 100%;
-    padding: 22px 20px 20px;
+    padding: 22px 20px 22px;
     border-radius: 16px;
     box-shadow: 0 20px 48px rgba(0, 0, 0, 0.72);
   }
   .lt-card-bar { padding-bottom: 14px; margin-bottom: 18px; gap: 8px; }
   .lt-sender-row { gap: 10px; }
   .lt-card-av { width: 40px; height: 54px; border-radius: 8px; }
-  .lt-card-name { font-size: 16px; margin-bottom: 3px; }
-  .lt-card-meta { font-size: 9.5px; letter-spacing: 0.13em; }
+  .lt-card-name { font-size: 16px; }
   .lt-card-date { font-size: 9.5px; letter-spacing: 0.14em; }
   .lt-line { font-size: 15px; line-height: 1.92; letter-spacing: -0.01em; }
   .lt-line.lt-line-love { margin-top: 4px; }
   .lt-cursor { width: 1.5px; height: 14px; margin-left: 4px; vertical-align: -2px; }
-  .lt-card-foot { margin-top: 20px; padding-top: 14px; font-size: 10px; letter-spacing: 0.14em; }
 }

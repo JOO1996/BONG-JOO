@@ -1469,6 +1469,8 @@ const CAL_DOW = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const CAL_HEART_PATH = "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z";
 const SVG_NS = "http://www.w3.org/2000/svg";
 const calState = { built: false, index: 0, lbOpen: false, lbMonth: null, lbDay: 0, lbItems: [], lbIndex: 0, lbVideo: null, lbSwipedAt: 0 };
+// V26: horizontal swipe on the calendar grid changes the month (left = next, right = previous)
+const CAL_SWIPE_PX = 55;
 
 function calMonths() {
   const d = window.CALENDAR_DATA || {};
@@ -2246,6 +2248,34 @@ function initCalendar() {
     else if (e.key === "ArrowRight") { e.preventDefault(); stepLightbox(1); }
     else if (e.key === "ArrowLeft") { e.preventDefault(); stepLightbox(-1); }
   });
+  // V26: smooth horizontal swipe on the calendar grid (#calBoard) — swipe left goes to the next
+  // month (9 -> 10 -> 11 -> 12), swipe right goes back (12 -> 11 -> 10 -> 9). Vertical-dominant
+  // gestures (|dy| > |dx|) are left to the section scroll; short drags (< 55px) and swipes while
+  // the lightbox or the 12/31 camera modal is open are ignored.
+  const calBoard = $("#calBoard");
+  if (calBoard) {
+    let csx = 0, csy = 0, cpid = null;
+    calBoard.addEventListener("touchstart", (e) => {
+      if (calState.lbOpen || dec31.camOpen) { cpid = null; return; }
+      const t = e.changedTouches && e.changedTouches[0];
+      if (!t) return;
+      cpid = t.identifier; csx = t.clientX; csy = t.clientY;
+    }, { passive: true });
+    calBoard.addEventListener("touchend", (e) => {
+      if (cpid === null || calState.lbOpen || dec31.camOpen) { cpid = null; return; }
+      const list = e.changedTouches || [];
+      let t = null;
+      for (let i = 0; i < list.length; i++) if (list[i].identifier === cpid) { t = list[i]; break; }
+      if (!t) t = list[0] || null;
+      cpid = null;
+      if (!t) return;
+      const dx = t.clientX - csx, dy = t.clientY - csy;
+      if (Math.abs(dy) > Math.abs(dx)) return;
+      if (Math.abs(dx) < CAL_SWIPE_PX) return;
+      setCalMonth(calState.index + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+    calBoard.addEventListener("touchcancel", () => { cpid = null; }, { passive: true });
+  }
 }
 
 /* =========================================================
@@ -2459,7 +2489,7 @@ window.MOVIES_DATA = [
     director: "곽기봉", cast: "김영우, 박예영, 조미숙, 남신우, 한기태",
     synopsis: "여자 친구 보영을 따라 농촌 전도활동에 나선 무신론자 인호는 구제역 확산으로 마을에 발이 묶이고, 청년 풍물패와 함께 잊을 수 없는 6박 7일을 겪게 된다.",
     jooRating: 4.5, bongCanRate: false, dirBadge: true,
-    poster: "./assets/movies/newkids.jpg", heroPos: "50% 30%",
+    poster: "./assets/movies/newkids.jpg", heroPos: "50% 92%",
   },
 ];
 
