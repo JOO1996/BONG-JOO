@@ -1,11 +1,11 @@
-/* Bonjour! service worker (V45)
+/* Bonjour! service worker (V47)
    Shell files (index.html, app.js, styles.css, data.js, calendar-data.js) are
    NETWORK-FIRST so a fresh deploy is picked up right away; they only fall back
    to the cache when offline. Images/fonts and other static assets (incl. the local
    Leaflet 1.9.4 files) are served cache-first with a background refresh. Range/media
    files (.mp3, .mp4) and cross-origin resources (Google Fonts, CDN, OSM tiles) are not intercepted. */
 
-const CACHE = "bong-film-v46";
+const CACHE = "bong-film-v47";
 const SHELL_RE = /\/(index\.html|app\.js|styles\.css|data\.js|calendar-data\.js)$/;
 const PRECACHE = [
   "./",
@@ -60,6 +60,7 @@ const PRECACHE = [
   "./assets/binder/stay-pc.jpg",
   "./assets/binder/stay-mirror.jpg",
   "./assets/binder/games-fourcut-one.jpg",
+  "./assets/binder/table-1231.jpg",
   "./assets/leaflet/leaflet.css",
   "./assets/leaflet/leaflet.js",
 ];
