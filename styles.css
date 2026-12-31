@@ -1888,12 +1888,8 @@ button.cal-cell:active { transform: scale(0.965); }
   flex: 0 0 auto;
 }
 .bd-wlegend {
-  display: flex;
-  align-items: center;
-  /* V38 (#44031): the ■ BONG / ■ JOO legend sits on the RIGHT, directly above the two right-hand
-     count columns (4,195  2,697 ...) so each swatch reads straight onto its numbers. */
-  justify-content: flex-end;
-  gap: calc(14 * var(--u));
+  /* V39 (#44162): the legend row is ALSO a .bd-wrow, so ■ BONG / ■ JOO sit in the exact same
+     grid columns (3 and 4) as the two right-aligned count columns below. */
   font-size: calc(8.2 * var(--u));
   font-weight: 500;
   letter-spacing: 0.16em;
@@ -1901,6 +1897,15 @@ button.cal-cell:active { transform: scale(0.965); }
   color: rgba(33, 28, 23, 0.62);
   white-space: nowrap;
 }
+.bd-wlg {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  text-align: right;
+  white-space: nowrap;
+}
+.bd-wlg.is-bong { grid-column: 3; }
+.bd-wlg.is-joo { grid-column: 4; }
 .bd-wdot {
   display: inline-block;
   width: calc(7 * var(--u));
@@ -1908,6 +1913,7 @@ button.cal-cell:active { transform: scale(0.965); }
   border-radius: calc(1 * var(--u));
   margin-right: calc(5 * var(--u));
   vertical-align: middle;
+  flex: 0 0 auto;
 }
 .bd-wdot.is-bong { background: #1c1917; }
 .bd-wdot.is-joo { background: var(--bd-hot); }
@@ -1918,8 +1924,11 @@ button.cal-cell:active { transform: scale(0.965); }
 }
 .bd-wrow {
   display: grid;
-  grid-template-columns: calc(64 * var(--u)) 1fr calc(66 * var(--u));
-  column-gap: calc(8 * var(--u));
+  /* V39 (#44162): ONE 4-column template shared by the legend row and every keyword row:
+       1 keyword label | 2 dual bars (pulled left: 36u label col, was 64u) | 3 ■ BONG count | 4 ■ JOO count
+     Counts are right-aligned in their own columns so both columns keep a steady right edge. */
+  grid-template-columns: calc(36 * var(--u)) minmax(0, 1fr) calc(39 * var(--u)) calc(34 * var(--u));
+  column-gap: calc(7 * var(--u));
   align-items: center;
 }
 .bd-wlbl {
@@ -1948,10 +1957,10 @@ button.cal-cell:active { transform: scale(0.965); }
   background: #1c1917;
 }
 .bd-wfill.is-joo { background: var(--bd-hot); }
-.bd-wnums {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
+.bd-wnb,
+.bd-wnj {
+  justify-self: stretch;
+  text-align: right;
   font-size: calc(9.5 * var(--u));
   line-height: 1.1;
   white-space: nowrap;
@@ -2139,14 +2148,17 @@ button.cal-cell:active { transform: scale(0.965); }
   /* V37 WORDS phone floors: Korean labels stay legible, bars keep the remaining width */
   .bd-mid-words { gap: 8px; }
   .bd-words { gap: 7px; }
-  .bd-wlegend { font-size: 7px; letter-spacing: 0.12em; gap: 9px; }
-  .bd-wdot { width: 5px; height: 5px; border-radius: 1px; margin-right: 3px; }
+  /* V39 (#44162): tighter tracking on the phone legend keeps ■ BONG and ■ JOO clearly apart inside their columns */
+  .bd-wlegend { font-size: 7px; letter-spacing: 0.08em; }
+  .bd-wdot { width: 5px; height: 5px; border-radius: 1px; margin-right: 2px; }
   .bd-wrows { gap: 5px; }
-  .bd-wrow { grid-template-columns: max-content 1fr auto; column-gap: 5px; }
+  /* V39 (#44162): same 4-column template on phone for the legend row AND every keyword row:
+     fixed label column fits the widest label (보고싶어 28.3px at 7px) so all 7 bars share one left edge. */
+  .bd-wrow { grid-template-columns: 29px minmax(0, 1fr) 29px 24px; column-gap: 3.5px; }
   .bd-wlbl { font-size: 7px; letter-spacing: 0.01em; }
   .bd-wbars { gap: 2px; }
   .bd-wtrack { height: 3px; border-radius: 1.5px; }
-  .bd-wnums { font-size: 7px; gap: 6px; }
+  .bd-wnb, .bd-wnj { font-size: 7px; }
   .bd-wsigs { padding: 5px 6px; gap: 5px; border-radius: 3px; }
   .bd-wsig-h { font-size: 5.8px; letter-spacing: 0.12em; margin-bottom: 3px; }
   .bd-wsig-v { font-size: 7px; letter-spacing: 0.01em; }
