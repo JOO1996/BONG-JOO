@@ -4873,9 +4873,9 @@ body.is-countdown .player-bar {
 .cd-video-wrap {
   display: none;
   position: relative;
-  /* V40 (#44347): never upscale the native 920x512 crop — on the 768 iPad the stage is 720px wide */
+  /* V42 (#44516): 620px cap so the 768 iPad frames the 920x512 video gracefully; phone 390 stays 100vw-48 = 342px */
   width: 100%;
-  max-width: min(920px, calc(100vw - 48px));
+  max-width: min(620px, calc(100vw - 48px));
   border-radius: 10px;
   overflow: hidden;
   background: #000;

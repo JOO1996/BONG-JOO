@@ -3858,8 +3858,8 @@ function initVoice() {
    ZERO network requests happen during playback, and the 0.35s seek-loop is GONE: currentTime is
    set ONCE when sync playback starts, and only re-synced when |drift| > 3.0s (wake from sleep).
    ========================================================= */
-/* V41: countdown target — THE ONLY LINE TO CHANGE (testing 2026-12-31T11:30:00+09:00 -> back to 2027-01-01T00:00:00+09:00) */
-const COUNTDOWN_TARGET_ISO = "2026-12-31T11:30:00+09:00";
+/* V42: countdown target — the real New Year's midnight (2027-01-01 00:00 KST) */
+const COUNTDOWN_TARGET_ISO = "2027-01-01T00:00:00+09:00";
 const COUNTDOWN_TARGET_MS = Date.parse(COUNTDOWN_TARGET_ISO);
 const COUNTDOWN_SYNC_WINDOW = 53.0;   // video appears when remainSec <= 53 (starts from 0:00)
 const COUNTDOWN_VIDEO_START_SEC = 53.0;  // video time that meets remainSec = 0 ("welcome to the show")
