@@ -3270,10 +3270,12 @@ function holdemValidId(id) {
   return HOLDEM_RANKS.indexOf(id.slice(id.lastIndexOf("-") + 1)) >= 0;
 }
 
-/* Front of every card (V30: all 15 alike, BONG 10♣ included): the blank aged-cream
-   vintage texture with the CSS letterpress index (rank + suit, top-left and rotated
-   bottom-right) and a faint centred diamond mark, ready for tomorrow's handwritten
-   cutouts. */
+/* Front of every card (V45 #44968: all 15 carry their handwritten bucket-list cutout):
+   the blank aged-cream vintage texture with the CSS letterpress index (rank + suit,
+   top-left and rotated bottom-right) + the transparent ink cutout centred inside the
+   hairline frame (.hc-inkwrap > img.hc-ink). The faint centre diamond mark (.hc-mark)
+   is hidden on the table cards AND the zoomed modal (same front is cloned). */
+const HOLDEM_CUTOUT_DIR = "./assets/holdem2027/cutouts/";
 function holdemFrontHtml(row, rank) {
   const svg = HOLDEM_SUIT_SVG[row.suit];
   // V28: per-rank class (hc-rk-j / hc-rk-q ...) so J and Q can use a shorter glyph that
@@ -3281,10 +3283,10 @@ function holdemFrontHtml(row, rank) {
   const rk = '<span class="hc-rank hc-rk-' + rank.toLowerCase() + '">' + rank + '</span>';
   const idx = '<span class="hc-idx hc-idx-tl" aria-hidden="true">' + rk + '<span class="hc-suitwrap">' + svg + '</span></span>' +
               '<span class="hc-idx hc-idx-br" aria-hidden="true">' + rk + '<span class="hc-suitwrap">' + svg + '</span></span>';
+  const ink = '<span class="hc-inkwrap" aria-hidden="true"><img class="hc-ink" src="' + HOLDEM_CUTOUT_DIR + row.key + '-' + rank + '.png" alt="" draggable="false"></span>';
   return '<span class="hem-face hem-front hc-front hc-blank" style="color:' + row.ink + '">' +
     '<img class="hc-tex hc-tex-blank" src="' + HOLDEM_FRONT_BLANK + '" alt="" draggable="false">' +
-    '<span class="hc-frame" aria-hidden="true"></span>' + idx +
-    '<span class="hc-mark" aria-hidden="true"></span>' +
+    '<span class="hc-frame" aria-hidden="true"></span>' + idx + ink +
   '</span>';
 }
 

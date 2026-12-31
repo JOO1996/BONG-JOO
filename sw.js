@@ -1,11 +1,11 @@
-/* Bonjour! service worker (V44)
+/* Bonjour! service worker (V45)
    Shell files (index.html, app.js, styles.css, data.js, calendar-data.js) are
    NETWORK-FIRST so a fresh deploy is picked up right away; they only fall back
    to the cache when offline. Images/fonts and other static assets (incl. the local
    Leaflet 1.9.4 files) are served cache-first with a background refresh. Range/media
    files (.mp3, .mp4) and cross-origin resources (Google Fonts, CDN, OSM tiles) are not intercepted. */
 
-const CACHE = "bong-film-v44";
+const CACHE = "bong-film-v45";
 const SHELL_RE = /\/(index\.html|app\.js|styles\.css|data\.js|calendar-data\.js)$/;
 const PRECACHE = [
   "./",
@@ -37,6 +37,21 @@ const PRECACHE = [
   "./assets/movies/newkids.jpg",
   "./assets/holdem2027/card-back-us-vintage-clean.png",
   "./assets/holdem2027/card-front-us-vintage.png",
+  "./assets/holdem2027/cutouts/bong-10.png",
+  "./assets/holdem2027/cutouts/bong-J.png",
+  "./assets/holdem2027/cutouts/bong-Q.png",
+  "./assets/holdem2027/cutouts/bong-K.png",
+  "./assets/holdem2027/cutouts/bong-A.png",
+  "./assets/holdem2027/cutouts/joo-10.png",
+  "./assets/holdem2027/cutouts/joo-J.png",
+  "./assets/holdem2027/cutouts/joo-Q.png",
+  "./assets/holdem2027/cutouts/joo-K.png",
+  "./assets/holdem2027/cutouts/joo-A.png",
+  "./assets/holdem2027/cutouts/couple-10.png",
+  "./assets/holdem2027/cutouts/couple-J.png",
+  "./assets/holdem2027/cutouts/couple-Q.png",
+  "./assets/holdem2027/cutouts/couple-K.png",
+  "./assets/holdem2027/cutouts/couple-A.png",
   "./assets/voice/cover.jpg",
   "./assets/binder/binder-black.jpg",
   "./assets/binder/paper.jpg",

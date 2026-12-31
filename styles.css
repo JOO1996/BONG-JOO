@@ -4556,11 +4556,23 @@ body.is-2027 .player-bar { opacity: 0; visibility: hidden; pointer-events: none;
 }
 .hc-suitwrap { display: block; width: 13cqw; margin-top: -1cqw; transform: translateX(0.22cqw); }
 .hc-suit { display: block; width: 100%; height: auto; fill: currentColor; }
-.hc-mark {
-  position: absolute; left: 50%; top: 50%; width: 4.4cqw; height: 4.4cqw; margin: -2.2cqw 0 0 -2.2cqw;
-  border: 1px solid rgba(61, 46, 34, 0.20); transform: rotate(45deg); pointer-events: none;
+/* V45 (#44968 "옅은 다이아 숨겨주고"): the faint centre diamond watermark is hidden on
+   every card front (table cards + the cloned modal card). */
+.hc-mark { display: none !important; }
+/* V45: handwritten bucket-list cutout centred inside the hairline frame (same inset as
+   .hc-frame), validated in work/bong-event-design/holdem2027/preview_real.html. */
+.hc-inkwrap {
+  position: absolute;
+  left: 16.24%; right: 16.24%; top: 8.67%; bottom: 8.98%;
+  display: flex; align-items: center; justify-content: center;
+  padding: 7cqw 5cqw; box-sizing: border-box;
+  pointer-events: none;
 }
-.hc-mark::after { content: ""; position: absolute; inset: 24%; border: 1px solid rgba(61, 46, 34, 0.16); }
+.hc-ink {
+  display: block; max-width: 100%; max-height: 100%;
+  width: auto; height: auto;
+  pointer-events: none; -webkit-user-drag: none; user-select: none;
+}
 
 /* ---- bottom chip bar ---- */
 .hem-chipbar {
