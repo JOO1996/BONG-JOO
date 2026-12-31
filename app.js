@@ -853,6 +853,7 @@ function enterMenu(fromCassette) {
   vm.classList.add("is-on", "dealing");
   paintCardLock();  // V38: 2027 stays locked until 2026 has been opened once
   cdPaintMenuCountdown();  // V40: COUNTDOWN pill only once 2026 has been visited
+  cdPreloadVideo();  // V41: start warming the in-memory Blob copy as soon as the menu loads
   if (fromCassette) vm.classList.add("is-from-cassette");
   resetMarqueePos();
   measureMarquee();
@@ -1039,6 +1040,7 @@ function closeToMenu() {
   vm.classList.add("is-returning");
   paintCardLock();  // V38: reflect the 2027 lock state as the cards glide back
   cdPaintMenuCountdown();  // V40: COUNTDOWN pill once 2026 has been visited
+  cdPreloadVideo();  // V41: keep the Blob preload warm (no-op once ready)
   syncChrome();
 
   clearTimeout(timers.ret);
@@ -3852,12 +3854,16 @@ function initVoice() {
    - remainSec > 53 : clean serif waiting clock (video hidden)
    - 0 < remainSec <= 53 : 920x512 video synced to targetOffset = 53.0 - remainSec + compact clock
    - remainSec <= 0 : video keeps playing past 53.0s ("welcome to the show") -> compact HAPPY NEW YEAR 2027
+   V41: eager in-memory Blob preload (fetch -> blob -> URL.createObjectURL -> cdVideo.src) so
+   ZERO network requests happen during playback, and the 0.35s seek-loop is GONE: currentTime is
+   set ONCE when sync playback starts, and only re-synced when |drift| > 3.0s (wake from sleep).
    ========================================================= */
-/* V40: countdown target — THE ONLY LINE TO CHANGE (testing 2026-12-31T11:00:00+09:00 -> back to 2027-01-01T00:00:00+09:00) */
-const COUNTDOWN_TARGET_ISO = "2026-12-31T11:00:00+09:00";
+/* V41: countdown target — THE ONLY LINE TO CHANGE (testing 2026-12-31T11:30:00+09:00 -> back to 2027-01-01T00:00:00+09:00) */
+const COUNTDOWN_TARGET_ISO = "2026-12-31T11:30:00+09:00";
 const COUNTDOWN_TARGET_MS = Date.parse(COUNTDOWN_TARGET_ISO);
 const COUNTDOWN_SYNC_WINDOW = 53.0;   // video appears when remainSec <= 53 (starts from 0:00)
 const COUNTDOWN_VIDEO_START_SEC = 53.0;  // video time that meets remainSec = 0 ("welcome to the show")
+const COUNTDOWN_RESYNC_DRIFT = 3.0;    // V41: only a real interruption (>3s) triggers a single resync seek
 const COUNTDOWN_VIDEO_SRC = "./assets/countdown/newyear-2027.mp4";
 const KST_OFFSET_MS = 9 * 3600 * 1000;
 
@@ -3869,6 +3875,7 @@ const cdState = {
   songStarted: false,    // video engaged in this visit
   unmuteBlocked: false,
   frozen: false,         // test hook freeze (keeps the painted digits still for pixel checks)
+  videoEngaged: false,   // V41: initial sync seek already done for this playback
   raf: 0,
   lastDisp: "",
   lastDate: "",
@@ -3896,9 +3903,61 @@ window.__getCdInfo = function () {
     mode: cdState.mode, active: cdState.active, view: state.view,
     videoTime: v ? v.currentTime : null, videoPaused: v ? v.paused : null, videoMuted: v ? v.muted : null,
     videoReady: v ? v.readyState : null, videoEnded: v ? v.ended : null,
+    videoSrc: v ? (v.getAttribute("src") || "") : null,
+    videoEngaged: cdState.videoEngaged,
+    blobStatus: cdBlob.status, blobUrl: cdBlob.url, blobSize: cdBlob.size,
     unmuteBlocked: cdState.unmuteBlocked,
   };
 };
+
+/* ---- V41: eager in-memory Blob preload ------------------------------------------------
+   Fetch the whole ~8.9MB countdown video ONCE while the user is still on the menu (as soon as
+   the menu loads or the countdown opens), turn it into a Blob and point cdVideo.src at
+   URL.createObjectURL(blob). Playback then reads from memory — no Range requests, no buffering.
+   If the fetch fails for any reason we fall back to the plain direct URL. */
+const cdBlob = { status: "idle", url: "", size: 0 };
+
+function cdUseDirectSrc() {
+  cdBlob.status = "error";
+  cdBlob.url = "";
+  const v = $("#cdVideo");
+  if (!v) return;
+  if (v.getAttribute("src") !== COUNTDOWN_VIDEO_SRC) {
+    v.preload = "auto";
+    v.src = COUNTDOWN_VIDEO_SRC;
+    try { v.load(); } catch (e) { /* ignore */ }
+  }
+}
+
+function cdPreloadVideo() {
+  if (cdBlob.status === "loading" || cdBlob.status === "ready") return;
+  if (typeof fetch !== "function" || typeof Blob !== "function" || typeof URL === "undefined" || typeof URL.createObjectURL !== "function") {
+    cdUseDirectSrc();
+    return;
+  }
+  cdBlob.status = "loading";
+  let req;
+  try { req = fetch(COUNTDOWN_VIDEO_SRC, { cache: "force-cache" }); } catch (e) { cdUseDirectSrc(); return; }
+  Promise.resolve(req).then((res) => {
+    if (!res || !res.ok) throw new Error("http " + (res ? res.status : 0));
+    return res.blob();
+  }).then((blob) => {
+    if (!blob || !blob.size) throw new Error("empty");
+    const url = URL.createObjectURL(blob);
+    cdBlob.url = url;
+    cdBlob.size = blob.size;
+    cdBlob.status = "ready";
+    const v = $("#cdVideo");
+    // only attach when playback has not already engaged on the direct source
+    if (v && !cdState.videoEngaged) {
+      v.src = url;
+      try { v.load(); } catch (e) { /* ignore */ }
+    }
+    if (cdState.active) cdTick();
+  }).catch(() => {
+    if (cdBlob.status !== "ready") cdUseDirectSrc();
+  });
+}
 
 function cdFmtHMS(sec) {
   sec = Math.max(0, Math.ceil(sec));
@@ -3948,6 +4007,7 @@ function cdSetMode(mode) {
     const v = $("#cdVideo");
     if (v && !v.paused) { try { v.pause(); } catch (e) { /* ignore */ } }
     cdState.songStarted = false;
+    cdState.videoEngaged = false;
   } else {
     el.classList.remove("is-wait");
     el.classList.add("is-sync");
@@ -3966,15 +4026,22 @@ function cdSyncVideo(target, after) {
   }
   if (dur > 0) target = Math.max(0, Math.min(target, dur - 0.05));
   else target = Math.max(0, target);
+  if (!v.getAttribute("src")) return;  // V41: Blob not attached yet — cdTick retries when it lands
   if (v.readyState < 1) {
-    try { v.load(); } catch (e) { /* ignore */ }
+    // V41: metadata still parsing — never call load() in a loop; just try to start inside the gesture
     if (v.paused) {
       try { const p = v.play(); if (p && typeof p.then === "function") p.catch(() => {}); } catch (e) { /* ignore */ }
     }
     return;
   }
   const cur = v.currentTime || 0;
-  if (Math.abs(cur - target) > 0.35) {
+  if (!cdState.videoEngaged) {
+    // V41: ONE initial seek when sync playback starts
+    try { v.currentTime = target; } catch (e) { /* ignore */ }
+    cdState.videoEngaged = true;
+  } else if (Math.abs(cur - target) > COUNTDOWN_RESYNC_DRIFT) {
+    // V41: resync ONLY after a real interruption (app backgrounded / device sleep);
+    // during smooth playback currentTime is never touched — zero seek-loop stutter
     try { v.currentTime = target; } catch (e) { /* ignore */ }
   }
   if (v.paused) {
@@ -4076,6 +4143,8 @@ function openCountdown() {
   try { audio.pause(); } catch (e) { /* ignore */ }
   cdState.mode = "";
   cdState.songStarted = false;
+  cdState.videoEngaged = false;
+  cdPreloadVideo();   // V41: ensure the in-memory Blob copy is warming (no-op once ready)
   cdState.unmuteBlocked = false;
   cdState.lastDisp = ""; cdState.lastDate = ""; cdState.lastKst = ""; cdState.lastTop = "";
   cdPaintSound();
@@ -4102,6 +4171,7 @@ function closeCountdown() {
   cdState.raf = 0;
   const v = $("#cdVideo");
   if (v) { try { v.pause(); } catch (e) { /* ignore */ } }
+  cdState.videoEngaged = false;
   cdState.unmuteBlocked = false;
   cdPaintSound();
   if (el) el.classList.remove("is-on", "is-sync");
@@ -4124,6 +4194,7 @@ function initCountdown() {
     v.setAttribute("playsinline", "");
     v.setAttribute("webkit-playsinline", "");
     v.addEventListener("loadedmetadata", () => { if (cdState.active) cdTick(); });
+    v.addEventListener("loadeddata", () => { if (cdState.active) cdTick(); });
   }
   const btn = $("#menuCountdown");
   if (btn) {
@@ -4167,6 +4238,7 @@ function initCountdown() {
   });
   cdPaintMenuCountdown();
   setInterval(() => { if (state.view === "menu" && hasSeen2026()) cdPaintMenuCountdown(); }, 250);
+  if (hasSeen2026()) cdPreloadVideo();  // V41: returning user — warm the Blob quietly right away
 }
 
 /* =========================================================

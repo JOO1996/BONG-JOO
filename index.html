@@ -727,7 +727,8 @@
       </div>
       <div class="cd-stage">
         <div class="cd-video-wrap" id="cdVideoWrap">
-          <video id="cdVideo" class="cd-video" src="./assets/countdown/newyear-2027.mp4" playsinline webkit-playsinline preload="metadata"></video>
+          <!-- V41: no direct src here — app.js fetch()es the video into an in-memory Blob and sets src=blob:... (falls back to ./assets/countdown/newyear-2027.mp4 if the fetch fails) -->
+          <video id="cdVideo" class="cd-video" playsinline webkit-playsinline preload="none"></video>
           <button id="cdSound" class="cd-sound mono" type="button" hidden>TAP FOR SOUND</button>
         </div>
         <div class="cd-wait" id="cdWait">
