@@ -159,10 +159,12 @@ function renderStats() {
   pair("bdCallPhone", nr[0]);
   pair("bdCallVoice", nr[1]);
   pair("bdCallLongest", D.longest);
-  // V37 (#43991): MEET tab DAYS TOGETHER = total calendar hearts across the 4 months (10+14+12+12 = 48)
+  // V37 (#43991): MEET tab DAYS TOGETHER = total calendar hearts across the 4 months
+  // V44 (#44680/#44726/#44748): 12/2 heart removed, 12/31 (today) added (10+15+12+12 = 49 calendar hearts)
+  // 9~12월 하트 49 + 8/28 첫 만남 1 = 50
   const C = window.CALENDAR_DATA;
   if (C && Array.isArray(C.months)) {
-    const totalDays = C.months.reduce((n, m) => n + ((m.hearts && m.hearts.length) || 0), 0);
+    const totalDays = C.months.reduce((n, m) => n + ((m.hearts && m.hearts.length) || 0), 0) + 1;
     $t("bdMeetDays", String(totalDays));
   }
 }
@@ -4308,38 +4310,40 @@ function initCountdown() {
    ========================================================= */
 const DTS_SEOUL_CENTER = [37.523, 127.018];
 const DTS_TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+// V44 (#44680): the 30 DATE SPOTS display the official names found when searched (places_final.json).
+// HOME stays HOME / BONG'S (private home, not a business).
 const DTS_PLACES = [
   { name: "HOME", date: "", kind: "home", lat: 37.472611787363, lng: 126.967830511449, addr: "서울 관악구 인헌9길 20-4" },
-  { name: "피자네버슬립스", date: "8/28, 12/18", kind: "pin", lat: 37.509247942598286, lng: 127.11086184094505, addr: "서울 송파구 백제고분로45길 6" },
-  { name: "건국대학교", date: "9/4", kind: "pin", lat: 37.543536094587516, lng: 127.07741635877292, addr: "서울 광진구 능동로 120" },
-  { name: "시청 야외도서관", date: "9/12", kind: "pin", lat: 37.5658473860768, lng: 126.977907753376, addr: "서울 중구 태평로1가 54-3" },
-  { name: "잠실 야구장", date: "9/20", kind: "pin", lat: 37.5121513808403, lng: 127.071909507224, addr: "서울 송파구 올림픽로 25" },
+  { name: "피자네버슬립스 송리단길점", date: "8/28, 12/18", kind: "pin", lat: 37.509247942598286, lng: 127.11086184094505, addr: "서울 송파구 백제고분로45길 6" },
+  { name: "건국대학교 서울캠퍼스", date: "9/4", kind: "pin", lat: 37.543536094587516, lng: 127.07741635877292, addr: "서울 광진구 능동로 120" },
+  { name: "책읽는서울광장", date: "9/12", kind: "pin", lat: 37.5658473860768, lng: 126.977907753376, addr: "서울 중구 태평로1가 54-3" },
+  { name: "잠실종합운동장 잠실야구장", date: "9/20", kind: "pin", lat: 37.5121513808403, lng: 127.071909507224, addr: "서울 송파구 올림픽로 25" },
   { name: "2002 마녀의 아르페지오", date: "9/27", kind: "pin", lat: 37.62209575843959, lng: 127.2636457351427, addr: "경기 남양주시 와부읍 수레로661번길 142" },
   { name: "우마담 호수", date: "10/2", kind: "pin", lat: 37.5089742, lng: 127.10527669999999, addr: "서울특별시 송파구 송파1동 백제고분로41길 43-9" },
   { name: "현아집", date: "10/3", kind: "pin", lat: 37.4467080457836, lng: 127.159240411991, addr: "경기 성남시 중원구 금광동 4280" },
-  { name: "고메램", date: "10/4", kind: "pin", lat: 37.494799318551806, lng: 127.02860968978608, addr: "서울 서초구 강남대로 359" },
+  { name: "고메램 강남점", date: "10/4", kind: "pin", lat: 37.494799318551806, lng: 127.02860968978608, addr: "서울 서초구 강남대로 359" },
   { name: "더현대 서울", date: "10/9", kind: "pin", lat: 37.525872071029134, lng: 126.92844612411159, addr: "서울 영등포구 여의대로 108" },
-  { name: "청소년미디어센터", date: "10/10", kind: "pin", lat: 37.5409219, lng: 126.9725688, addr: "서울특별시 용산구 한강대로 255" },
-  { name: "더컨벤션 영등포", date: "10/11", kind: "pin", lat: 37.5266972906235, lng: 126.898753268254, addr: "서울 영등포구 국회대로38길 2" },
+  { name: "시립청소년미디어센터", date: "10/10", kind: "pin", lat: 37.5409219, lng: 126.9725688, addr: "서울특별시 용산구 한강대로 255" },
+  { name: "더컨벤션 영등포점", date: "10/11", kind: "pin", lat: 37.5266972906235, lng: 126.898753268254, addr: "서울 영등포구 국회대로38길 2" },
   { name: "해암빌딩", date: "10/17", kind: "pin", lat: 37.4979209598236, lng: 127.03000749872, addr: "서울 강남구 테헤란로4길 5" },
   { name: "코엑스", date: "10/17", kind: "pin", lat: 37.511824182641504, lng: 127.05915859162609, addr: "서울 강남구 영동대로 513" },
   { name: "일산교자", date: "10/18", kind: "pin", lat: 37.674028318181904, lng: 126.84917225433473, addr: "경기 고양시 덕양구 원당로 289" },
-  { name: "정숙성 샤로수길", date: "10/24", kind: "pin", lat: 37.47915224463804, lng: 126.95378746359069, addr: "서울 관악구 남부순환로226길 31" },
+  { name: "정숙성 샤로수길점", date: "10/24", kind: "pin", lat: 37.47915224463804, lng: 126.95378746359069, addr: "서울 관악구 남부순환로226길 31" },
   { name: "낙산공원", date: "10/25", kind: "pin", lat: 37.58056966858, lng: 127.007521763748, addr: "서울 종로구 낙산길 41" },
   { name: "제주화로집 방이점", date: "10/30", kind: "pin", lat: 37.5141784347741, lng: 127.109683730858, addr: "서울 송파구 올림픽로32길 21" },
-  { name: "산이형 활어회", date: "11/7", kind: "pin", lat: 37.4779225289876, lng: 126.959116565918, addr: "서울 관악구 봉천로 554" },
+  { name: "산이형활어회", date: "11/7", kind: "pin", lat: 37.4779225289876, lng: 126.959116565918, addr: "서울 관악구 봉천로 554" },
   { name: "창경궁", date: "11/20", kind: "pin", lat: 37.5794165384496, lng: 126.995199911733, addr: "서울 종로구 창경궁로 185" },
-  { name: "오월의 김밥", date: "11/22", kind: "pin", lat: 37.4760808309256, lng: 126.96459162269421, addr: "서울 관악구 봉천로 605" },
-  { name: "롯데타워", date: "11/27", kind: "pin", lat: 37.51260447840551, lng: 127.10255558658325, addr: "서울 송파구 올림픽로 300" },
-  { name: "스시키 선정릉", date: "11/28", kind: "pin", lat: 37.50887465782591, lng: 127.04386134561084, addr: "서울 강남구 선릉로107길 3-4" },
+  { name: "오월의김밥", date: "11/22", kind: "pin", lat: 37.4760808309256, lng: 126.96459162269421, addr: "서울 관악구 봉천로 605" },
+  { name: "롯데월드타워", date: "11/27", kind: "pin", lat: 37.51260447840551, lng: 127.10255558658325, addr: "서울 송파구 올림픽로 300" },
+  { name: "스시키", date: "11/28", kind: "pin", lat: 37.50887465782591, lng: 127.04386134561084, addr: "서울 강남구 선릉로107길 3-4" },
   { name: "수원화성", date: "11/29", kind: "pin", lat: 37.2869569586225, lng: 127.011795743342, addr: "경기 수원시 장안구 영화동 320-2" },
-  { name: "고양 스타필드", date: "12/11", kind: "pin", lat: 37.64707869844837, lng: 126.89542980689136, addr: "경기 고양시 덕양구 고양대로 1955" },
-  { name: "소뭉집 방이", date: "12/18", kind: "pin", lat: 37.5149538768365, lng: 127.110029857711, addr: "서울 송파구 오금로11길 26" },
-  { name: "이루리 연습실 합정점", date: "12/24", kind: "pin", lat: 37.5540203935757, lng: 126.916389124374, addr: "서울 마포구 잔다리로 73" },
-  { name: "엘따뻬오 낙성대", date: "12/27", kind: "pin", lat: 37.4768764557411, lng: 126.961805577991, addr: "서울 관악구 봉천로 580" },
-  { name: "낙성대 이쿠", date: "12/27", kind: "pin", lat: 37.4746011708597, lng: 126.96392418737, addr: "서울 관악구 남부순환로246길 43" },
-  { name: "푀유파티세리 낙성대", date: "", kind: "pin", lat: 37.475813050329, lng: 126.963993697813, addr: "서울 관악구 남부순환로244가길 19" },
-  { name: "빈빈양꼬치 사당", date: "12/5", kind: "pin", lat: 37.4782288408117, lng: 126.979966334241, addr: "서울 동작구 남부순환로271길 31" },
+  { name: "스타필드 고양", date: "12/11", kind: "pin", lat: 37.64707869844837, lng: 126.89542980689136, addr: "경기 고양시 덕양구 고양대로 1955" },
+  { name: "소뭉집 방이직영점", date: "12/18", kind: "pin", lat: 37.5149538768365, lng: 127.110029857711, addr: "서울 송파구 오금로11길 26" },
+  { name: "이루리연습실 홍대점", date: "12/24", kind: "pin", lat: 37.5540203935757, lng: 126.916389124374, addr: "서울 마포구 잔다리로 73" },
+  { name: "엘따뻬오", date: "12/27", kind: "pin", lat: 37.4768764557411, lng: 126.961805577991, addr: "서울 관악구 봉천로 580" },
+  { name: "이쿠", date: "12/27", kind: "pin", lat: 37.4746011708597, lng: 126.96392418737, addr: "서울 관악구 남부순환로246길 43" },
+  { name: "푀유파티세리", date: "", kind: "pin", lat: 37.475813050329, lng: 126.963993697813, addr: "서울 관악구 남부순환로244가길 19" },
+  { name: "빈빈양꼬치 별관", date: "12/5", kind: "pin", lat: 37.4782288408117, lng: 126.979966334241, addr: "서울 동작구 남부순환로271길 31" },
 ];
 
 const dtsState = { map: null, markers: [], selected: -1, view: "all" };
