@@ -996,7 +996,7 @@ body.audio-playing .reel-spokes { animation-play-state: running; }
   height: var(--mo-bar-h);
   background: #0D0D0F;
   z-index: 6;
-  transition: opacity 0.28s var(--ease-soft), visibility 0s linear 0s;
+  transition: background-color 0.35s var(--ease-soft), opacity 0.28s var(--ease-soft), visibility 0s linear 0s;
 }
 .archive-view.is-on .mo-topbar { animation: moBarIn 0.8s var(--ease) 0.25s backwards; }
 .archive-view.is-leaving .mo-topbar { opacity: 0; transition: opacity 0.3s var(--ease-soft); }
@@ -1010,6 +1010,13 @@ body.is-in-chat .mo-topbar {
   pointer-events: none;
   transition: opacity 0.24s var(--ease-soft), visibility 0s linear 0.24s;
 }
+/* V43: on the DATE SPOTS map section the top bar turns transparent so the map is full-bleed
+   under the pill player + home button (mockup-map-*.png). The map receives the touches. */
+body.is-in-map .mo-topbar {
+  background-color: transparent;
+  pointer-events: none;
+}
+body.is-in-map .mo-topbar .mo-home { pointer-events: auto; }
 .mo-home {
   position: absolute;
   right: max(14px, calc(env(safe-area-inset-right, 0px) + 10px));
@@ -4971,6 +4978,59 @@ body.is-countdown .player-bar {
 .cd-back:active { transform: scale(0.92); }
 .cd-back svg { width: 16px; height: 16px; }
 
+/* ---- V43：ENDED FINALE (after #cdVideo fires ended) ----------------------------------------
+   The video stage fades out (opacity 0, ~1.0s ease); the large centred editorial finale
+   (HAPPY NEW YEAR eyebrow + Cormorant Garamond light 2027 — the same refined mood as the
+   waiting clock) fades in dead-centre of the matte black screen. The small compact
+   HAPPY NEW YEAR 2027 line tucks away so it does not duplicate. -------------------------------- */
+.cd-finale {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 1.4s ease 0.55s, visibility 0s linear 1.95s;
+}
+.cd-view.is-finale .cd-finale {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 1.4s ease 0.55s, visibility 0s linear 0s;
+}
+.cd-fin-label {
+  font-size: clamp(9px, 1.56vw, 12px);
+  letter-spacing: 0.44em;
+  padding-left: 0.32em;
+  line-height: 1;
+  color: rgba(244, 239, 230, 0.56);
+  white-space: nowrap;
+}
+.cd-fin-year {
+  margin-top: clamp(14px, 3.385vw, 26px);
+  font-family: "Cormorant Garamond", "Times New Roman", serif;
+  font-weight: 300;
+  font-size: clamp(112px, 28vw, 220px);
+  line-height: 0.94;
+  letter-spacing: 0.03em;
+  color: #f8f4ec;
+  white-space: nowrap;
+  padding-bottom: 0.02em;
+}
+.cd-video-wrap { transition: opacity 1.0s ease; }
+.cd-view.is-finale .cd-video-wrap { opacity: 0; pointer-events: none; }
+.cd-view.is-finale .cd-sound { pointer-events: none; }
+.cd-compact { transition: opacity 0.5s ease, visibility 0s linear 0s; }
+.cd-view.is-finale .cd-compact {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.5s ease, visibility 0s linear 0.5s;
+}
+.cd-view .cd-back { z-index: 4; }
+
 @media (max-width: 600px) {
   .menu-cd {
     height: 32px;
@@ -4984,3 +5044,286 @@ body.is-countdown .player-bar {
   .cd-wait { --cd-gap-top: 14px; --cd-gap-bot: 38.5px; }
   .cd-view.is-sync .cd-stage { gap: 12px; padding: 0 8px; }
 }
+
+/* =========================================================
+   V43: DATE SPOTS — OUR MAP (2026 archive Section 5, right after #moStats)
+   Approved design: work/bong-event-design/date-map/mockup-map-seoul.png / mockup-map-pin-open.png /
+   mockup-map-all.png + steering #44617 / #44631 (title DATE SPOTS, 30 SPOTS only, default ALL,
+   teardrop pin SVG markers, 1 HOME). Design px are the 768x1024 mockup values expressed as cqw
+   (40px = 5.2083cqw) with clamp() minimums for the 390 phone.
+   ========================================================= */
+.mo-map {
+  background: #0d0d0f;
+  --dts-ink: #f4efe6;
+  --dts-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --dts-serif: "Cormorant Garamond", "Times New Roman", Georgia, serif;
+  --dts-pad: clamp(18px, 5.2083cqw, 40px);
+  --dts-top: calc(var(--pill-top) + var(--pill-h) + var(--safe-top) + 8px);
+  color: var(--dts-ink);
+}
+.dts-map {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: #0d0d0f;
+  font-family: var(--dts-mono);
+}
+/* the map owns all its touches (pan / pinch / wheel zoom) — page swipe never starts inside it */
+.mo-map .dts-map.leaflet-container { touch-action: none; outline: none; }
+.mo-map .dts-map .leaflet-tile-pane {
+  filter: invert(0.92) hue-rotate(180deg) brightness(0.95) contrast(1.08) saturate(0.24) sepia(0.12);
+}
+.dts-vig {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, rgba(13,13,15,.82) 0%, rgba(13,13,15,.18) 20%, rgba(13,13,15,0) 40%, rgba(13,13,15,.18) 78%, rgba(13,13,15,.88) 100%),
+    radial-gradient(circle at 50% 48%, rgba(0,0,0,0) 52%, rgba(13,13,15,.48) 100%);
+}
+/* 18px edge strips: a vertical edge swipe scrolls the archive to the neighbouring section
+   (the Leaflet container itself keeps touch-action: none) */
+.dts-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: clamp(14px, 2.3438cqw, 18px);
+  z-index: 12;
+  touch-action: pan-y;
+}
+.dts-edge-l { left: 0; }
+.dts-edge-r { right: 0; }
+
+/* ---- top header overlay ---- */
+.dts-header {
+  position: absolute;
+  top: var(--dts-top);
+  left: var(--dts-pad);
+  right: var(--dts-pad);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  z-index: 10;
+  pointer-events: none;
+}
+.dts-head-l { min-width: 0; }
+.dts-eyebrow {
+  font-family: var(--dts-mono);
+  font-size: clamp(8.5px, 1.3021cqw, 10px);
+  letter-spacing: 0.28em;
+  line-height: 1.2;
+  color: rgba(244, 239, 230, 0.58);
+  margin-bottom: 6px;
+  white-space: nowrap;
+}
+.dts-title {
+  margin: 0;
+  font-family: var(--dts-serif);
+  font-size: clamp(28px, 5.2083cqw, 40px);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: #f4efe6;
+  white-space: nowrap;
+}
+.dts-stat {
+  text-align: right;
+  font-family: var(--dts-mono);
+  font-size: clamp(9.5px, 1.4323cqw, 11px);
+  letter-spacing: 0.18em;
+  line-height: 1.6;
+  color: rgba(244, 239, 230, 0.72);
+  white-space: nowrap;
+}
+
+/* ---- markers ---- */
+.dts-pin.leaflet-marker-icon { background: transparent; border: 0; }
+.dts-pin-svg {
+  display: block;
+  width: 22px;
+  height: 28px;
+  overflow: visible;
+  transform-origin: 11px 28px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+  transition: transform 0.28s var(--ease), filter 0.28s var(--ease);
+}
+.dts-pin-fill { fill: #8c242d; stroke: #f4efe6; stroke-width: 1.5; stroke-linejoin: round; transition: fill 0.25s var(--ease); }
+.dts-pin-hole { fill: #f4efe6; }
+.dts-pin.is-sel .dts-pin-svg {
+  transform: scale(1.28);
+  filter: drop-shadow(0 0 5px rgba(244, 239, 230, 0.6)) drop-shadow(0 0 12px rgba(244, 239, 230, 0.3)) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.55));
+}
+.dts-pin.is-sel .dts-pin-fill { fill: #c1323d; }
+
+.dts-home.leaflet-marker-icon { background: transparent; border: 0; }
+.dts-home-in {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+}
+.dts-home-ring {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #f4efe6;
+  color: #161618;
+  border: 2px solid #0d0d0f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.75);
+  transition: box-shadow 0.28s var(--ease), transform 0.28s var(--ease);
+}
+.dts-home-ring svg { display: block; }
+.dts-home.is-sel .dts-home-ring {
+  box-shadow: 0 0 0 5px rgba(244, 239, 230, 0.22), 0 0 16px rgba(244, 239, 230, 0.55), 0 3px 12px rgba(0, 0, 0, 0.75);
+  transform: scale(1.12);
+}
+.dts-home-lbl {
+  font-family: var(--dts-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  line-height: 1.5;
+  color: #f4efe6;
+  background: rgba(13, 13, 15, 0.82);
+  border: 1px solid rgba(244, 239, 230, 0.22);
+  padding: 1px 5px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* ---- bottom toggle pill (SEOUL / ALL) + legend ---- */
+.dts-controls {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(28px, 5.9896cqw, 46px);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: rgba(18, 18, 21, 0.78);
+  border: 1px solid rgba(244, 239, 230, 0.18);
+  border-radius: 999px;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  z-index: 20;
+  transition: bottom 0.32s var(--ease);
+}
+.dts-seg {
+  margin: 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--dts-mono);
+  font-size: clamp(9.5px, 1.4323cqw, 11px);
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  line-height: 1.5;
+  padding: clamp(5px, 0.9115cqw, 7px) clamp(11px, 2.0833cqw, 16px);
+  border-radius: 999px;
+  color: rgba(244, 239, 230, 0.58);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+.dts-seg.is-active { background: #f4efe6; color: #111113; font-weight: 500; }
+.dts-seg:focus-visible { outline: 2px solid rgba(244, 239, 230, 0.45); outline-offset: 2px; }
+.dts-legend {
+  position: absolute;
+  right: var(--dts-pad);
+  bottom: clamp(34px, 7.0313cqw, 54px);
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  font-family: var(--dts-mono);
+  font-size: clamp(8.5px, 1.3021cqw, 10px);
+  letter-spacing: 0.14em;
+  line-height: 1;
+  color: rgba(244, 239, 230, 0.6);
+  z-index: 20;
+  pointer-events: none;
+  white-space: nowrap;
+  transition: bottom 0.32s var(--ease);
+}
+.dts-lg-i { display: inline-flex; align-items: center; gap: 5px; }
+.dts-lg-dot { width: 8px; height: 8px; border-radius: 50%; background: #8c242d; border: 1.5px solid #f4efe6; display: inline-block; }
+.dts-lg-home { width: 10px; height: 10px; border-radius: 50%; background: #f4efe6; display: inline-block; }
+
+/* ---- floating bottom glass card ---- */
+.dts-card {
+  position: absolute;
+  left: var(--dts-pad);
+  right: var(--dts-pad);
+  bottom: clamp(24px, 5.7292cqw, 44px);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: clamp(15px, 2.3438cqw, 18px) clamp(18px, 2.8646cqw, 22px);
+  background: rgba(20, 20, 24, 0.9);
+  border: 1px solid rgba(244, 239, 230, 0.2);
+  border-radius: clamp(14px, 2.0833cqw, 16px);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
+  z-index: 25;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity 0.3s var(--ease), transform 0.35s var(--ease), visibility 0s linear 0.35s;
+  font-family: "Noto Sans KR", "Pretendard Variable", sans-serif;
+}
+.mo-map.has-card .dts-card {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+  transition: opacity 0.3s var(--ease), transform 0.35s var(--ease), visibility 0s linear 0s;
+}
+.dts-c-left { min-width: 0; }
+.dts-c-date {
+  font-family: var(--dts-mono);
+  font-size: clamp(9.5px, 1.4323cqw, 11px);
+  letter-spacing: 0.2em;
+  line-height: 1.5;
+  color: #d66870;
+  margin-bottom: 5px;
+  white-space: nowrap;
+}
+.dts-c-date[hidden] { display: none; }
+.dts-c-name {
+  font-size: clamp(17px, 2.6042cqw, 20px);
+  font-weight: 600;
+  line-height: 1.5;
+  color: #f4efe6;
+  margin-bottom: 3px;
+  word-break: keep-all;
+}
+.dts-c-addr {
+  font-size: clamp(11px, 1.5625cqw, 12px);
+  line-height: 1.5;
+  color: rgba(244, 239, 230, 0.56);
+  word-break: keep-all;
+}
+.dts-c-badge {
+  flex: none;
+  font-family: var(--dts-mono);
+  font-size: clamp(8.5px, 1.3021cqw, 10px);
+  letter-spacing: 0.22em;
+  line-height: 1.5;
+  color: rgba(244, 239, 230, 0.72);
+  border: 1px solid rgba(244, 239, 230, 0.24);
+  border-radius: 999px;
+  padding: 6px 12px;
+  white-space: nowrap;
+  text-align: center;
+}
+.mo-map.has-card .dts-controls { bottom: var(--dts-lift, 162px); }
+.mo-map.has-card .dts-legend { bottom: calc(var(--dts-lift, 162px) + 7px); }

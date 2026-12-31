@@ -727,6 +727,8 @@ function syncChrome() {
   // tucks away while the table is on screen (audio keeps playing; styles.css body.is-2027)
   document.body.classList.toggle("is-2027", state.view === "2027");
   document.body.classList.toggle("is-countdown", state.view === "countdown");
+  const moMapEl = $("#moMap");
+  document.body.classList.toggle("is-in-map", state.view === "2026" && !!moMapEl && moMapEl.classList.contains("is-in"));
   const n26 = $("#nav2026"), n27 = $("#nav2027");
   const on26 = state.view === "2026" || state.view === "sub";
   const on27 = state.view === "2027";
@@ -1141,7 +1143,7 @@ function initNavigation() {
     else if (e.key === "Enter" && chat.open) { e.preventDefault(); chatTriggerSend(); }
   });
 
-  window.addEventListener("resize", () => { measureMarquee(); updateMochungSections(); setChatScale(); });
+  window.addEventListener("resize", () => { measureMarquee(); updateMochungSections(); setChatScale(); if (dtsState.selected >= 0) dtsLiftDock(); });
 }
 
 /* =========================================================
@@ -1152,7 +1154,8 @@ function updateMochungSections() {
   const sc = $("#archiveScroll");
   if (!sc) return;
   const h = sc.clientHeight || 1;
-  // V22: 5 sections -> V24: 6 sections -> V32: 7 sections — 0 hero, 1 chat, 2 calendar, 3 stats, 4 movies, 5 voice, 6 letter.
+  // V22: 5 sections -> V24: 6 -> V32: 7 -> V43: 8 sections — 0 hero, 1 chat, 2 calendar, 3 stats,
+  // 4 map (DATE SPOTS), 5 movies, 6 voice, 7 letter.
   // The movies section can be taller than the viewport on phones, so the active section is the
   // last one whose top passed the viewport midpoint probe instead of a fixed scrollTop / height index.
   const page = $("#archivePage");
@@ -1199,8 +1202,19 @@ function updateMochungSections() {
     if (nowIn) setStatsPlaying(true);
     else if (wasIn) setStatsPlaying(false);
   }
+  // V43: #moMap (DATE SPOTS) — the Leaflet map is built on first entry and always re-opens on ALL
+  const mapSec = $("#moMap");
+  if (mapSec) {
+    const wasMap = mapSec.classList.contains("is-in");
+    const nowMap = active === mapSec;
+    mapSec.classList.toggle("is-in", nowMap);
+    if (nowMap && !wasMap) dtsOnEnter();
+    else if (!nowMap && wasMap) dtsOnLeave();
+  }
   // V15: the pill player tucks away while Section 2 (the chatroom) is on screen
   document.body.classList.toggle("is-in-chat", active === chatSec && state.view === "2026");
+  // V43: while the map section is on screen the top bar turns transparent so the map is full-bleed
+  document.body.classList.toggle("is-in-map", !!mapSec && active === mapSec && state.view === "2026");
 }
 
 function scrollToMoSection(idx) {
@@ -3876,6 +3890,7 @@ const cdState = {
   unmuteBlocked: false,
   frozen: false,         // test hook freeze (keeps the painted digits still for pixel checks)
   videoEngaged: false,   // V41: initial sync seek already done for this playback
+  replayBase: 0,         // V43: fresh reopen after the song finished -> replay "welcome to the show" from 53.0s in real time (ms clock)
   raf: 0,
   lastDisp: "",
   lastDate: "",
@@ -3898,9 +3913,11 @@ window.__setCdNow = function (iso, freeze) {
 };
 window.__getCdInfo = function () {
   const v = $("#cdVideo");
+  const cdEl = $("#moCountdown");
   return {
     target: COUNTDOWN_TARGET_ISO, now: cdNowMs(), remainSec: (COUNTDOWN_TARGET_MS - cdNowMs()) / 1000,
     mode: cdState.mode, active: cdState.active, view: state.view,
+    finale: !!(cdEl && cdEl.classList.contains("is-finale")),
     videoTime: v ? v.currentTime : null, videoPaused: v ? v.paused : null, videoMuted: v ? v.muted : null,
     videoReady: v ? v.readyState : null, videoEnded: v ? v.ended : null,
     videoSrc: v ? (v.getAttribute("src") || "") : null,
@@ -3995,6 +4012,14 @@ function cdPaintSound() {
   if (b) b.hidden = !cdState.unmuteBlocked;
 }
 
+/* V43: the ended finale — video stage fades out (1.0s ease) and the large centred
+   HAPPY NEW YEAR / 2027 editorial block fades in on the matte black screen. */
+function cdSetFinale(on) {
+  const el = $("#moCountdown");
+  if (!el) return;
+  el.classList.toggle("is-finale", !!on);
+}
+
 function cdSetMode(mode) {
   const el = $("#moCountdown");
   if (!el) return;
@@ -4004,6 +4029,7 @@ function cdSetMode(mode) {
   if (mode === "wait") {
     el.classList.add("is-wait");
     el.classList.remove("is-sync");
+    el.classList.remove("is-finale");
     const v = $("#cdVideo");
     if (v && !v.paused) { try { v.pause(); } catch (e) { /* ignore */ } }
     cdState.songStarted = false;
@@ -4019,8 +4045,14 @@ function cdSyncVideo(target, after) {
   if (!v) return;
   const dur = (isFinite(v.duration) && v.duration > 0) ? v.duration : 0;
   if (!after) cdState.songStarted = true;
-  if (after && v.ended) return;
-  if (after && dur > 0 && target > dur - 0.5) {
+  const replay = !!cdState.replayBase;   // V43: replaying after a finished song (fresh reopen)
+  if (after && v.ended) {
+    if (!replay) return;
+    // V43: rewind the ended frame back to "welcome to the show" once and replay
+    try { v.currentTime = target; } catch (e) { /* ignore */ }
+    cdState.videoEngaged = true;
+  }
+  if (after && dur > 0 && target > dur - 0.5 && !replay) {
     // entered long after the moment (or the song finished) — keep the ended frame
     if (v.paused) return;
   }
@@ -4099,10 +4131,18 @@ function cdTick() {
     } else {
       if (cdState.lastDisp !== "2027") { cdState.lastDisp = "2027"; if (num) num.textContent = "2027"; }
       let target = COUNTDOWN_VIDEO_START_SEC - remainSec;
-      if (!cdState.songStarted) {
+      const vnow = $("#cdVideo");
+      const vdur = (vnow && isFinite(vnow.duration) && vnow.duration > 0) ? vnow.duration : 0;
+      if (cdState.replayBase) {
+        // V43: fresh reopen after the song finished — play on from 53.0s in real time to the end
+        target = COUNTDOWN_VIDEO_START_SEC + (now - cdState.replayBase) / 1000;
+      } else if (!cdState.songStarted) {
         // fresh entry at/after the moment: start right at "welcome to the show" and play to the end
-        target = COUNTDOWN_VIDEO_START_SEC;
         cdState.songStarted = true;
+        if (vdur > 0 && target > vdur - 0.5) {
+          cdState.replayBase = now;
+          target = COUNTDOWN_VIDEO_START_SEC;
+        }
       }
       cdSyncVideo(target, true);
     }
@@ -4144,6 +4184,7 @@ function openCountdown() {
   cdState.mode = "";
   cdState.songStarted = false;
   cdState.videoEngaged = false;
+  cdState.replayBase = 0;
   cdPreloadVideo();   // V41: ensure the in-memory Blob copy is warming (no-op once ready)
   cdState.unmuteBlocked = false;
   cdState.lastDisp = ""; cdState.lastDate = ""; cdState.lastKst = ""; cdState.lastTop = "";
@@ -4151,7 +4192,7 @@ function openCountdown() {
   cdPrimeFromGesture();   // still inside the click gesture
   const v = $("#cdVideo");
   if (v) { try { v.currentTime = 0; } catch (e) { /* ignore */ } }
-  el.classList.remove("is-on");
+  el.classList.remove("is-on", "is-finale");
   el.classList.add("is-wait");
   el.classList.remove("is-sync");
   void el.offsetWidth;
@@ -4172,9 +4213,10 @@ function closeCountdown() {
   const v = $("#cdVideo");
   if (v) { try { v.pause(); } catch (e) { /* ignore */ } }
   cdState.videoEngaged = false;
+  cdState.replayBase = 0;
   cdState.unmuteBlocked = false;
   cdPaintSound();
-  if (el) el.classList.remove("is-on", "is-sync");
+  if (el) el.classList.remove("is-on", "is-sync", "is-finale");
   state.view = "menu";
   document.body.classList.remove("is-countdown");
   // V40: resume BGM only if it was playing before the countdown opened
@@ -4195,6 +4237,13 @@ function initCountdown() {
     v.setAttribute("webkit-playsinline", "");
     v.addEventListener("loadedmetadata", () => { if (cdState.active) cdTick(); });
     v.addEventListener("loadeddata", () => { if (cdState.active) cdTick(); });
+    // V43: when the countdown video finishes (ended), fade the video stage out and
+    // reveal the large centred HAPPY NEW YEAR / 2027 finale.
+    v.addEventListener("ended", () => {
+      if (!cdState.active || state.view !== "countdown" || cdState.mode !== "sync") return;
+      cdState.replayBase = 0;   // the replay is over — cdSyncVideo keeps the ended frame from here
+      cdSetFinale(true);
+    });
   }
   const btn = $("#menuCountdown");
   if (btn) {
@@ -4241,6 +4290,218 @@ function initCountdown() {
   if (hasSeen2026()) cdPreloadVideo();  // V41: returning user — warm the Blob quietly right away
 }
 
+
+/* =========================================================
+   V43: DATE SPOTS — OUR MAP (2026 archive Section 5, right after the 6-ring binder #moStats)
+   Approved design: work/bong-event-design/date-map/mockup-map-*.png + steering #44617 / #44631:
+   - Title DATE SPOTS, eyebrow 2026.08.28 - 2026.12.27, top-right stat 30 SPOTS only
+   - Default view ALL (fits all 31 markers); SEOUL toggle zooms to the Seoul core frame
+     (center [37.523, 127.018] = the mockup map's SEOUL frame; zoom 12 on iPad, 11 on phone)
+   - 31 markers: 1 HOME (cream house circle + BONG'S label, kind "home") + 30 DATE SPOTS
+     (burgundy teardrop pin SVG: #8c242d fill, 1.5px ivory #f4efe6 stroke, ivory center hole,
+     tip anchored at the coordinate [11, 28])
+   - Tap a marker -> glowing selected pin + floating bottom glass card (date only when present,
+     name, address, HOME/PIN badge); tap the map background -> dismiss.
+   - Leaflet 1.9.4 bundled locally (assets/leaflet) + OSM tiles; the dark vintage CSS filter sits
+     on .leaflet-tile-pane so the pins keep their colours. Pan / pinch / wheel zoom stay inside
+     the map (touch-action: none); 18px edge strips keep vertical edge swipes scrolling the archive.
+   ========================================================= */
+const DTS_SEOUL_CENTER = [37.523, 127.018];
+const DTS_TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const DTS_PLACES = [
+  { name: "HOME", date: "", kind: "home", lat: 37.472611787363, lng: 126.967830511449, addr: "서울 관악구 인헌9길 20-4" },
+  { name: "피자네버슬립스", date: "8/28, 12/18", kind: "pin", lat: 37.509247942598286, lng: 127.11086184094505, addr: "서울 송파구 백제고분로45길 6" },
+  { name: "건국대학교", date: "9/4", kind: "pin", lat: 37.543536094587516, lng: 127.07741635877292, addr: "서울 광진구 능동로 120" },
+  { name: "시청 야외도서관", date: "9/12", kind: "pin", lat: 37.5658473860768, lng: 126.977907753376, addr: "서울 중구 태평로1가 54-3" },
+  { name: "잠실 야구장", date: "9/20", kind: "pin", lat: 37.5121513808403, lng: 127.071909507224, addr: "서울 송파구 올림픽로 25" },
+  { name: "2002 마녀의 아르페지오", date: "9/27", kind: "pin", lat: 37.62209575843959, lng: 127.2636457351427, addr: "경기 남양주시 와부읍 수레로661번길 142" },
+  { name: "우마담 호수", date: "10/2", kind: "pin", lat: 37.5089742, lng: 127.10527669999999, addr: "서울특별시 송파구 송파1동 백제고분로41길 43-9" },
+  { name: "현아집", date: "10/3", kind: "pin", lat: 37.4467080457836, lng: 127.159240411991, addr: "경기 성남시 중원구 금광동 4280" },
+  { name: "고메램", date: "10/4", kind: "pin", lat: 37.494799318551806, lng: 127.02860968978608, addr: "서울 서초구 강남대로 359" },
+  { name: "더현대 서울", date: "10/9", kind: "pin", lat: 37.525872071029134, lng: 126.92844612411159, addr: "서울 영등포구 여의대로 108" },
+  { name: "청소년미디어센터", date: "10/10", kind: "pin", lat: 37.5409219, lng: 126.9725688, addr: "서울특별시 용산구 한강대로 255" },
+  { name: "더컨벤션 영등포", date: "10/11", kind: "pin", lat: 37.5266972906235, lng: 126.898753268254, addr: "서울 영등포구 국회대로38길 2" },
+  { name: "해암빌딩", date: "10/17", kind: "pin", lat: 37.4979209598236, lng: 127.03000749872, addr: "서울 강남구 테헤란로4길 5" },
+  { name: "코엑스", date: "10/17", kind: "pin", lat: 37.511824182641504, lng: 127.05915859162609, addr: "서울 강남구 영동대로 513" },
+  { name: "일산교자", date: "10/18", kind: "pin", lat: 37.674028318181904, lng: 126.84917225433473, addr: "경기 고양시 덕양구 원당로 289" },
+  { name: "정숙성 샤로수길", date: "10/24", kind: "pin", lat: 37.47915224463804, lng: 126.95378746359069, addr: "서울 관악구 남부순환로226길 31" },
+  { name: "낙산공원", date: "10/25", kind: "pin", lat: 37.58056966858, lng: 127.007521763748, addr: "서울 종로구 낙산길 41" },
+  { name: "제주화로집 방이점", date: "10/30", kind: "pin", lat: 37.5141784347741, lng: 127.109683730858, addr: "서울 송파구 올림픽로32길 21" },
+  { name: "산이형 활어회", date: "11/7", kind: "pin", lat: 37.4779225289876, lng: 126.959116565918, addr: "서울 관악구 봉천로 554" },
+  { name: "창경궁", date: "11/20", kind: "pin", lat: 37.5794165384496, lng: 126.995199911733, addr: "서울 종로구 창경궁로 185" },
+  { name: "오월의 김밥", date: "11/22", kind: "pin", lat: 37.4760808309256, lng: 126.96459162269421, addr: "서울 관악구 봉천로 605" },
+  { name: "롯데타워", date: "11/27", kind: "pin", lat: 37.51260447840551, lng: 127.10255558658325, addr: "서울 송파구 올림픽로 300" },
+  { name: "스시키 선정릉", date: "11/28", kind: "pin", lat: 37.50887465782591, lng: 127.04386134561084, addr: "서울 강남구 선릉로107길 3-4" },
+  { name: "수원화성", date: "11/29", kind: "pin", lat: 37.2869569586225, lng: 127.011795743342, addr: "경기 수원시 장안구 영화동 320-2" },
+  { name: "고양 스타필드", date: "12/11", kind: "pin", lat: 37.64707869844837, lng: 126.89542980689136, addr: "경기 고양시 덕양구 고양대로 1955" },
+  { name: "소뭉집 방이", date: "12/18", kind: "pin", lat: 37.5149538768365, lng: 127.110029857711, addr: "서울 송파구 오금로11길 26" },
+  { name: "이루리 연습실 합정점", date: "12/24", kind: "pin", lat: 37.5540203935757, lng: 126.916389124374, addr: "서울 마포구 잔다리로 73" },
+  { name: "엘따뻬오 낙성대", date: "12/27", kind: "pin", lat: 37.4768764557411, lng: 126.961805577991, addr: "서울 관악구 봉천로 580" },
+  { name: "낙성대 이쿠", date: "12/27", kind: "pin", lat: 37.4746011708597, lng: 126.96392418737, addr: "서울 관악구 남부순환로246길 43" },
+  { name: "푀유파티세리 낙성대", date: "", kind: "pin", lat: 37.475813050329, lng: 126.963993697813, addr: "서울 관악구 남부순환로244가길 19" },
+  { name: "빈빈양꼬치 사당", date: "12/5", kind: "pin", lat: 37.4782288408117, lng: 126.979966334241, addr: "서울 동작구 남부순환로271길 31" },
+];
+
+const dtsState = { map: null, markers: [], selected: -1, view: "all" };
+
+function dtsPinHtml() {
+  return '<svg class="dts-pin-svg" viewBox="0 0 22 28" width="22" height="28" aria-hidden="true" focusable="false">' +
+    '<path class="dts-pin-fill" d="M11 28 C9.7 25 2.6 17.8 2.6 10.2 A8.4 8.4 0 1 1 19.4 10.2 C19.4 17.8 12.3 25 11 28 Z"/>' +
+    '<circle class="dts-pin-hole" cx="11" cy="10.2" r="2.7"/>' +
+    '</svg>';
+}
+function dtsHomeHtml() {
+  return '<div class="dts-home-in">' +
+    '<div class="dts-home-ring"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg></div>' +
+    '<span class="dts-home-lbl">BONG\'S</span>' +
+    '</div>';
+}
+
+function dtsAllBounds() {
+  const L = window.L;
+  const b = L.latLngBounds([]);
+  dtsState.markers.forEach((it) => b.extend(it.marker.getLatLng()));
+  return b;
+}
+
+function dtsSeoulZoom() {
+  const el = dtsState.map ? dtsState.map.getContainer() : null;
+  const w = el ? el.clientWidth : (window.innerWidth || 768);
+  return w >= 600 ? 12 : 11;
+}
+
+function dtsPaintSegs() {
+  const on = dtsState.view;
+  const s1 = $("#dtsSegSeoul"), s2 = $("#dtsSegAll");
+  if (s1) { s1.classList.toggle("is-active", on === "seoul"); s1.setAttribute("aria-pressed", on === "seoul" ? "true" : "false"); }
+  if (s2) { s2.classList.toggle("is-active", on === "all"); s2.setAttribute("aria-pressed", on === "all" ? "true" : "false"); }
+}
+
+function dtsApplyView(view, animate) {
+  const map = dtsState.map;
+  if (!map) return;
+  dtsState.view = view === "seoul" ? "seoul" : "all";
+  if (dtsState.view === "seoul") {
+    const z = dtsSeoulZoom();
+    if (animate && typeof map.flyTo === "function") map.flyTo(DTS_SEOUL_CENTER, z, { duration: 0.8 });
+    else map.setView(DTS_SEOUL_CENTER, z, { animate: false });
+  } else {
+    const opts = { padding: [30, 30], maxZoom: 10 };
+    if (animate && typeof map.flyToBounds === "function") { opts.duration = 0.8; map.flyToBounds(dtsAllBounds(), opts); }
+    else map.fitBounds(dtsAllBounds(), Object.assign({}, opts, { animate: false }));
+  }
+  dtsPaintSegs();
+}
+
+function dtsPaintSel(i, on) {
+  const it = dtsState.markers[i];
+  if (!it) return;
+  const node = it.marker.getElement();
+  if (node) node.classList.toggle("is-sel", !!on);
+  it.marker.setZIndexOffset(on ? 1200 : 0);
+}
+
+function dtsPaintCard(p) {
+  const dateEl = $("#dtsCDate"), nameEl = $("#dtsCName"), addrEl = $("#dtsCAddr"), badge = $("#dtsCBadge");
+  const d = (p.date || "").trim();
+  if (dateEl) { dateEl.textContent = d; dateEl.hidden = !d; }
+  if (nameEl) nameEl.textContent = p.name;
+  if (addrEl) addrEl.textContent = p.addr;
+  if (badge) badge.textContent = p.kind === "home" ? "HOME" : "PIN";
+}
+
+/* the controls + legend slide up just above the open card (measured from the card's own top) */
+function dtsLiftDock() {
+  const sec = $("#moMap"), card = $("#dtsCard");
+  if (!sec || !card) return;
+  const lift = Math.round(sec.clientHeight - card.offsetTop + 10);
+  sec.style.setProperty("--dts-lift", lift + "px");
+}
+
+function dtsSelect(i) {
+  const it = dtsState.markers[i];
+  if (!it) return;
+  if (dtsState.selected >= 0 && dtsState.selected !== i) dtsPaintSel(dtsState.selected, false);
+  dtsState.selected = i;
+  dtsPaintSel(i, true);
+  dtsPaintCard(it.data);
+  const sec = $("#moMap");
+  if (sec) sec.classList.add("has-card");
+  dtsLiftDock();
+}
+
+function dtsDeselect() {
+  const sec = $("#moMap");
+  if (dtsState.selected >= 0) dtsPaintSel(dtsState.selected, false);
+  dtsState.selected = -1;
+  if (sec) sec.classList.remove("has-card");
+}
+
+function dtsInit() {
+  const L = window.L;
+  const el = $("#dtsMap");
+  if (dtsState.map || !L || !el) return;
+  const map = L.map(el, {
+    zoomControl: false, attributionControl: false, keyboard: false,
+    center: DTS_SEOUL_CENTER, zoom: 10, minZoom: 8, maxZoom: 18, zoomSnap: 1, zoomDelta: 1,
+    dragging: true, touchZoom: true, scrollWheelZoom: true, doubleClickZoom: true,
+    boxZoom: false, tapTolerance: 12, worldCopyJump: false,
+  });
+  L.tileLayer(DTS_TILE_URL, { minZoom: 0, maxZoom: 19, tileSize: 256, updateWhenIdle: false, keepBuffer: 2 }).addTo(map);
+  DTS_PLACES.forEach((p, i) => {
+    const isHome = p.kind === "home";
+    const icon = isHome
+      ? L.divIcon({ className: "dts-home", html: dtsHomeHtml(), iconSize: [0, 0], iconAnchor: [0, 0] })
+      : L.divIcon({ className: "dts-pin", html: dtsPinHtml(), iconSize: [22, 28], iconAnchor: [11, 28] });
+    const marker = L.marker([p.lat, p.lng], { icon: icon, keyboard: false, bubblingMouseEvents: false });
+    marker.addTo(map);
+    const node = marker.getElement();
+    if (node) { node.dataset.dtsName = p.name; node.dataset.dtsKind = p.kind; }
+    marker.on("click", () => dtsSelect(i));
+    dtsState.markers.push({ marker: marker, data: p });
+  });
+  map.on("click", () => dtsDeselect());
+  dtsState.map = map;
+  window.__dtsMap = map;   // V43 test hook (never visible in UI)
+}
+
+window.__getDtsInfo = function () {
+  const map = dtsState.map;
+  const el = $("#moMap");
+  return {
+    inited: !!map, view: dtsState.view, selected: dtsState.selected,
+    center: map ? [map.getCenter().lat, map.getCenter().lng] : null,
+    zoom: map ? map.getZoom() : null,
+    markers: dtsState.markers.length,
+    card: el ? el.classList.contains("has-card") : false,
+    inView: el ? el.classList.contains("is-in") : false,
+    bodyInMap: document.body.classList.contains("is-in-map"),
+  };
+};
+
+/* entering #moMap: build the map on first visit, then always open on the default ALL view */
+function dtsOnEnter() {
+  const sec = $("#moMap");
+  if (!sec) return;
+  if (!dtsState.map) dtsInit();
+  if (!dtsState.map) return;
+  dtsDeselect();
+  try { dtsState.map.invalidateSize(false); } catch (e) { /* ignore */ }
+  dtsApplyView("all", false);
+}
+
+function dtsOnLeave() {
+  dtsDeselect();
+  const sec = $("#moMap");
+  if (sec) sec.style.removeProperty("--dts-lift");
+}
+
+function initDateMap() {
+  const s1 = $("#dtsSegSeoul"), s2 = $("#dtsSegAll");
+  if (s1) s1.addEventListener("click", () => { dtsDeselect(); dtsApplyView("seoul", true); });
+  if (s2) s2.addEventListener("click", () => { dtsDeselect(); dtsApplyView("all", true); });
+}
+
 /* =========================================================
    BOOT
    ========================================================= */
@@ -4262,6 +4523,7 @@ function init() {
   initVoice();
   initHoldem();
   initCountdown();
+  initDateMap();
   initKmCounter();
   registerServiceWorker();
   startMarquee();

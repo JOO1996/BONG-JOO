@@ -33,6 +33,8 @@
   <!-- V32: flowing white cursive script for the VOICE TRACKS "Bonjour!" vertical title -->
   <link href="https://fonts.googleapis.com/css2?family=Mrs+Saint+Delafield&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <!-- V43: Leaflet 1.9.4 (bundled locally under assets/leaflet) for the DATE SPOTS map -->
+  <link rel="stylesheet" href="./assets/leaflet/leaflet.css">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -496,7 +498,46 @@
             </div>
           </section>
 
-          <!-- V22 Section 5: FILM LOG — vintage Netflix-style movie showcase, CINEMA (4 films) + HOME (3 films).
+          <!-- V43 Section 5: DATE SPOTS — OUR MAP (right after the 6-ring binder #moStats).
+               Approved design: work/bong-event-design/date-map/mockup-map-seoul.png / mockup-map-pin-open.png /
+               mockup-map-all.png + steering #44617 / #44631:
+               - eyebrow 2026.08.28 - 2026.12.27 / title DATE SPOTS (Cormorant Garamond 40px) / top-right 30 SPOTS only
+               - Leaflet 1.9.4 (local assets/leaflet) over OSM tiles, dark vintage CSS filter on the tile pane
+               - Default view ALL (all 31 markers) / SEOUL and ALL toggle pill at bottom / legend HOME DATE
+               - 1 HOME (cream house circle + BONG'S label) + 30 DATE SPOTS (burgundy teardrop pin SVG, tip anchored [11,28])
+               - Tap a marker -> selected pin glow + floating bottom glass card; tap the map -> dismiss.
+               Markers are rendered by initDateMap() in app.js from DTS_PLACES (places_final.json). -->
+          <section class="mo-sec mo-map" id="moMap" aria-label="DATE SPOTS">
+            <div class="dts-map" id="dtsMap" aria-label="2026 데이트 지도"></div>
+            <div class="dts-vig" aria-hidden="true"></div>
+            <div class="dts-edge dts-edge-l" aria-hidden="true"></div>
+            <div class="dts-edge dts-edge-r" aria-hidden="true"></div>
+            <header class="dts-header">
+              <div class="dts-head-l">
+                <div class="dts-eyebrow">2026.08.28 - 2026.12.27</div>
+                <h2 class="dts-title" id="dtsTitle">DATE SPOTS</h2>
+              </div>
+              <div class="dts-stat" id="dtsStat">30 SPOTS</div>
+            </header>
+            <div class="dts-controls" id="dtsControls" role="group" aria-label="지도 범위">
+              <button class="dts-seg" id="dtsSegSeoul" type="button" data-view="seoul" aria-pressed="false">SEOUL</button>
+              <button class="dts-seg is-active" id="dtsSegAll" type="button" data-view="all" aria-pressed="true">ALL</button>
+            </div>
+            <div class="dts-legend" aria-hidden="true">
+              <span class="dts-lg-i"><span class="dts-lg-home"></span>HOME</span>
+              <span class="dts-lg-i"><span class="dts-lg-dot"></span>DATE</span>
+            </div>
+            <aside class="dts-card" id="dtsCard" role="status" aria-live="polite">
+              <div class="dts-c-left">
+                <div class="dts-c-date" id="dtsCDate" hidden></div>
+                <div class="dts-c-name" id="dtsCName"></div>
+                <div class="dts-c-addr" id="dtsCAddr"></div>
+              </div>
+              <div class="dts-c-badge" id="dtsCBadge">PIN</div>
+            </aside>
+          </section>
+
+          <!-- V22 Section 6: FILM LOG — vintage Netflix-style movie showcase, CINEMA (4 films) + HOME (3 films).
                Cards + detail modal are rendered from window.MOVIES_DATA in app.js (renderMovies). -->
           <section class="mo-sec mo-movies" id="moMovies" aria-label="FILM LOG">
             <div class="movies-wrap" id="moviesWrap">
@@ -741,6 +782,14 @@
           <span class="cd-compact-num" id="cdCompactNum">00:00:00</span>
         </div>
       </div>
+      <!-- V43：when #cdVideo ends (ended event) the video stage fades out (1.0s ease) and this large
+           serene finale fades in dead-centre of the matte black screen (HAPPY NEW YEAR eyebrow +
+           Cormorant Garamond light 2027, same refined mood as the waiting clock). The small compact
+           HAPPY NEW YEAR 2027 line tucks away while the finale is showing. -->
+      <div class="cd-finale" id="cdFinale" aria-hidden="true">
+        <div class="cd-fin-label mono">HAPPY NEW YEAR</div>
+        <div class="cd-fin-year" id="cdFinYear">2027</div>
+      </div>
       <div class="cd-bottom mono">2027</div>
       <button id="cdBack" class="cd-back" type="button" aria-label="카드 메뉴로 이동">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.6 12 15.6 18 9.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -931,6 +980,8 @@
   <!-- V38 (#44054): the V33 low-volume BGM element and the volume-ducking / swap fallback are
        gone — a voice track simply PAUSES the BGM <audio> and TRACK 6's end (or leaving the
        section) resumes it from the same spot. -->
+  <!-- V43: Leaflet 1.9.4 bundled locally (DATE SPOTS map) -->
+  <script src="./assets/leaflet/leaflet.js"></script>
   <script src="./data.js"></script>
   <script src="./calendar-data.js"></script>
   <script src="./app.js"></script>
