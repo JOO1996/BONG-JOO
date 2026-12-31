@@ -28,9 +28,10 @@ const EVENT_MODE = true;
 // true: cassette PIN + two-card menu + coming-soon screen only.
 const TWO_PAGE_MODE = true;
 
-// After the 4th correct PIN digit the reels spin and music plays for 6.0 seconds
-// before Screen 1 slides up and the two cards are dealt.
-const UNLOCK_HOLD_MS = 6000;
+// V48 (#45202): after the 4th correct PIN digit the torn paper is gone and the cards deal
+// in right away — just a short confirmation beat (0.3s) before Screen 1 slides up.
+// The reels spin and the BGM plays from the very first moment of the opening.
+const UNLOCK_HOLD_MS = 300;
 
 // Transition windows (kept in sync with styles.css; timers add room for the first animation frame)
 // Screen 1 exits: 1000ms slide up, all the way out of frame.
@@ -529,6 +530,47 @@ function tryPlayAudio() {
   } catch (e) {
     updateAudioUI();
   }
+}
+
+/* V48 (#45202): the cassette opening tries to play the BGM from the very first frame.
+   - On load we call audio.play() immediately (allowed when autoplay is permitted).
+   - If the browser blocks unmuted autoplay (iOS Safari, desktop Chrome without a gesture),
+     the first user gesture on Screen 1 (pointerdown / touchstart / click / keydown) retries
+     play() inside that gesture, so the music starts right away while typing the PIN.
+   - Once playback has started the retry stops: the player's pause button stays in control. */
+let openingAudioPrimed = false;
+let openingGestureBound = false;
+
+function primeOpeningAudio() {
+  if (openingAudioPrimed || !audioReady) return;
+  if (!audio.paused) { openingAudioPrimed = true; return; }
+  try {
+    const p = audio.play();
+    updateAudioUI();
+    if (p && typeof p.then === "function") {
+      p.then(() => { openingAudioPrimed = true; updateAudioUI(); })
+        .catch(() => { updateAudioUI(); });
+    } else {
+      openingAudioPrimed = true;
+      updateAudioUI();
+    }
+  } catch (e) {
+    updateAudioUI();
+  }
+}
+
+function initOpeningAudio() {
+  primeOpeningAudio();
+  if (openingGestureBound) return;
+  openingGestureBound = true;
+  const retry = () => {
+    if (openingAudioPrimed) return;
+    if (state.view !== "cassette") return;
+    primeOpeningAudio();
+  };
+  ["pointerdown", "touchstart", "click", "keydown"].forEach((ev) => {
+    document.addEventListener(ev, retry, { capture: true, passive: true });
+  });
 }
 
 function togglePlay() {
@@ -2069,28 +2111,16 @@ function dec31DeleteLightboxPhoto() {
   dec31DeleteAt(pi).then(done, done);
 }
 
+/* V48 (#45202): the camera is gone. The 12/31 cell only shows what is already saved in this
+   browser (IndexedDB `bong-joo-dec31-photos` / localStorage fallback, read exactly as before):
+   with saved photos it is the normal photo cell (newest thumb + pink heart + count badge,
+   tap -> standard lightbox); with none it is a plain date cell with the calendar heart policy
+   (12/31 is a heart day) and tapping does nothing — no camera icon, no camera modal. */
 function buildDec31Cell(m) {
   const items = dec31Items();
-  if (items.length) return calCell(m, 31, true, items);
-  const el = document.createElement("button");
-  el.type = "button";
-  el.className = "cal-cell is-dec31";
-  el.dataset.day = "31";
-  el.setAttribute("aria-label", "12월 31일 카메라로 사진 찍기");
-  const top = document.createElement("span");
-  top.className = "cal-top";
-  const num = document.createElement("span");
-  num.className = "cal-num";
-  num.textContent = "31";
-  top.appendChild(num);
-  const dot = document.createElement("span");
-  dot.className = "dec31-dot";
-  dot.setAttribute("aria-hidden", "true");
-  top.appendChild(dot);
-  el.appendChild(top);
-  el.appendChild(dec31CamSvg("dec31-cam-icon"));
-  el.addEventListener("click", () => openDec31Camera());
-  return el;
+  const hearts = m.hearts || [];
+  const heart = items.length > 0 || hearts.indexOf(31) >= 0;
+  return calCell(m, 31, heart, items);
 }
 
 function dec31ActiveCell() {
@@ -2531,20 +2561,9 @@ function initCalendar() {
   if (close) close.addEventListener("click", () => closeLightbox());
   if (prev) prev.addEventListener("click", () => stepLightbox(-1));
   if (next) next.addEventListener("click", () => stepLightbox(1));
-  // V19: small camera button in the lightbox footer (12/31 captured photos only)
-  const lbCam = $("#calLbCam");
-  if (lbCam) lbCam.addEventListener("click", () => { closeLightbox(); openDec31Camera(); });
-  // V20: minimal trash-can button next to it deletes the viewed 12/31 photo
-  const lbDel = $("#calLbDel");
-  if (lbDel) lbDel.addEventListener("click", () => dec31DeleteLightboxPhoto());
-  // V19: 12/31 camera modal wiring + load any photos saved in this browser
-  const dcClose = $("#dcClose"), dcShutter = $("#dcShutter"), dcFlip = $("#dcFlip");
-  if (dcClose) dcClose.addEventListener("click", () => dec31CloseCamera());
-  if (dcShutter) dcShutter.addEventListener("click", () => dec31Shutter());
-  if (dcFlip) dcFlip.addEventListener("click", () => dec31Flip());
-  window.addEventListener("keydown", (e) => {
-    if (dec31.camOpen && e.key === "Escape") { e.preventDefault(); dec31CloseCamera(); }
-  });
+  // V48 (#45202): the lightbox camera / delete buttons are removed from the markup, so the
+  // 12/31 lightbox is a plain viewer (saved photos are never one tap away from deletion).
+  // Load any photos saved in this browser (IndexedDB `bong-joo-dec31-photos`, localStorage fallback).
   dec31.loading = dec31Load().then(() => { if (dec31.photos.length) updateDec31Cell(false); });
   if (lb) {
     lb.addEventListener("click", (e) => {
@@ -2683,10 +2702,11 @@ function setupPinWindow() {
     torn.setAttribute("aria-hidden", "true");
 
     // MUST stay synchronous inside the input gesture for iOS/iPadOS audio autoplay.
-    tryPlayAudio();
+    // V48: the BGM already starts on the first gesture / load; this makes sure it is playing.
+    primeOpeningAudio();
     updateAudioUI();
 
-    // Stay on the cassette for 6.0 seconds with reels spinning and music flowing.
+    // V48: no 6-second hold — just a 0.3s confirmation beat, then the cards deal in.
     clearTimeout(state.menuTimer);
     state.menuTimer = setTimeout(() => {
       state.entering = false;
@@ -3951,6 +3971,8 @@ function cdUseDirectSrc() {
 }
 
 function cdPreloadVideo() {
+  // V48 (#45202): the countdown view is gone — never fetch the 8.9MB video any more.
+  if (!document.getElementById("moCountdown")) return;
   if (cdBlob.status === "loading" || cdBlob.status === "ready") return;
   if (typeof fetch !== "function" || typeof Blob !== "function" || typeof URL === "undefined" || typeof URL.createObjectURL !== "function") {
     cdUseDirectSrc();
@@ -4518,6 +4540,7 @@ function init() {
   booted = true;
 
   initAudio();
+  initOpeningAudio();
   initNavigation();
   initChatRoom();
   initCalendar();

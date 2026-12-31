@@ -581,7 +581,8 @@ body.audio-playing .pbtn .ic-pause, body.audio-playing .mini-play .ic-pause { di
   will-change: transform;
   transform-origin: 50% 50%;
   animation: reelSpin 2.6s linear infinite;
-  animation-play-state: paused;
+  /* V48 (#45202): the reels spin from the very first frame of the opening */
+  animation-play-state: running;
 }
 
 body.audio-playing .reel-spokes { animation-play-state: running; }
