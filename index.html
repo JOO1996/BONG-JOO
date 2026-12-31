@@ -714,6 +714,38 @@
       </div>
     </section>
 
+    <!-- ============ V40 (#44194/#44227/#44268/#44294): 2027 NEW YEAR COUNTDOWN ============
+         Opened from the COUNTDOWN pill under the two cards (only after 2026 has been visited).
+         Target constant: COUNTDOWN_TARGET_ISO in app.js (one line).
+         Strict copy: top bar 2026.12.31 / SEOUL KST; waiting: HAPPY NEW YEAR + Cormorant serif
+         HH:MM:SS + HH:MM:SS KST + bottom 2027 (NO underline); remainSec <= 53: full-width
+         symmetric 920x512 video + compact HAPPY NEW YEAR 00:00:XX; after 0: HAPPY NEW YEAR 2027. -->
+    <section id="moCountdown" class="view cd-view is-wait" aria-label="2027 새해 카운트다운">
+      <div class="cd-top mono">
+        <span id="cdDate">2026.12.31</span>
+        <span class="cd-top-r"><span>SEOUL</span><span class="cd-top-kst">KST</span><span id="cdTopClock" class="cd-top-clock"></span></span>
+      </div>
+      <div class="cd-stage">
+        <div class="cd-video-wrap" id="cdVideoWrap">
+          <video id="cdVideo" class="cd-video" src="./assets/countdown/newyear-2027.mp4" playsinline webkit-playsinline preload="metadata"></video>
+          <button id="cdSound" class="cd-sound mono" type="button" hidden>TAP FOR SOUND</button>
+        </div>
+        <div class="cd-wait" id="cdWait">
+          <div class="cd-label mono">HAPPY NEW YEAR</div>
+          <div class="cd-clock"><span id="cdH">00</span><span class="cd-colon">:</span><span id="cdM">00</span><span class="cd-colon">:</span><span id="cdS">00</span></div>
+          <div class="cd-kst mono" id="cdKst">00:00:00  KST</div>
+        </div>
+        <div class="cd-compact" id="cdCompact">
+          <span class="cd-compact-label mono">HAPPY NEW YEAR</span>
+          <span class="cd-compact-num" id="cdCompactNum">00:00:00</span>
+        </div>
+      </div>
+      <div class="cd-bottom mono">2027</div>
+      <button id="cdBack" class="cd-back" type="button" aria-label="카드 메뉴로 이동">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.6 12 15.6 18 9.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </section>
+
     <!-- ============ V11: ARCHIVE SECTION SUB-PAGE (temporary coming-soon) ============ -->
     <section id="view-sub" class="view sub-view" aria-label="아카이브 섹션">
       <div class="soon-inner">
@@ -733,6 +765,13 @@
           <img src="./assets/card-2027.png" alt="" draggable="false">
         </button>
       </div>
+      <!-- V40 (#44194): understated glass pill below the two cards — red dot + COUNTDOWN HH:MM:SS.
+           Hidden until 2026 has been visited once (localStorage bong_2026_seen_v1 === '1'). -->
+      <button id="menuCountdown" class="menu-cd mono" type="button" aria-label="카운트다운 열기" hidden>
+        <span class="menu-cd-dot" aria-hidden="true"></span>
+        <span class="menu-cd-label">COUNTDOWN</span>
+        <span class="menu-cd-time" id="menuCdTime">00:00:00</span>
+      </button>
     </section>
 
     <!-- ============ SCREEN 1: SMOKED-CLEAR CASSETTE + CURLED TORN PAPER PIN ============ -->

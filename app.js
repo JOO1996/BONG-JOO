@@ -726,6 +726,7 @@ function syncChrome() {
   // V27: the 2027 hold'em table has its own header + home button, so the global pill player
   // tucks away while the table is on screen (audio keeps playing; styles.css body.is-2027)
   document.body.classList.toggle("is-2027", state.view === "2027");
+  document.body.classList.toggle("is-countdown", state.view === "countdown");
   const n26 = $("#nav2026"), n27 = $("#nav2027");
   const on26 = state.view === "2026" || state.view === "sub";
   const on27 = state.view === "2027";
@@ -851,6 +852,7 @@ function enterMenu(fromCassette) {
   void vm.offsetWidth;
   vm.classList.add("is-on", "dealing");
   paintCardLock();  // V38: 2027 stays locked until 2026 has been opened once
+  cdPaintMenuCountdown();  // V40: COUNTDOWN pill only once 2026 has been visited
   if (fromCassette) vm.classList.add("is-from-cassette");
   resetMarqueePos();
   measureMarquee();
@@ -959,6 +961,7 @@ function paintCardLock() {
 function markSeen2026() {
   try { localStorage.setItem(V38_SEEN_2026_KEY, "1"); } catch (e) { /* ignore */ }
   paintCardLock();
+  cdPaintMenuCountdown();  // V40: reveal the COUNTDOWN pill once 2026 has been visited
 }
 
 function openFromCard(dest) {
@@ -1035,6 +1038,7 @@ function closeToMenu() {
   void vm.offsetWidth;
   vm.classList.add("is-returning");
   paintCardLock();  // V38: reflect the 2027 lock state as the cards glide back
+  cdPaintMenuCountdown();  // V40: COUNTDOWN pill once 2026 has been visited
   syncChrome();
 
   clearTimeout(timers.ret);
@@ -3843,6 +3847,329 @@ function initVoice() {
 }
 
 /* =========================================================
+   V40 (#44194/#44227/#44268/#44294): 2027 NEW YEAR COUNTDOWN
+   Opened from the COUNTDOWN pill under the two cards (only once 2026 has been visited).
+   - remainSec > 53 : clean serif waiting clock (video hidden)
+   - 0 < remainSec <= 53 : 920x512 video synced to targetOffset = 53.0 - remainSec + compact clock
+   - remainSec <= 0 : video keeps playing past 53.0s ("welcome to the show") -> compact HAPPY NEW YEAR 2027
+   ========================================================= */
+/* V40: countdown target — THE ONLY LINE TO CHANGE (testing 2026-12-31T11:00:00+09:00 -> back to 2027-01-01T00:00:00+09:00) */
+const COUNTDOWN_TARGET_ISO = "2026-12-31T11:00:00+09:00";
+const COUNTDOWN_TARGET_MS = Date.parse(COUNTDOWN_TARGET_ISO);
+const COUNTDOWN_SYNC_WINDOW = 53.0;   // video appears when remainSec <= 53 (starts from 0:00)
+const COUNTDOWN_VIDEO_START_SEC = 53.0;  // video time that meets remainSec = 0 ("welcome to the show")
+const COUNTDOWN_VIDEO_SRC = "./assets/countdown/newyear-2027.mp4";
+const KST_OFFSET_MS = 9 * 3600 * 1000;
+
+const cdState = {
+  active: false,
+  wasBgm: false,
+  nowOffset: 0,          // test hook offset (ms) via window.__setCdNow(iso)
+  mode: "",              // "wait" | "sync"
+  songStarted: false,    // video engaged in this visit
+  unmuteBlocked: false,
+  frozen: false,         // test hook freeze (keeps the painted digits still for pixel checks)
+  raf: 0,
+  lastDisp: "",
+  lastDate: "",
+  lastKst: "",
+  lastTop: "",
+};
+
+function cdNowMs() { return Date.now() + cdState.nowOffset; }
+
+/* V40 test hook (never visible in UI): window.__setCdNow("2026-12-31T10:59:30+09:00") shifts the
+   countdown clock to that instant (and keeps ticking); window.__setCdNow(null) returns to real time. */
+window.__setCdNow = function (iso, freeze) {
+  if (iso === null || iso === undefined) cdState.nowOffset = 0;
+  else { const t = Date.parse(iso); if (isFinite(t)) cdState.nowOffset = t - Date.now(); }
+  cdState.frozen = !!freeze;
+  cdState.lastDisp = ""; cdState.lastDate = ""; cdState.lastKst = ""; cdState.lastTop = "";
+  cdPaintMenuCountdown();
+  if (cdState.active) cdTick();
+  return new Date(cdNowMs()).toISOString();
+};
+window.__getCdInfo = function () {
+  const v = $("#cdVideo");
+  return {
+    target: COUNTDOWN_TARGET_ISO, now: cdNowMs(), remainSec: (COUNTDOWN_TARGET_MS - cdNowMs()) / 1000,
+    mode: cdState.mode, active: cdState.active, view: state.view,
+    videoTime: v ? v.currentTime : null, videoPaused: v ? v.paused : null, videoMuted: v ? v.muted : null,
+    videoReady: v ? v.readyState : null, videoEnded: v ? v.ended : null,
+    unmuteBlocked: cdState.unmuteBlocked,
+  };
+};
+
+function cdFmtHMS(sec) {
+  sec = Math.max(0, Math.ceil(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  return `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
+}
+function cdKstParts(ms) {
+  const d = new Date(ms + KST_OFFSET_MS);
+  return { y: d.getUTCFullYear(), M: d.getUTCMonth() + 1, D: d.getUTCDate(), h: d.getUTCHours(), m: d.getUTCMinutes(), s: d.getUTCSeconds() };
+}
+
+/* ---- menu pill: red dot + COUNTDOWN HH:MM:SS (hidden until 2026 has been visited) ---- */
+function cdPaintMenuCountdown() {
+  const btn = $("#menuCountdown");
+  if (!btn) return;
+  const show = hasSeen2026();
+  btn.hidden = !show;
+  if (!show) return;
+  const t = $("#menuCdTime");
+  if (!t) return;
+  const remain = (COUNTDOWN_TARGET_MS - cdNowMs()) / 1000;
+  t.textContent = cdFmtHMS(remain);
+}
+
+function cdSetBigClock(disp) {
+  const [h, m, s] = disp.split(":");
+  const eh = $("#cdH"), em = $("#cdM"), es = $("#cdS");
+  if (eh) eh.textContent = h;
+  if (em) em.textContent = m;
+  if (es) es.textContent = s;
+}
+
+function cdPaintSound() {
+  const b = $("#cdSound");
+  if (b) b.hidden = !cdState.unmuteBlocked;
+}
+
+function cdSetMode(mode) {
+  const el = $("#moCountdown");
+  if (!el) return;
+  cdState.mode = mode;
+  cdState.lastDisp = "";
+  cdState.lastTop = "";
+  if (mode === "wait") {
+    el.classList.add("is-wait");
+    el.classList.remove("is-sync");
+    const v = $("#cdVideo");
+    if (v && !v.paused) { try { v.pause(); } catch (e) { /* ignore */ } }
+    cdState.songStarted = false;
+  } else {
+    el.classList.remove("is-wait");
+    el.classList.add("is-sync");
+  }
+}
+
+function cdSyncVideo(target, after) {
+  const v = $("#cdVideo");
+  if (!v) return;
+  const dur = (isFinite(v.duration) && v.duration > 0) ? v.duration : 0;
+  if (!after) cdState.songStarted = true;
+  if (after && v.ended) return;
+  if (after && dur > 0 && target > dur - 0.5) {
+    // entered long after the moment (or the song finished) — keep the ended frame
+    if (v.paused) return;
+  }
+  if (dur > 0) target = Math.max(0, Math.min(target, dur - 0.05));
+  else target = Math.max(0, target);
+  if (v.readyState < 1) {
+    try { v.load(); } catch (e) { /* ignore */ }
+    if (v.paused) {
+      try { const p = v.play(); if (p && typeof p.then === "function") p.catch(() => {}); } catch (e) { /* ignore */ }
+    }
+    return;
+  }
+  const cur = v.currentTime || 0;
+  if (Math.abs(cur - target) > 0.35) {
+    try { v.currentTime = target; } catch (e) { /* ignore */ }
+  }
+  if (v.paused) {
+    v.muted = false;
+    try {
+      const p = v.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => { cdState.unmuteBlocked = false; cdPaintSound(); })
+          .catch(() => {
+            // the browser blocked UNMUTED playback without a direct tap: retry muted and show the tap fallback
+            try {
+              v.muted = true;
+              const p2 = v.play();
+              if (p2 && typeof p2.then === "function") p2.then(() => { cdState.unmuteBlocked = true; cdPaintSound(); }).catch(() => {});
+            } catch (e2) { /* ignore */ }
+          });
+      }
+    } catch (e) { /* ignore */ }
+  }
+}
+
+function cdTick() {
+  const el = $("#moCountdown");
+  if (!el || !cdState.active) return;
+  const now = cdNowMs();
+  const k = cdKstParts(now);
+  const remainSec = (COUNTDOWN_TARGET_MS - now) / 1000;
+  const sync = remainSec <= COUNTDOWN_SYNC_WINDOW;
+  const kclock = `${pad2(k.h)}:${pad2(k.m)}:${pad2(k.s)}`;
+
+  const dstr = `${k.y}.${pad2(k.M)}.${pad2(k.D)}`;
+  if (dstr !== cdState.lastDate) {
+    cdState.lastDate = dstr;
+    const e = $("#cdDate");
+    if (e) e.textContent = dstr;
+  }
+
+  if (!sync) {
+    // CASE A: before the 53s window — video hidden, clean classic serif countdown
+    if (cdState.mode !== "wait") cdSetMode("wait");
+    const disp = cdFmtHMS(remainSec);
+    if (disp !== cdState.lastDisp) { cdState.lastDisp = disp; cdSetBigClock(disp); }
+    const kst = `${kclock}  KST`;
+    if (kst !== cdState.lastKst) { cdState.lastKst = kst; const e = $("#cdKst"); if (e) e.textContent = kst; }
+  } else {
+    // CASE B / C: video stage + compact single-line readout
+    if (cdState.mode !== "sync") cdSetMode("sync");
+    const top = kclock;
+    if (top !== cdState.lastTop) { cdState.lastTop = top; const e = $("#cdTopClock"); if (e) e.textContent = top; }
+    const num = $("#cdCompactNum");
+    if (remainSec > 0) {
+      const disp = cdFmtHMS(remainSec);
+      if (disp !== cdState.lastDisp) { cdState.lastDisp = disp; if (num) num.textContent = disp; }
+      cdSyncVideo(COUNTDOWN_VIDEO_START_SEC - remainSec, false);
+    } else {
+      if (cdState.lastDisp !== "2027") { cdState.lastDisp = "2027"; if (num) num.textContent = "2027"; }
+      let target = COUNTDOWN_VIDEO_START_SEC - remainSec;
+      if (!cdState.songStarted) {
+        // fresh entry at/after the moment: start right at "welcome to the show" and play to the end
+        target = COUNTDOWN_VIDEO_START_SEC;
+        cdState.songStarted = true;
+      }
+      cdSyncVideo(target, true);
+    }
+  }
+}
+
+function cdLoop() {
+  if (!cdState.active) return;
+  if (!cdState.frozen) cdTick();
+  cdState.raf = requestAnimationFrame(cdLoop);
+}
+
+function cdPrimeFromGesture() {
+  const v = $("#cdVideo");
+  if (!v) return;
+  v.playsInline = true;
+  v.setAttribute("playsinline", "");
+  v.setAttribute("webkit-playsinline", "");
+  const remain = (COUNTDOWN_TARGET_MS - cdNowMs()) / 1000;
+  if (remain > COUNTDOWN_SYNC_WINDOW) {
+    // > 53s: unlock playback inside the tap so the video may start with sound at the 53s boundary
+    v.muted = true;
+    try {
+      const stop = () => { try { v.pause(); v.currentTime = 0; } catch (e) { /* ignore */ } v.muted = false; };
+      const p = v.play();
+      if (p && typeof p.then === "function") p.then(stop).catch(() => { v.muted = false; });
+      else setTimeout(stop, 0);
+    } catch (e) { v.muted = false; }
+  }
+}
+
+function openCountdown() {
+  if (state.view !== "menu" || state.cardBusy) return;
+  const el = $("#moCountdown");
+  if (!el) return;
+  cdState.active = true;
+  cdState.wasBgm = bgmIsPlaying();
+  try { audio.pause(); } catch (e) { /* ignore */ }
+  cdState.mode = "";
+  cdState.songStarted = false;
+  cdState.unmuteBlocked = false;
+  cdState.lastDisp = ""; cdState.lastDate = ""; cdState.lastKst = ""; cdState.lastTop = "";
+  cdPaintSound();
+  cdPrimeFromGesture();   // still inside the click gesture
+  const v = $("#cdVideo");
+  if (v) { try { v.currentTime = 0; } catch (e) { /* ignore */ } }
+  el.classList.remove("is-on");
+  el.classList.add("is-wait");
+  el.classList.remove("is-sync");
+  void el.offsetWidth;
+  state.view = "countdown";
+  el.classList.add("is-on");
+  syncChrome();
+  cdTick();
+  cancelAnimationFrame(cdState.raf);
+  cdState.raf = requestAnimationFrame(cdLoop);
+}
+
+function closeCountdown() {
+  if (state.view !== "countdown") return;
+  const el = $("#moCountdown");
+  cdState.active = false;
+  cancelAnimationFrame(cdState.raf);
+  cdState.raf = 0;
+  const v = $("#cdVideo");
+  if (v) { try { v.pause(); } catch (e) { /* ignore */ } }
+  cdState.unmuteBlocked = false;
+  cdPaintSound();
+  if (el) el.classList.remove("is-on", "is-sync");
+  state.view = "menu";
+  document.body.classList.remove("is-countdown");
+  // V40: resume BGM only if it was playing before the countdown opened
+  if (cdState.wasBgm) { cdState.wasBgm = false; tryPlayAudio(); }
+  cdState.wasBgm = false;
+  paintCardLock();
+  cdPaintMenuCountdown();
+  syncChrome();
+}
+
+function initCountdown() {
+  const el = $("#moCountdown");
+  if (!el) return;
+  const v = $("#cdVideo");
+  if (v) {
+    v.playsInline = true;
+    v.setAttribute("playsinline", "");
+    v.setAttribute("webkit-playsinline", "");
+    v.addEventListener("loadedmetadata", () => { if (cdState.active) cdTick(); });
+  }
+  const btn = $("#menuCountdown");
+  if (btn) {
+    btn.addEventListener("click", () => {
+      if (state.view !== "menu" || state.cardBusy) return;
+      setAudioSessionPlayback();
+      openCountdown();
+    });
+  }
+  const back = $("#cdBack");
+  if (back) back.addEventListener("click", closeCountdown);
+  const snd = $("#cdSound");
+  if (snd) snd.addEventListener("click", () => {
+    if (!v) return;
+    v.muted = false;
+    try {
+      const p = v.play();
+      if (p && typeof p.then === "function") p.then(() => { cdState.unmuteBlocked = false; cdPaintSound(); }).catch(() => {});
+    } catch (e) { /* ignore */ }
+  });
+  // swipe up anywhere on the countdown screen returns to the card menu
+  let ty = null;
+  el.addEventListener("touchstart", (e) => { ty = (e.touches && e.touches.length === 1) ? e.touches[0].clientY : null; }, { passive: true });
+  el.addEventListener("touchend", (e) => {
+    if (ty === null || !e.changedTouches || !e.changedTouches.length) { ty = null; return; }
+    const dy = e.changedTouches[0].clientY - ty;
+    ty = null;
+    if (dy < -60) closeCountdown();
+  }, { passive: true });
+  // pointer (mouse) drag up fallback
+  let py = null;
+  el.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") py = e.clientY; });
+  el.addEventListener("pointerup", (e) => {
+    if (py === null) return;
+    const dy = e.clientY - py;
+    py = null;
+    if (dy < -60) closeCountdown();
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && state.view === "countdown") closeCountdown();
+  });
+  cdPaintMenuCountdown();
+  setInterval(() => { if (state.view === "menu" && hasSeen2026()) cdPaintMenuCountdown(); }, 250);
+}
+
+/* =========================================================
    BOOT
    ========================================================= */
 let booted = false;
@@ -3862,6 +4189,7 @@ function init() {
   initLetter();
   initVoice();
   initHoldem();
+  initCountdown();
   initKmCounter();
   registerServiceWorker();
   startMarquee();
